@@ -42,14 +42,14 @@ public class PosicaoDeInvestimentoTestes
     {
         var mes = ResumoMensal.Calcular(new MesDeReferencia(2026, 11), 0m,
         [
-            Investimento(11, 28, 8000m),
-            Investimento(11, 28, 5274.92m),
-            Investimento(11, 28, -13280m),
-            Investimento(11, 25, 100m),
-            Investimento(11, 30, 10m),
+            Investimento(11, 14, 3000m),
+            Investimento(11, 14, 2000m),
+            Investimento(11, 14, -5010m),
+            Investimento(11, 3, 100m),
+            Investimento(11, 20, 10m),
         ]);
 
-        mes.Investimentos.Should().Be(new PosicaoDeInvestimento(Aplicado: 5.08m, Resgatado: 110m, AplicadoAcumulado: -104.92m));
+        mes.Investimentos.Should().Be(new PosicaoDeInvestimento(Aplicado: 10m, Resgatado: 110m, AplicadoAcumulado: -100m));
     }
 
     [Fact]

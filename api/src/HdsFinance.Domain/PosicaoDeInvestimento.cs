@@ -13,9 +13,14 @@ public sealed record PosicaoDeInvestimento(decimal Aplicado, decimal Resgatado, 
 
     public static PosicaoDeInvestimento Do(IEnumerable<Transacao> doMes, decimal acumuladoAnterior = 0m)
     {
-        var movimentos = doMes.Where(t => t.Tipo == TipoDeTransacao.MovimentacaoDeInvestimento).ToList();
-        var aplicado = -movimentos.Where(t => t.Valor < 0).Sum(t => t.Valor);
-        var resgatado = movimentos.Where(t => t.Valor > 0).Sum(t => t.Valor);
+        // Resgatar de um investimento e aplicar em outro no mesmo dia é só troca: conta a diferença do dia.
+        var liquidoPorDia = doMes
+            .Where(t => t.Tipo == TipoDeTransacao.MovimentacaoDeInvestimento)
+            .GroupBy(t => t.Data)
+            .Select(dia => dia.Sum(t => t.Valor))
+            .ToList();
+        var aplicado = -liquidoPorDia.Where(v => v < 0).Sum();
+        var resgatado = liquidoPorDia.Where(v => v > 0).Sum();
         return new PosicaoDeInvestimento(aplicado, resgatado, acumuladoAnterior + aplicado - resgatado);
     }
 }

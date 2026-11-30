@@ -38,6 +38,33 @@ public class PosicaoDeInvestimentoTestes
     }
 
     [Fact]
+    public void Troca_de_aplicacao_no_mesmo_dia_conta_so_a_diferenca()
+    {
+        var mes = ResumoMensal.Calcular(new MesDeReferencia(2026, 11), 0m,
+        [
+            Investimento(11, 28, 8000m),
+            Investimento(11, 28, 5274.92m),
+            Investimento(11, 28, -13280m),
+            Investimento(11, 25, 100m),
+            Investimento(11, 30, 10m),
+        ]);
+
+        mes.Investimentos.Should().Be(new PosicaoDeInvestimento(Aplicado: 5.08m, Resgatado: 110m, AplicadoAcumulado: -104.92m));
+    }
+
+    [Fact]
+    public void Troca_no_mesmo_dia_com_mais_resgate_vira_resgate_liquido()
+    {
+        var mes = ResumoMensal.Calcular(new MesDeReferencia(2026, 11), 0m,
+        [
+            Investimento(11, 28, 1000m),
+            Investimento(11, 28, -700m),
+        ]);
+
+        mes.Investimentos.Should().Be(new PosicaoDeInvestimento(Aplicado: 0m, Resgatado: 300m, AplicadoAcumulado: -300m));
+    }
+
+    [Fact]
     public void Mes_sem_investimento_fica_zerado()
     {
         var mes = ResumoMensal.Calcular(new MesDeReferencia(2026, 10), 0m, []);

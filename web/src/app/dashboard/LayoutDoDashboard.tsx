@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   PiggyBank,
   ReceiptText,
+  RotateCcw,
   ShieldCheck,
   Tags,
   TrendingUp,
@@ -32,8 +33,8 @@ import {
   type Historico,
 } from '../../modules/admin'
 import { periodoDosMeses, type EdicaoDoHistorico } from '../../modules/dashboard'
-import { comAjuste, enviarExtrato, iguaisA, type Ajuste, type TransacaoCategorizada } from '../../modules/import'
-import { BotaoDeTema, formatarMesCurto } from '../../shared'
+import { comAjuste, enviarExtrato, esquecerArquivos, iguaisA, type Ajuste, type TransacaoCategorizada } from '../../modules/import'
+import { BotaoDeOcultarValores, BotaoDeTema, EsqueletoDoPainel, formatarMesCurto } from '../../shared'
 import { useResultado } from '../contextoDoResultado'
 import { ContextoDoDashboard, type DadosDoDashboard } from './contextoDoDashboard'
 
@@ -57,7 +58,7 @@ export function LayoutDoDashboard({ modo }: { modo: 'demonstracao' | 'admin' }) 
   return modo === 'admin' ? <DashboardDoAdmin /> : <DashboardDaDemonstracao />
 }
 
-/** Demonstração: o extrato enviado vive só na memória da aba. Trocar o extrato esquece tudo. */
+/** Demonstração: o resumo vive só na memória da aba. O arquivo também fica no IndexedDB por 7 dias (ver arquivosSalvos). */
 function DashboardDaDemonstracao() {
   const { resultado, definir, esquecer } = useResultado()
   const navegar = useNavigate()
@@ -112,6 +113,11 @@ function DashboardDaDemonstracao() {
     navegar('/testar')
   }
 
+  async function esquecerDoNavegador() {
+    await esquecerArquivos()
+    setAviso({ texto: 'O arquivo saiu deste navegador. O resumo continua aberto até você fechar a aba.' })
+  }
+
   return (
     <Moldura
       base="/dashboard"
@@ -128,7 +134,20 @@ function DashboardDaDemonstracao() {
           <span className="sr-only sm:not-sr-only">Trocar extrato</span>
         </button>
       }
-      rodape="Nada fica guardado. Ao fechar a aba, tudo some."
+      acaoDaBarra={
+        <button type="button" onClick={trocarExtrato} className={itemDaBarra(false)}>
+          <Upload aria-hidden className="size-5" />
+          Importar
+        </button>
+      }
+      rodape={
+        <>
+          O servidor não guarda nada. O arquivo fica só neste navegador por 7 dias.
+          <button type="button" onClick={() => void esquecerDoNavegador()} className="font-medium text-primaria underline underline-offset-4">
+            Esquecer arquivo
+          </button>
+        </>
+      }
     />
   )
 }
@@ -219,8 +238,25 @@ function DashboardDoAdmin() {
   }
 
   if (estado.tipo === 'sem-sessao') return <Navigate to="/admin/entrar" replace />
-  if (estado.tipo === 'carregando') return <TelaCheia>Lendo o histórico…</TelaCheia>
-  if (estado.tipo === 'erro') return <TelaCheia><span role="alert">{estado.mensagem}</span></TelaCheia>
+  if (estado.tipo === 'carregando') return <EsqueletoDoPainel rotulo="Lendo o histórico…" />
+  if (estado.tipo === 'erro') {
+    return (
+      <TelaCheia>
+        <span role="alert">{estado.mensagem}</span>
+        <button
+          type="button"
+          onClick={() => {
+            setEstado({ tipo: 'carregando' })
+            setVersao((v) => v + 1)
+          }}
+          className="flex items-center gap-2 rounded-full bg-primaria px-6 py-3 font-semibold text-primaria-texto"
+        >
+          <RotateCcw aria-hidden className="size-4" />
+          Tentar de novo
+        </button>
+      </TelaCheia>
+    )
+  }
 
   const { historico } = estado
   const botaoDeIncluir = (rotulo?: string, className = acaoDoTopo) => (
@@ -253,9 +289,8 @@ function DashboardDoAdmin() {
         aoApagarMes: (mes) => void aoApagarMes(mes),
       }}
       origem={{ icone: Database, nome: 'Seu histórico' }}
-      acao={
-        botaoDeIncluir()
-      }
+      acao={botaoDeIncluir()}
+      acaoDaBarra={botaoDeIncluir('Incluir', itemDaBarra(false))}
       sair={
         <button type="button" onClick={() => void sairDaConta()} aria-label="Sair" title="Sair" className={iconeDoTopo}>
           <LogOut aria-hidden className="size-5" />
@@ -283,14 +318,16 @@ type MolduraProps = {
   aoHistoricoMudar?: (mensagem: string) => void
   origem: { icone: LucideIcon; nome: string }
   acao: ReactNode
+  /** O mesmo que `acao`, no formato da barra de baixo do celular. */
+  acaoDaBarra: ReactNode
   sair?: ReactNode
-  rodape: string
+  rodape: ReactNode
   aviso?: Aviso | null
   fecharAviso?: () => void
 }
 
 /** Cabeçalho no topo, abas centralizadas e a seção da rota abaixo. */
-function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, origem, acao, sair, rodape, aviso, fecharAviso }: MolduraProps) {
+function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, origem, acao, acaoDaBarra, sair, rodape, aviso, fecharAviso }: MolduraProps) {
   const { pathname } = useLocation()
   const IconeDaOrigem = origem.icone
 
@@ -308,13 +345,14 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
               hds finance
             </Link>
             <div className="flex items-center gap-3 text-sm">
-              {acao}
+              <div className="hidden sm:block">{acao}</div>
               <div className="flex items-center">
+                <BotaoDeOcultarValores />
                 <NavLink
                   to={`${base}/relatorio`}
                   aria-label="Relatório"
                   title="Relatório"
-                  className={({ isActive }) => `${iconeDoTopo} ${isActive ? 'bg-primaria-suave text-primaria' : ''}`}
+                  className={({ isActive }) => `hidden sm:grid ${iconeDoTopo} ${isActive ? 'bg-primaria-suave text-primaria' : ''}`}
                 >
                   <FileDown aria-hidden className="size-5" />
                 </NavLink>
@@ -368,7 +406,7 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
           </span>
         </p>
 
-        <main className="min-w-0 px-4 py-8 sm:px-6 lg:py-10">
+        <main className="min-w-0 px-4 pt-8 pb-barra sm:px-6 sm:pb-8 lg:py-10">
           <div className="mx-auto flex max-w-7xl flex-col gap-8">
             <AnimatePresence>
               {aviso && (
@@ -405,13 +443,48 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
                 <Outlet />
               </motion.div>
             </AnimatePresence>
-            <p className="flex items-center justify-center gap-2 pt-4 text-sm text-texto-suave">
+            <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-4 text-center text-sm text-texto-suave">
               <ShieldCheck aria-hidden className="size-4 shrink-0 opacity-70" />
               {rodape}
             </p>
           </div>
         </main>
+        <BarraDoCelular base={base} acao={acaoDaBarra} />
       </div>
     </ContextoDoDashboard.Provider>
+  )
+}
+
+const itemDaBarra = (ativo: boolean) =>
+  `flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 rounded-full px-3 text-xs font-medium transition-colors ${
+    ativo ? 'bg-primaria-suave text-primaria' : 'text-texto-suave hover:text-texto'
+  }`
+
+const linksDaBarra: { caminho: string; rotulo: string; icone: LucideIcon }[] = [
+  { caminho: '', rotulo: 'Início', icone: LayoutDashboard },
+  { caminho: '/transacoes', rotulo: 'Transações', icone: ReceiptText },
+  { caminho: '/relatorio', rotulo: 'Relatório', icone: FileDown },
+]
+
+/** No celular, os destinos principais ficam numa barra flutuante embaixo, ao alcance do polegar. */
+function BarraDoCelular({ base, acao }: { base: string; acao: ReactNode }) {
+  const [inicio, ...resto] = linksDaBarra
+  const link = ({ caminho, rotulo, icone: Icone }: (typeof linksDaBarra)[number]) => (
+    <NavLink key={caminho} to={`${base}${caminho}`} end className={({ isActive }) => itemDaBarra(isActive)}>
+      <Icone aria-hidden className="size-5" />
+      {rotulo}
+    </NavLink>
+  )
+
+  return (
+    <nav
+      aria-label="Atalhos"
+      className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-around rounded-full border border-borda bg-superficie/90 p-1 backdrop-blur-xl sm:hidden"
+    >
+      {link(inicio)}
+      {link(resto[0])}
+      {acao}
+      {link(resto[1])}
+    </nav>
   )
 }

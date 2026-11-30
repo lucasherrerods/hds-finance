@@ -103,3 +103,43 @@
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse at top, black 20%, transparent 70%);
 }
+
+/* Esqueleto do carregamento: um brilho que passa devagar, parado para quem pede menos movimento. */
+@utility esqueleto {
+  background: linear-gradient(
+    100deg,
+    var(--color-borda) 30%,
+    color-mix(in oklab, var(--color-borda) 55%, var(--color-superficie)) 50%,
+    var(--color-borda) 70%
+  );
+  background-size: 300% 100%;
+  animation: esqueleto-brilho 1.6s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes esqueleto-brilho {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* Valores ocultos: o número continua no lugar, só fica ilegível na tela. */
+@layer base {
+  :root[data-valores='ocultos'] .tabular-nums,
+  :root[data-valores='ocultos'] .recharts-cartesian-axis-tick-value,
+  :root[data-valores='ocultos'] .recharts-tooltip-wrapper {
+    filter: blur(8px);
+    user-select: none;
+  }
+}
+
+/* Espaço para a barra de navegação de baixo no celular, acima da área segura do aparelho. */
+@utility pb-barra {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+}

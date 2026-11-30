@@ -1,5 +1,6 @@
 export { comAjuste, formularioDoExtrato, iguaisA, type Ajuste } from './ajustes'
 export { enviarExtrato } from './api'
+export { esquecerArquivos } from './arquivosSalvos'
 export { EnvioDeExtrato } from './EnvioDeExtrato'
 export type {
   CategoriaComparada,

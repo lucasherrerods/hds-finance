@@ -18,7 +18,7 @@ const detalhes = [
   },
   {
     titulo: 'Seus direitos',
-    texto: 'Pela LGPD, você pode pedir acesso, correção ou exclusão dos seus dados. Aqui não sobra nada para consultar ou apagar, porque o extrato não é guardado. Dúvidas podem ser abertas no GitHub, sem incluir dados pessoais.',
+    texto: 'Pela LGPD, você pode pedir acesso, correção ou exclusão dos seus dados. O servidor não guarda o extrato, então não sobra nada lá para consultar ou apagar. A cópia que fica no seu navegador sai pelo botão "Esquecer" ou sozinha depois de 7 dias. Dúvidas podem ser abertas no GitHub, sem incluir dados pessoais.',
   },
 ]
 

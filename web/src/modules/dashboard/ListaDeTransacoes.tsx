@@ -1,6 +1,6 @@
-import { ArrowDownLeft, ArrowUpRight, CreditCard, Equal, Eye, EyeOff, Hash, Search, Trash2, X, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, CreditCard, Equal, Eye, EyeOff, Hash, Search, SlidersHorizontal, Trash2, X, type LucideIcon } from 'lucide-react'
 import { useId, useState, type MouseEvent, type ReactNode } from 'react'
-import { formatarData, formatarMoeda, formatarMoedaComSinal, IconeDoBanco } from '../../shared'
+import { Dialogo, formatarData, formatarMoeda, formatarMoedaComSinal, IconeDoBanco } from '../../shared'
 import type { GrupoDeCategoria, TransacaoCategorizada } from '../import'
 import type { Totais } from './intervalo'
 import { IconeDaCategoria } from './IconeDaCategoria'
@@ -63,11 +63,11 @@ export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', peri
   const temCartao = transacoes.some((t) => t.noCartao)
   const visiveis = filtrarTransacoes(transacoes, filtros)
   const idDaBusca = useId()
+  const [filtrando, setFiltrando] = useState(false)
+  const ativos = [filtros.banco, filtros.tipo, filtros.categoria, filtros.grupo, filtros.ordem !== 'recentes'].filter(Boolean).length
 
-  return (
+  const controles = (
     <>
-      <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-wrap lg:items-center">
-        {periodo}
         {bancos.length > 1 && (
           <Filtro rotulo="Banco" valor={filtros.banco ?? ''} aoMudar={(banco) => mudar({ banco })}>
             <option value="">Todas as contas</option>
@@ -123,7 +123,35 @@ export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', peri
             Mostrar ocultas ({ocultas})
           </button>
         )}
+    </>
+  )
+
+  return (
+    <>
+      {/* No computador os filtros ficam na linha; no celular, num painel que sobe de baixo. */}
+      <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-wrap lg:items-center">
+        {periodo}
+        <button
+          type="button"
+          onClick={() => setFiltrando(true)}
+          className="flex h-10 items-center justify-center gap-2 rounded-full border border-borda bg-superficie px-4 text-sm lg:hidden"
+        >
+          <SlidersHorizontal aria-hidden className="size-4 opacity-70" />
+          Filtros{ativos > 0 && ` (${ativos})`}
+        </button>
+        <div className="hidden lg:contents">{!filtrando && controles}</div>
       </div>
+      {filtrando && (
+        <Dialogo
+          rotulo="Filtros"
+          entrada="baixo"
+          aoFechar={() => setFiltrando(false)}
+          className="mx-0 mt-auto mb-0 max-h-[85dvh] w-full max-w-none rounded-t-2xl border-t pb-[env(safe-area-inset-bottom)]"
+          cabecalho={<h2 className="text-xl font-semibold tracking-tight">Filtros</h2>}
+        >
+          <div className="grid grid-cols-1 gap-3 [&_select]:w-full">{controles}</div>
+        </Dialogo>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Indicador rotulo="Total" icone={Hash}>
@@ -208,7 +236,7 @@ function Linha({ transacao: t, edicao, aoAbrir }: LinhaProps) {
     <tr role="row" onClick={abrir} className={`group cursor-pointer transition-colors md:hover:bg-fundo/60 ${linha}`}>
       <td role="cell" className={`min-w-0 md:max-w-0 ${celula}`}>
         <span className="flex items-center gap-3">
-          <span className={`hidden size-9 shrink-0 place-items-center rounded-lg sm:grid ${tomDaCategoria(t.categoria, t.grupo)}`}>
+          <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${tomDaCategoria(t.categoria, t.grupo)}`}>
             <IconeDaCategoria categoria={t.categoria} grupo={t.grupo} className="size-4 opacity-70" />
           </span>
           <span className="flex min-w-0 flex-col">

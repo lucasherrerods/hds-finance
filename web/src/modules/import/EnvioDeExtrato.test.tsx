@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EnvioDeExtrato } from './EnvioDeExtrato'
 
 vi.mock('./api', () => ({ enviarExtrato: vi.fn() }))
+vi.mock('./arquivosSalvos', () => ({ PRAZO_EM_DIAS: 7, salvarArquivos: vi.fn(), lerArquivosSalvos: vi.fn(), esquecerArquivos: vi.fn() }))
 const { enviarExtrato } = await import('./api')
+const { salvarArquivos, lerArquivosSalvos, esquecerArquivos } = await import('./arquivosSalvos')
 
 function escolherArquivo() {
   const campo = screen.getByLabelText(/extrato/i)
@@ -12,6 +14,13 @@ function escolherArquivo() {
 }
 
 describe('EnvioDeExtrato', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(lerArquivosSalvos).mockResolvedValue(null)
+    vi.mocked(salvarArquivos).mockResolvedValue()
+    vi.mocked(esquecerArquivos).mockResolvedValue()
+  })
+
   it('entrega o resumo devolvido pela api', async () => {
     const resumo = { transacoesNovas: 1, duplicadas: 0, meses: [], painel: null, transacoes: [], categorias: [] }
     vi.mocked(enviarExtrato).mockResolvedValue({ ok: true, resumo })
@@ -75,16 +84,64 @@ describe('EnvioDeExtrato', () => {
     expect(enviarExtrato).toHaveBeenCalledWith(arquivos)
   })
 
-  it('se a api demora, avisa que o servidor pode estar acordando', async () => {
+  it('mostra as etapas enquanto a api trabalha, sem falar em servidor acordando', async () => {
     vi.useFakeTimers()
     vi.mocked(enviarExtrato).mockReturnValue(new Promise(() => {}))
     render(<EnvioDeExtrato aoResumir={vi.fn()} />)
 
     escolherArquivo()
-    expect(screen.queryByText(/acordando/i)).not.toBeInTheDocument()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent(/lendo o arquivo/i)
     await vi.advanceTimersByTimeAsync(5000)
 
-    expect(screen.getByText(/acordando/i)).toBeInTheDocument()
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent(/montando o resumo/i)
+    expect(screen.queryByText(/acordando/i)).not.toBeInTheDocument()
     vi.useRealTimers()
+  })
+
+  it('guarda no navegador o extrato que deu certo, mas não o de exemplo', async () => {
+    const resumo = { transacoesNovas: 1, duplicadas: 0, meses: [], painel: null, transacoes: [], categorias: [] }
+    vi.mocked(enviarExtrato).mockResolvedValue({ ok: true, resumo })
+    render(<EnvioDeExtrato aoResumir={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /dados fictícios/i }))
+    await vi.waitFor(() => expect(enviarExtrato).toHaveBeenCalled())
+    expect(salvarArquivos).not.toHaveBeenCalled()
+
+    escolherArquivo()
+    await vi.waitFor(() => expect(salvarArquivos).toHaveBeenCalledWith([expect.objectContaining({ name: 'extrato.ofx' })]))
+  })
+
+  it('avisa que o arquivo fica só neste navegador', () => {
+    render(<EnvioDeExtrato aoResumir={vi.fn()} />)
+
+    expect(screen.getByText(/só neste navegador por 7 dias/i)).toBeInTheDocument()
+  })
+
+  it('importa de novo o arquivo guardado, ou esquece ele', async () => {
+    const guardado = new File(['x'], 'novembro.csv')
+    vi.mocked(lerArquivosSalvos).mockResolvedValue({ arquivos: [guardado], ate: new Date('2026-12-07T10:00:00') })
+    const resumo = { transacoesNovas: 1, duplicadas: 0, meses: [], painel: null, transacoes: [], categorias: [] }
+    vi.mocked(enviarExtrato).mockResolvedValue({ ok: true, resumo })
+    const aoResumir = vi.fn()
+    render(<EnvioDeExtrato aoResumir={aoResumir} />)
+
+    expect(await screen.findByText('novembro.csv')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /importar de novo/i }))
+    await vi.waitFor(() => expect(aoResumir).toHaveBeenCalledWith(resumo, [guardado]))
+
+    fireEvent.click(screen.getByRole('button', { name: /esquecer/i }))
+    await vi.waitFor(() => expect(esquecerArquivos).toHaveBeenCalled())
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: /importar de novo/i })).not.toBeInTheDocument())
+  })
+
+  it('no erro, dá para tentar de novo', async () => {
+    vi.mocked(enviarExtrato).mockResolvedValueOnce({ ok: false, mensagem: 'Sem conexão.' })
+    render(<EnvioDeExtrato aoResumir={vi.fn()} />)
+
+    escolherArquivo()
+    fireEvent.click(await screen.findByRole('button', { name: /tentar de novo/i }))
+
+    await vi.waitFor(() => expect(enviarExtrato).toHaveBeenCalledTimes(2))
   })
 })

@@ -5,9 +5,9 @@ import { AvisoDePrivacidade, PoliticaDePrivacidade } from '.'
 import { pontos } from './pontos'
 
 describe('privacidade', () => {
-  it('avisa que nada é armazenado e abre a explicação', async () => {
+  it('avisa que o servidor não guarda nada e abre a explicação', async () => {
     render(<AvisoDePrivacidade />, { wrapper: MemoryRouter })
-    expect(screen.getByText(/nada é armazenado/i)).toBeInTheDocument()
+    expect(screen.getByText(/o servidor não guarda nada: o arquivo é lido em memória/i)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /como seus dados/i }))
 

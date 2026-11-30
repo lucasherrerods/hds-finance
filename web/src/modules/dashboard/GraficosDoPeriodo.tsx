@@ -2,6 +2,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { formatarMoedaCompacta, formatarMoedaComSinal } from '../../shared'
 import type { ResumoMensal } from '../import'
 import { Cartao } from './Cartao'
+import { mesesParaATela, useGraficoCompacto } from './graficoCompacto'
 import { dadosDeEntradasESaidas } from './dadosDosGraficos'
 import { eixoDosGraficos } from './estiloDosGraficos'
 import { CaixaDaDica, TabelaAcessivel, type PropsDaDica } from './partesDosGraficos'
@@ -9,6 +10,7 @@ import { CaixaDaDica, TabelaAcessivel, type PropsDaDica } from './partesDosGrafi
 type Props = { meses: ResumoMensal[] }
 
 export function GraficosDoPeriodo({ meses }: Props) {
+  const { pequena, eixoY, margem } = useGraficoCompacto()
   if (meses.length < 2) return null
 
   const fluxo = dadosDeEntradasESaidas(meses)
@@ -16,10 +18,10 @@ export function GraficosDoPeriodo({ meses }: Props) {
   return (
     <Cartao titulo="Entradas x saídas por mês">
       <ResponsiveContainer width="100%" height={280}>
-        <BarChart data={fluxo} barGap={4} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+        <BarChart data={mesesParaATela(fluxo, pequena)} barGap={4} margin={margem}>
           <CartesianGrid vertical={false} stroke="var(--color-borda)" />
           <XAxis dataKey="rotulo" {...eixoDosGraficos} />
-          <YAxis tickFormatter={formatarMoedaCompacta} width={72} {...eixoDosGraficos} />
+          <YAxis tickFormatter={formatarMoedaCompacta} {...eixoY} {...eixoDosGraficos} />
           <Tooltip content={(props) => <DicaDeFluxo {...props} />} cursor={{ fill: 'var(--color-fundo)' }} />
           <Legend formatter={(nome: string) => <span className="text-texto-suave">{nome}</span>} />
           <Bar dataKey="entradas" name="Entradas (+)" fill="var(--color-entrada)" radius={[8, 8, 2, 2]} maxBarSize={28} />

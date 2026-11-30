@@ -66,12 +66,12 @@ Valem para a api e para o web.
 
 ### Privacidade
 Regra central do projeto: **o servidor nunca guarda dados financeiros de terceiros.** O único dado guardado é o do próprio admin, no Postgres.
-- Na demonstração não existe banco, arquivo temporário nem cache. Upload é lido direto do stream e o PDF é gerado em `byte[]`.
+- Na demonstração não existe banco, arquivo temporário nem cache no servidor. Upload é lido direto do stream e o PDF é gerado em `byte[]`.
 - A demonstração não envia e-mail nem guarda endereço de ninguém.
 - A área admin não tem link no site, só aceita o e-mail configurado em `Admin:Email` e não revela qual e-mail é esse. Toda rota do admin exige a sessão (cookie `HttpOnly`) e o cabeçalho `X-Hds-Admin`, que um site de fora não consegue mandar sem passar pelo CORS.
 - Logs nunca contêm valores, descrições de transações, nomes, e-mails, telefones ou trechos do arquivo. Erro de parser diz a linha, não o conteúdo.
 - Nada de gravar corpo de requisição em middleware, APM ou ferramenta de observabilidade.
-- A tela da demo avisa claramente que nada é armazenado, com um modal e a página `/privacidade`. Os pontos ficam em `web/src/modules/privacy`: quem muda o tratamento dos dados muda o texto junto. O site não carrega nada de terceiros (a fonte é própria) e não usa cookie com quem testa.
+- A tela da demo avisa claramente que o servidor não guarda nada, com um modal e a página `/privacidade`. Os pontos ficam em `web/src/modules/privacy`: quem muda o tratamento dos dados muda o texto junto. O site não carrega nada de terceiros (a fonte é própria) e não usa cookie com quem testa.
 - Upload tem limite de tamanho, e as rotas da demo têm limite de requisições por IP.
 
 ### Economia de tokens
@@ -145,6 +145,7 @@ Regras:
 ### Regras do domínio
 - Importar o mesmo extrato duas vezes não duplica transações: cada transação tem uma chave de deduplicação (id do OFX, ou data + valor + descrição normalizada).
 - Entrada é valor positivo, saída é negativo. Transferências entre contas próprias e aplicações/resgates de investimento não contam como receita nem despesa.
+- Resgate e aplicação no mesmo dia são troca de investimento: o aplicado e o resgatado do mês contam só a diferença de cada dia.
 - O admin pode mudar a categoria de uma transação só (vence as regras) ou de todas as iguais, e ocultar uma transação: ela continua na lista (atrás de "Mostrar ocultas"), sai de todas as somas e só mexe no saldo da conta.
 - Empréstimo recebido não é receita: fica fora das entradas, num campo próprio, e mexe só no saldo. É achado pela descrição, e a categoria escolhida pela pessoa ("Empréstimos" ou "Entrada") vence. A parcela paga é gasto, na categoria "Empréstimos".
 - Compra no cartão (fatura em PDF, só na área admin) é gasto no dia da compra, e a parcela no mês em que é cobrada; estorno abate o gasto. O pagamento da fatura incluída não é gasto: a conciliação acha o pagamento na conta pelo valor e pela data. Fatura cujos números não fecham é recusada inteira. A senha do PDF nunca é guardada nem vai para log. O leitor conhece dois desenhos de fatura: o atual e o de 2024, sem resumo.
@@ -193,6 +194,7 @@ web/src/
 - Toda chamada à API fica no `api.ts` do módulo dono, nunca dentro de componentes. O endereço vem de `VITE_URL_DA_API`.
 - O front não calcula o fechamento: ele mostra o que a API devolve.
 - `localStorage` guarda só preferências do navegador (tema), com leitura e escrita protegidas por `try/catch`. Nunca guarda extrato, transações nem tokens: a sessão do admin vive num cookie `HttpOnly`.
+- A única exceção é o último arquivo enviado na demonstração: fica no IndexedDB do próprio navegador por 7 dias (`modules/import/arquivosSalvos.ts`), para importar de novo. A tela de envio avisa disso, o botão "Esquecer" apaga na hora, e ele nunca volta ao servidor sem a pessoa mandar.
 - Toda chamada à área admin passa por `chamarAdmin` (`shared/http/admin.ts`), que manda o cookie e o cabeçalho `X-Hds-Admin`.
 
 ### Design

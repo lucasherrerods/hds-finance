@@ -25,7 +25,7 @@ describe('rotas', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: /solta o extrato aqui/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/extratos do inter/i)).toBeInTheDocument()
-    expect(screen.getByText(/nada é armazenado/i)).toBeInTheDocument()
+    expect(screen.getByText(/o servidor não guarda nada: o arquivo é lido em memória/i)).toBeInTheDocument()
   })
 
   it('um endereço desconhecido volta para a página inicial', () => {
@@ -74,6 +74,13 @@ describe('área admin', () => {
     vi.stubGlobal('fetch', fetchFalso)
     return fetchFalso
   }
+
+  it('enquanto o histórico carrega, mostra o esqueleto do painel', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    abrir('/admin')
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Lendo o histórico…')
+  })
 
   const chamadas = (fetchFalso: ReturnType<typeof apiDoAdmin>, trecho: string) =>
     fetchFalso.mock.calls.filter(([url]) => url.includes(trecho))
@@ -233,7 +240,7 @@ describe('área admin', () => {
     fireEvent.click(menu.getByRole('link', { name: 'Cartões' }))
 
     expect(await screen.findByRole('button', { name: /fatura de novembro de 2026/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Relatório' })).toHaveAttribute('href', '/admin/relatorio')
+    expect(screen.getAllByRole('link', { name: 'Relatório' })[0]).toHaveAttribute('href', '/admin/relatorio')
   })
 
   it('sem fatura incluída, a aba de cartão ensina a incluir', async () => {
@@ -264,6 +271,24 @@ describe('dashboard', () => {
     transacoes: painelDeExemplo.transacoesRecentes.map((t, i) => ({ ...t, chave: `t${i}` })),
     categorias: ['Lazer', 'Empréstimos', 'Sem categoria'],
   }
+
+  it('no celular, a barra de baixo leva ao início, às transações, à importação e ao relatório', async () => {
+    await verResumo()
+    const barra = within(screen.getByRole('navigation', { name: 'Atalhos' }))
+
+    expect(barra.getByRole('link', { name: 'Início' })).toHaveAttribute('href', '/dashboard')
+    expect(barra.getByRole('link', { name: 'Transações' })).toHaveAttribute('href', '/dashboard/transacoes')
+    expect(barra.getByRole('link', { name: 'Relatório' })).toHaveAttribute('href', '/dashboard/relatorio')
+    expect(barra.getByRole('button', { name: 'Importar' })).toBeInTheDocument()
+  })
+
+  it('esconde os valores da tela pelo olho do topo', async () => {
+    await verResumo()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Esconder valores' }))
+
+    expect(document.documentElement.dataset.valores).toBe('ocultos')
+  })
 
   async function verResumo() {
     vi.stubGlobal('fetch', vi.fn((_url: string, _opcoes?: RequestInit) => Promise.resolve(new Response(JSON.stringify(resumo)))))
@@ -304,7 +329,7 @@ describe('dashboard', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /investimentos/i }, { timeout: 5000 })).toBeInTheDocument()
 
     expect(menu.queryByRole('link', { name: /relatório|cart(ão|ões)/i })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('link', { name: 'Relatório' }))
+    fireEvent.click(screen.getAllByRole('link', { name: 'Relatório' })[0])
     // A seção que sai e a que entra se revezam na animação, então o botão pode ser trocado uma vez.
     await vi.waitFor(() => expect(screen.getByRole('button', { name: /baixar pdf/i })).toBeInTheDocument())
   }, 15000)

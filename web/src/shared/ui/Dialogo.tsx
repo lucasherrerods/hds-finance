@@ -8,13 +8,14 @@ type Props = {
   cabecalho: ReactNode
   children: ReactNode
   className: string
-  /** "lado" entra deslizando da direita, como painel; "centro" cresce de leve no meio da tela. */
-  entrada?: 'centro' | 'lado'
+  /** "lado" entra deslizando da direita, como painel; "centro" cresce de leve no meio da tela; "baixo" sobe como folha de celular. */
+  entrada?: 'centro' | 'lado' | 'baixo'
 }
 
 const movimentos = {
   centro: { fechado: { opacity: 0, scale: 0.96, y: 12 }, aberto: { opacity: 1, scale: 1, y: 0 } },
   lado: { fechado: { opacity: 0, x: 48 }, aberto: { opacity: 1, x: 0 } },
+  baixo: { fechado: { opacity: 0, y: 64 }, aberto: { opacity: 1, y: 0 } },
 }
 
 /** Abre ao ser montado. O dialog nativo cuida do foco; Esc, o botão e o clique fora fecham com a animação de saída. */

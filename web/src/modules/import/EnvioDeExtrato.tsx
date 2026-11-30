@@ -1,7 +1,9 @@
-import { FileCheck2, FileUp, FlaskConical } from 'lucide-react'
-import { motion } from 'motion/react'
+import { FileCheck2, FileUp, FlaskConical, History, RotateCcw, Trash2 } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type DragEvent, type FormEvent } from 'react'
 import { enviarExtrato, type ResumoDoExtrato } from './api'
+import { esquecerArquivos, lerArquivosSalvos, PRAZO_EM_DIAS, salvarArquivos, type ArquivosSalvos } from './arquivosSalvos'
+import { EtapasDaImportacao } from './EtapasDaImportacao'
 import { extratoDeExemplo } from './extratoDeExemplo'
 
 type Props = { aoResumir: (resumo: ResumoDoExtrato, arquivos: File[]) => void }
@@ -10,18 +12,16 @@ export function EnvioDeExtrato({ aoResumir }: Props) {
   const [arquivos, setArquivos] = useState<File[]>([])
   const [arrastando, setArrastando] = useState(false)
   const [enviando, setEnviando] = useState(false)
-  const [erro, setErro] = useState<string | null>(null)
-  const [demorando, setDemorando] = useState(false)
+  const [erro, setErro] = useState<{ mensagem: string; arquivos: File[]; guardar: boolean } | null>(null)
+  const [salvos, setSalvos] = useState<ArquivosSalvos | null>(null)
 
-  // A api dorme quando fica parada; a primeira requisição pode levar quase um minuto.
   useEffect(() => {
-    if (!enviando) return
-    const relogio = setTimeout(() => setDemorando(true), 4000)
+    let ativo = true
+    void lerArquivosSalvos().then((lidos) => ativo && setSalvos(lidos))
     return () => {
-      clearTimeout(relogio)
-      setDemorando(false)
+      ativo = false
     }
-  }, [enviando])
+  }, [])
 
   function escolher(novos: FileList | null | undefined) {
     setArquivos(Array.from(novos ?? []))
@@ -39,14 +39,21 @@ export function EnvioDeExtrato({ aoResumir }: Props) {
     if (arquivos.length > 0) void resumir(arquivos)
   }
 
-  async function resumir(escolhidos: File[]) {
+  /** O extrato de exemplo não é guardado: só o que a pessoa escolheu. */
+  async function resumir(escolhidos: File[], guardar = true) {
     setEnviando(true)
     setErro(null)
     const resultado = await enviarExtrato(escolhidos)
     setEnviando(false)
 
-    if (resultado.ok) aoResumir(resultado.resumo, escolhidos)
-    else setErro(resultado.mensagem)
+    if (!resultado.ok) return setErro({ mensagem: resultado.mensagem, arquivos: escolhidos, guardar })
+    if (guardar) await salvarArquivos(escolhidos)
+    aoResumir(resultado.resumo, escolhidos)
+  }
+
+  async function esquecer() {
+    await esquecerArquivos()
+    setSalvos(null)
   }
 
   const temArquivo = arquivos.length > 0
@@ -54,6 +61,44 @@ export function EnvioDeExtrato({ aoResumir }: Props) {
 
   return (
     <form onSubmit={enviar} className="flex flex-col gap-4">
+      <AnimatePresence>
+        {salvos && !enviando && (
+          <motion.section
+            aria-label="Último extrato"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, height: 0 }}
+            className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:flex-row sm:items-center"
+          >
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primaria-suave text-primaria">
+              <History aria-hidden className="size-5" />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="font-medium break-all">{salvos.arquivos.map((a) => a.name).join(', ')}</span>
+              <span className="text-sm text-texto-suave">Guardado neste navegador até {salvos.ate.toLocaleDateString('pt-BR')}</span>
+            </span>
+            <span className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => void resumir(salvos.arquivos)}
+                className="flex h-10 items-center gap-2 rounded-full border border-borda px-4 text-sm font-medium transition-colors hover:border-primaria"
+              >
+                <RotateCcw aria-hidden className="size-4 opacity-70" />
+                Importar de novo
+              </button>
+              <button
+                type="button"
+                onClick={() => void esquecer()}
+                aria-label="Esquecer o arquivo guardado"
+                title="Esquecer"
+                className="grid size-10 place-items-center rounded-full text-texto-suave transition-colors hover:bg-fundo hover:text-saida"
+              >
+                <Trash2 aria-hidden className="size-4" />
+              </button>
+            </span>
+          </motion.section>
+        )}
+      </AnimatePresence>
       <motion.label
         htmlFor="extrato"
         data-testid="area-do-arquivo"
@@ -65,7 +110,7 @@ export function EnvioDeExtrato({ aoResumir }: Props) {
         onDrop={soltar}
         animate={{ scale: arrastando ? 1.02 : 1 }}
         transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-        className={`relative isolate flex cursor-pointer flex-col items-center gap-4 overflow-hidden rounded-3xl border-2 border-dashed px-6 py-20 text-center transition-colors ${
+        className={`relative isolate flex cursor-pointer flex-col items-center gap-4 overflow-hidden rounded-3xl border-2 border-dashed px-6 py-12 text-center sm:py-20 transition-colors ${
           arrastando ? 'border-primaria bg-primaria-suave' : 'border-borda bg-superficie hover:border-primaria'
         }`}
       >
@@ -99,7 +144,10 @@ export function EnvioDeExtrato({ aoResumir }: Props) {
           className="sr-only"
         />
       </motion.label>
-      <div className="flex flex-wrap gap-4">
+      <p className="text-sm text-texto-suave">
+        O servidor não guarda nada. O arquivo fica salvo só neste navegador por {PRAZO_EM_DIAS} dias, para você importar de novo.
+      </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
         <button
           type="submit"
           disabled={!temArquivo || enviando}
@@ -110,22 +158,28 @@ export function EnvioDeExtrato({ aoResumir }: Props) {
         <button
           type="button"
           disabled={enviando}
-          onClick={() => void resumir([extratoDeExemplo(new Date())])}
-          className="flex items-center gap-2 rounded-full border border-borda bg-superficie px-6 py-3 font-medium transition-colors hover:border-primaria disabled:opacity-50"
+          onClick={() => void resumir([extratoDeExemplo(new Date())], false)}
+          className="flex items-center justify-center gap-2 rounded-full border border-borda bg-superficie px-6 py-3 font-medium transition-colors hover:border-primaria disabled:opacity-50"
         >
           <FlaskConical aria-hidden className="size-4 opacity-70" />
           Testar com dados fictícios
         </button>
       </div>
-      {demorando && (
-        <p role="status" className="text-texto-suave">
-          O servidor pode estar acordando. Na primeira vez do dia isso leva até um minuto.
-        </p>
-      )}
+      {enviando && <EtapasDaImportacao />}
       {erro && (
-        <p role="alert" className="text-saida">
-          {erro}
-        </p>
+        <div className="flex flex-col items-start gap-3 rounded-2xl border border-saida/40 bg-superficie p-4">
+          <p role="alert" className="text-saida">
+            {erro.mensagem}
+          </p>
+          <button
+            type="button"
+            onClick={() => void resumir(erro.arquivos, erro.guardar)}
+            className="flex h-10 items-center gap-2 rounded-full border border-borda px-4 text-sm font-medium transition-colors hover:border-primaria"
+          >
+            <RotateCcw aria-hidden className="size-4 opacity-70" />
+            Tentar de novo
+          </button>
+        </div>
       )}
     </form>
   )

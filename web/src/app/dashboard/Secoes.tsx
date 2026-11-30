@@ -44,6 +44,8 @@ export function VisaoGeral() {
   const resumo = useResumo()
   const { arquivos, dados, aoHistoricoMudar } = useDashboard()
   const ultimo = resumo.meses.at(-1)!
+  const indicadores = indicadoresDoMes(resumo.meses)
+  const maiorFluxo = Math.max(...indicadores.filter((i) => i.tipo !== 'neutro').map((i) => Math.abs(i.valor ?? 0)))
 
   return (
     <>
@@ -53,8 +55,9 @@ export function VisaoGeral() {
         descricao="O mês mais recente do extrato, comparado com o anterior."
       />
       {resumo.saldo && <SaldoDaConta saldo={resumo.saldo} />}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {indicadoresDoMes(resumo.meses).map((indicador) => (
+      {/* No celular, entrou e saiu lado a lado e o que sobrou embaixo, na largura toda. */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
+        {indicadores.map((indicador) => (
           <CartaoDeNumero
             key={indicador.rotulo}
             rotulo={indicador.rotulo}
@@ -63,6 +66,7 @@ export function VisaoGeral() {
             cor={corDo(indicador)}
             variacao={indicador.variacao}
             subirEBom={indicador.tipo !== 'saida'}
+            proporcao={indicador.tipo === 'neutro' || !maiorFluxo ? undefined : Math.abs(indicador.valor ?? 0) / maiorFluxo}
           />
         ))}
       </div>

@@ -1,42 +1,74 @@
-import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatarMoeda, formatarMoedaCompacta } from '../../shared'
-import type { ResumoMensal } from '../import'
+import type { Carteira } from '../import'
 import { Cartao } from './Cartao'
-import { mesesParaATela, useGraficoCompacto } from './graficoCompacto'
 import { eixoDosGraficos } from './estiloDosGraficos'
-import { dadosDosInvestimentos } from './investimentos'
+import { mesesParaATela, useGraficoCompacto } from './graficoCompacto'
+import { classes, dadosDaEvolucao, totaisDaCarteira } from './investimentos'
 import { CaixaDaDica, TabelaAcessivel, type PropsDaDica } from './partesDosGraficos'
 
-/** Barras do que foi aplicado e resgatado no mês e a linha do aplicado líquido acumulado. */
-export function GraficoDeInvestimentos({ meses }: { meses: ResumoMensal[] }) {
-  const dados = dadosDosInvestimentos(meses)
-  const { pequena, eixoY, margem } = useGraficoCompacto()
+/** Rosca com a divisão entre renda fixa e variável; o total fica no meio. */
+export function RoscaDasClasses({ carteira }: { carteira: Carteira }) {
+  const totais = totaisDaCarteira(carteira)
+  const fatias = classes.map((c) => ({ nome: c.rotulo, valor: totais[c.chave], cor: c.cor })).filter((f) => f.valor > 0)
+
   return (
-    <Cartao titulo="Aplicado x resgatado por mês">
+    <div className="relative mx-auto aspect-square w-full max-w-60">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie data={fatias} dataKey="valor" nameKey="nome" innerRadius="68%" outerRadius="100%" paddingAngle={fatias.length > 1 ? 3 : 0} stroke="none">
+            {fatias.map((f) => (
+              <Cell key={f.nome} fill={f.cor} />
+            ))}
+          </Pie>
+        </PieChart>
+      </ResponsiveContainer>
+      <span className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+        <span className="text-sm text-texto-suave">Aplicado</span>
+        <span className="text-xl font-bold tracking-tight tabular-nums">{formatarMoeda(totais.total)}</span>
+      </span>
+      <TabelaAcessivel
+        titulo="Aplicado por classe"
+        colunas={['Classe', 'Aplicado']}
+        linhas={fatias.map((f) => [f.nome, formatarMoeda(f.valor)])}
+      />
+    </div>
+  )
+}
+
+/** Quanto estava aplicado em cada classe no fim de cada mês, empilhado. */
+export function EvolucaoDasClasses({ carteira }: { carteira: Carteira }) {
+  const { pequena, eixoY, margem } = useGraficoCompacto()
+  const dados = dadosDaEvolucao(carteira)
+
+  return (
+    <Cartao titulo="Aplicado em cada classe, mês a mês">
       <ResponsiveContainer width="100%" height={280}>
-        <ComposedChart data={mesesParaATela(dados, pequena)} barGap={4} margin={margem}>
+        <AreaChart data={mesesParaATela(dados, pequena)} margin={margem}>
           <CartesianGrid vertical={false} stroke="var(--color-borda)" />
           <XAxis dataKey="rotulo" {...eixoDosGraficos} />
           <YAxis tickFormatter={formatarMoedaCompacta} {...eixoY} {...eixoDosGraficos} />
-          <Tooltip content={(props) => <Dica {...props} />} cursor={{ fill: 'var(--color-fundo)' }} />
+          <Tooltip content={(props) => <Dica {...props} />} />
           <Legend formatter={(nome: string) => <span className="text-texto-suave">{nome}</span>} />
-          <Bar dataKey="aplicado" name="Aplicado" fill="var(--color-grafico-1)" radius={[8, 8, 2, 2]} maxBarSize={28} />
-          <Bar dataKey="resgatado" name="Resgatado" fill="var(--color-grafico-3)" radius={[8, 8, 2, 2]} maxBarSize={28} />
-          <Line
-            dataKey="acumulado"
-            name="Aplicado líquido acumulado"
-            type="monotone"
-            stroke="var(--color-grafico-2)"
-            strokeWidth={2}
-            strokeDasharray="6 4"
-            dot={false}
-          />
-        </ComposedChart>
+          {classes.map((c) => (
+            <Area
+              key={c.chave}
+              dataKey={c.chave}
+              name={c.rotulo}
+              stackId="classes"
+              type="monotone"
+              stroke={c.cor}
+              fill={c.cor}
+              fillOpacity={0.25}
+              strokeWidth={2}
+            />
+          ))}
+        </AreaChart>
       </ResponsiveContainer>
       <TabelaAcessivel
-        titulo="Investimentos por mês"
-        colunas={['Mês', 'Aplicado', 'Resgatado', 'Acumulado']}
-        linhas={dados.map((p) => [p.rotulo, formatarMoeda(p.aplicado), formatarMoeda(p.resgatado), formatarMoeda(p.acumulado)])}
+        titulo="Aplicado por classe em cada mês"
+        colunas={['Mês', 'Renda fixa', 'Renda variável']}
+        linhas={dados.map((p) => [p.rotulo, formatarMoeda(p.rendaFixa), formatarMoeda(p.rendaVariavel)])}
       />
     </Cartao>
   )
@@ -47,8 +79,8 @@ function Dica({ active, payload, label }: PropsDaDica) {
   return (
     <CaixaDaDica titulo={label}>
       {payload.map((p) => (
-        <span key={String(p.name)} className="text-texto-suave">
-          {String(p.name)} <span className="text-texto">{formatarMoeda(Number(p.value))}</span>
+        <span key={String(p.name)}>
+          {String(p.name)} {formatarMoeda(Number(p.value))}
         </span>
       ))}
     </CaixaDaDica>

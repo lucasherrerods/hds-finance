@@ -172,6 +172,24 @@ public class DemonstracaoInvestimentosTestes(WebApplicationFactory<Program> fabr
         investimentos.GetProperty("resgatado").GetDecimal().Should().Be(0m);
         investimentos.GetProperty("aplicadoAcumulado").GetDecimal().Should().Be(1000m);
     }
+
+    [Fact]
+    public async Task Devolve_a_carteira_por_produto_e_classe()
+    {
+        var arquivo = new ByteArrayContent(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "samples", "inter-extrato.csv")));
+
+        var resposta = await fabrica.CreateClient()
+            .PostAsync("/demonstracao/resumo", new MultipartFormDataContent { { arquivo, "arquivo", "extrato.csv" } });
+
+        using var json = System.Text.Json.JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        var carteira = json.RootElement.GetProperty("carteira");
+        var produto = carteira.GetProperty("produtos")[0];
+        produto.GetProperty("nome").GetString().Should().Be("Cdb Ficticio");
+        produto.GetProperty("classe").GetString().Should().Be("RendaFixa");
+        produto.GetProperty("aplicado").GetDecimal().Should().Be(1000m);
+        carteira.GetProperty("porMes")[0].GetProperty("rendaFixa").GetDecimal().Should().Be(1000m);
+        carteira.GetProperty("totalDeProventos").GetDecimal().Should().Be(0m);
+    }
 }
 
 public class DemonstracaoTransacoesTestes(WebApplicationFactory<Program> fabrica) : IClassFixture<WebApplicationFactory<Program>>

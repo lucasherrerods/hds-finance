@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ResumoMensal } from '../import'
-import { movimentacoesDeInvestimento, resumoDosInvestimentos } from './investimentos'
+import type { Carteira } from '../import'
+import { agruparTrocas, movimentacoesDeInvestimento, resumoDosInvestimentos, totaisDaCarteira } from './investimentos'
 
 function mes(numero: number, entradas: number, aplicado: number, resgatado: number): ResumoMensal {
   return {
@@ -40,5 +41,35 @@ describe('investimentos', () => {
       { data: '2026-10-09', descricao: 'Resgate CDB', categoria: 'Investimentos e transferências', valor: 300 },
     ])
     expect(lista.map((t) => t.descricao)).toEqual(['Resgate CDB', 'Aplicação CDB'])
+  })
+
+  it('soma a carteira por classe, sem contar produto zerado', () => {
+    const carteira: Carteira = {
+      produtos: [
+        { nome: 'Cdb Reserva', classe: 'RendaFixa', aplicado: 3000 },
+        { nome: 'Bolsa (B3)', classe: 'RendaVariavel', aplicado: 1000 },
+        { nome: 'Cdb Antigo', classe: 'RendaFixa', aplicado: -40 },
+      ],
+      porMes: [],
+      proventos: [],
+      totalDeProventos: 0,
+    }
+
+    expect(totaisDaCarteira(carteira)).toEqual({ rendaFixa: 3000, rendaVariavel: 1000, total: 4000 })
+  })
+
+  it('junta numa linha só a troca entre investimentos feita no mesmo dia', () => {
+    const interna = 'Investimentos e transferências'
+    const itens = agruparTrocas([
+      { data: '2026-11-28', descricao: 'Aplicação Cdb Novo', categoria: interna, valor: -5010 },
+      { data: '2026-11-28', descricao: 'Resgate Cdb Velho', categoria: interna, valor: 3000 },
+      { data: '2026-11-28', descricao: 'Resgate Cdb Velho', categoria: interna, valor: 2000 },
+      { data: '2026-11-25', descricao: 'Resgate Cdb Velho', categoria: interna, valor: 100 },
+    ])
+
+    expect(itens).toEqual([
+      { tipo: 'troca', data: '2026-11-28', quantidade: 3, liquido: -10 },
+      { tipo: 'movimento', transacao: expect.objectContaining({ data: '2026-11-25', valor: 100 }) },
+    ])
   })
 })

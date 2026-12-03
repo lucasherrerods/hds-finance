@@ -8,6 +8,8 @@ const doMes: Lancamento[] = [
   [6, 'Compra no debito', 'Uber Viagem', -27.4],
   [8, 'Compra no debito', 'Netflix', -44.9],
   [10, 'Aplicacao', 'CDB Exemplo', -500],
+  [11, 'Debito B3', 'Nota Bov Exemplo', -300],
+  [15, 'Credito Evento B3', '* Prov * Rendimento 40 Exmp11', 4.4],
   [12, 'Compra no debito', 'Farmacia Exemplo', -63.2],
   [14, 'Compra no debito', 'Restaurante Exemplo', -89.5],
   [17, 'Compra no debito', 'Posto Exemplo', -180],

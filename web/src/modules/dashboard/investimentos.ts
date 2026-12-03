@@ -1,5 +1,5 @@
 import { formatarMesCurto } from '../../shared'
-import type { ResumoMensal, TransacaoCategorizada } from '../import'
+import type { Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
 
 export type ResumoDosInvestimentos = {
   aplicado: number
@@ -31,15 +31,48 @@ export function resumoDosInvestimentos(meses: ResumoMensal[]): ResumoDosInvestim
   }
 }
 
-export type PontoDosInvestimentos = { rotulo: string; aplicado: number; resgatado: number; acumulado: number }
+/** Cada classe com rótulo e cor; a lista e o gráfico usam a mesma, para baterem. */
+export const classes = [
+  { chave: 'rendaFixa', classe: 'RendaFixa', rotulo: 'Renda fixa', cor: 'var(--color-grafico-1)' },
+  { chave: 'rendaVariavel', classe: 'RendaVariavel', rotulo: 'Renda variável', cor: 'var(--color-grafico-2)' },
+] as const
 
-export function dadosDosInvestimentos(meses: ResumoMensal[]): PontoDosInvestimentos[] {
-  return meses.map((m) => ({
+export type TotaisDaCarteira = { rendaFixa: number; rendaVariavel: number; total: number }
+
+/** Produto zerado (ou com resgate maior que o aplicado, pelo rendimento) não puxa a classe para baixo. */
+export function totaisDaCarteira(carteira: Carteira): TotaisDaCarteira {
+  const daClasse = (classe: string) =>
+    centavos(carteira.produtos.filter((p) => p.classe === classe && p.aplicado > 0).reduce((s, p) => s + p.aplicado, 0))
+  const rendaFixa = daClasse('RendaFixa')
+  const rendaVariavel = daClasse('RendaVariavel')
+  return { rendaFixa, rendaVariavel, total: centavos(rendaFixa + rendaVariavel) }
+}
+
+export type PontoDaEvolucao = { rotulo: string; rendaFixa: number; rendaVariavel: number }
+
+export function dadosDaEvolucao(carteira: Carteira): PontoDaEvolucao[] {
+  return carteira.porMes.map((m) => ({
     rotulo: formatarMesCurto(m.ano, m.mes),
-    aplicado: m.investimentos.aplicado,
-    resgatado: m.investimentos.resgatado,
-    acumulado: m.investimentos.aplicadoAcumulado,
+    rendaFixa: Math.max(m.rendaFixa, 0),
+    rendaVariavel: Math.max(m.rendaVariavel, 0),
   }))
+}
+
+export type ItemDasMovimentacoes =
+  | { tipo: 'movimento'; transacao: TransacaoCategorizada }
+  | { tipo: 'troca'; data: string; quantidade: number; liquido: number }
+
+/** Resgate e aplicação no mesmo dia viram uma linha só: é dinheiro mudando de lugar, não saindo da conta. */
+export function agruparTrocas(movimentacoes: TransacaoCategorizada[]): ItemDasMovimentacoes[] {
+  const porDia = new Map<string, TransacaoCategorizada[]>()
+  for (const t of movimentacoes) porDia.set(t.data, [...(porDia.get(t.data) ?? []), t])
+  const itens: ItemDasMovimentacoes[] = []
+  for (const [data, doDia] of porDia) {
+    const troca = doDia.some((t) => t.valor > 0) && doDia.some((t) => t.valor < 0)
+    if (troca) itens.push({ tipo: 'troca', data, quantidade: doDia.length, liquido: centavos(doDia.reduce((s, t) => s + t.valor, 0)) })
+    else itens.push(...doDia.map((transacao) => ({ tipo: 'movimento' as const, transacao })))
+  }
+  return itens
 }
 
 const MOVIMENTACAO_INTERNA = 'Investimentos e transferências'

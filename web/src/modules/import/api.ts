@@ -38,6 +38,18 @@ export type ResumoDoExtrato = {
   /** As que dá para escolher numa transação. */
   categorias: string[]
   grupos?: GrupoDeCategoria[]
+  carteira?: Carteira
+}
+
+export type ClasseDeInvestimento = 'RendaFixa' | 'RendaVariavel'
+
+/** Aplicado líquido de cada produto (o que saiu menos o que voltou): o extrato não traz cotação nem rendimento. */
+export type Carteira = {
+  produtos: { nome: string; classe: ClasseDeInvestimento; aplicado: number }[]
+  /** Acumulado de cada classe até o fim de cada mês. */
+  porMes: { ano: number; mes: number; rendaFixa: number; rendaVariavel: number }[]
+  proventos: { ativo: string; valor: number }[]
+  totalDeProventos: number
 }
 
 export type ResultadoDoEnvio = { ok: true; resumo: ResumoDoExtrato } | { ok: false; mensagem: string }

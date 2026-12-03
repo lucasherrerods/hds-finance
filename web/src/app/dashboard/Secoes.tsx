@@ -211,17 +211,18 @@ export function Transacoes() {
 
 export function Investimentos() {
   const resumo = useResumo()
-  const comMovimento = resumo.meses.some((m) => m.investimentos.aplicado > 0 || m.investimentos.resgatado > 0)
+  const comMovimento =
+    (resumo.carteira?.produtos.length ?? 0) > 0 || resumo.meses.some((m) => m.investimentos.aplicado > 0 || m.investimentos.resgatado > 0)
 
   return (
     <>
       <CabecalhoDaSecao
         sobretitulo={periodoDosMeses(resumo.meses)}
         titulo="Investimentos"
-        descricao="O que saiu da conta para investir e o que voltou. O extrato da conta não traz rendimentos."
+        descricao="Onde o dinheiro está, entre renda fixa e variável, e o que a B3 pagou de proventos."
       />
       {comMovimento ? (
-        <InvestimentosDoPeriodo meses={resumo.meses} transacoes={resumo.transacoes} />
+        <InvestimentosDoPeriodo meses={resumo.meses} transacoes={resumo.transacoes} carteira={resumo.carteira} />
       ) : (
         <SemDados>Nenhuma aplicação ou resgate neste extrato.</SemDados>
       )}

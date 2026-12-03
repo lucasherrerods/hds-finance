@@ -21,7 +21,7 @@ public sealed record OrcamentoJson(string Grupo, decimal Limite, decimal Gasto, 
 public sealed record RecorrenteJson(string Descricao, string Categoria, string Grupo, decimal Valor, int Dia, string Situacao, decimal? ValorNoMes);
 
 public sealed record ProjecaoJson(int Ano, int Mes, int DiasPassados, int DiasNoMes, decimal GastoAteAgora, decimal GastoProjetado,
-    decimal RecorrentesPendentes, decimal Entradas, decimal SobraProjetada);
+    decimal RecorrentesPendentes, decimal Entradas, decimal InvestidoNoMes, decimal SobraProjetada);
 
 /// <summary>Limite nulo ou zero tira o limite do grupo.</summary>
 public sealed record LimiteJson(string Grupo, decimal? Limite);
@@ -201,7 +201,7 @@ public static class RotasDoAdmin
             historico.Recorrentes.Select(r => new RecorrenteJson(
                 r.Descricao, r.Categoria, GruposDeCategoria.GrupoDe(r.Categoria), r.Valor, r.Dia, r.Situacao.ToString(), r.ValorNoMes)).ToList(),
             historico.Projecao is { } p
-                ? new ProjecaoJson(p.Mes.Ano, p.Mes.Mes, p.DiasPassados, p.DiasNoMes, p.GastoAteAgora, p.GastoProjetado, p.RecorrentesPendentes, p.Entradas, p.SobraProjetada)
+                ? new ProjecaoJson(p.Mes.Ano, p.Mes.Mes, p.DiasPassados, p.DiasNoMes, p.GastoAteAgora, p.GastoProjetado, p.RecorrentesPendentes, p.Entradas, p.InvestidoNoMes, p.SobraProjetada)
                 : null,
             JsonDoResumo.De(CarteiraDeInvestimentos.De(historico.Transacoes))));
     }

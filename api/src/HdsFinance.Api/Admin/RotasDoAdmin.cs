@@ -14,7 +14,7 @@ namespace HdsFinance.Api.Admin;
 public sealed record HistoricoJson(
     IReadOnlyList<MesJson> Meses, PainelJson? Painel, IReadOnlyList<TransacaoJson> Transacoes, IReadOnlyList<string> Categorias,
     SaldoJson? Saldo, IReadOnlyList<FaturaJson> Faturas, IReadOnlyList<GrupoDeCategoria> Grupos,
-    IReadOnlyList<OrcamentoJson> Orcamento, IReadOnlyList<RecorrenteJson> Recorrentes, ProjecaoJson? Projecao);
+    IReadOnlyList<OrcamentoJson> Orcamento, IReadOnlyList<RecorrenteJson> Recorrentes, ProjecaoJson? Projecao, CarteiraJson Carteira);
 
 public sealed record OrcamentoJson(string Grupo, decimal Limite, decimal Gasto, decimal Percentual, string Situacao);
 
@@ -202,7 +202,8 @@ public static class RotasDoAdmin
                 r.Descricao, r.Categoria, GruposDeCategoria.GrupoDe(r.Categoria), r.Valor, r.Dia, r.Situacao.ToString(), r.ValorNoMes)).ToList(),
             historico.Projecao is { } p
                 ? new ProjecaoJson(p.Mes.Ano, p.Mes.Mes, p.DiasPassados, p.DiasNoMes, p.GastoAteAgora, p.GastoProjetado, p.RecorrentesPendentes, p.Entradas, p.SobraProjetada)
-                : null));
+                : null,
+            JsonDoResumo.De(CarteiraDeInvestimentos.De(historico.Transacoes))));
     }
 
     private static async Task<IResult> DefinirOrcamentoAsync(LimiteJson pedido, DefinirOrcamento definir, CancellationToken cancelamento) =>

@@ -10,7 +10,18 @@ public sealed record ResumoDoExtratoJson(
     PainelJson? Painel,
     IReadOnlyList<TransacaoJson> Transacoes,
     IReadOnlyList<string> Categorias,
-    IReadOnlyList<GrupoDeCategoria> Grupos);
+    IReadOnlyList<GrupoDeCategoria> Grupos,
+    CarteiraJson Carteira);
+
+/// <summary>Valores aplicados líquidos (sem cotação nem rendimento). Classe é "RendaFixa" ou "RendaVariavel".</summary>
+public sealed record CarteiraJson(
+    IReadOnlyList<ProdutoJson> Produtos, IReadOnlyList<ClassesNoMesJson> PorMes, IReadOnlyList<ProventoJson> Proventos, decimal TotalDeProventos);
+
+public sealed record ProdutoJson(string Nome, string Classe, decimal Aplicado);
+
+public sealed record ClassesNoMesJson(int Ano, int Mes, decimal RendaFixa, decimal RendaVariavel);
+
+public sealed record ProventoJson(string Ativo, decimal Valor);
 
 public sealed record MesJson(
     int Ano,
@@ -65,7 +76,14 @@ public static class JsonDoResumo
         resumido.Painel is null ? null : De(resumido.Painel),
         resumido.Transacoes.Select(De).ToList(),
         resumido.Categorias,
-        GruposDeCategoria.Todos);
+        GruposDeCategoria.Todos,
+        De(CarteiraDeInvestimentos.De(resumido.Transacoes)));
+
+    internal static CarteiraJson De(CarteiraDeInvestimentos c) => new(
+        c.Produtos.Select(p => new ProdutoJson(p.Nome, p.Classe.ToString(), p.Aplicado)).ToList(),
+        c.PorMes.Select(m => new ClassesNoMesJson(m.Mes.Ano, m.Mes.Mes, m.RendaFixa, m.RendaVariavel)).ToList(),
+        c.Proventos.Select(p => new ProventoJson(p.Ativo, p.Valor)).ToList(),
+        c.TotalDeProventos);
 
     internal static MesJson De(ResumoMensal m) => new(
         m.Mes.Ano, m.Mes.Mes, m.Entradas, m.Saidas, m.Resultado,

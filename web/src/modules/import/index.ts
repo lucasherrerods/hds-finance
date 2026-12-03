@@ -3,6 +3,8 @@ export { enviarExtrato } from './api'
 export { esquecerArquivos } from './arquivosSalvos'
 export { EnvioDeExtrato } from './EnvioDeExtrato'
 export type {
+  Carteira,
+  ClasseDeInvestimento,
   CategoriaComparada,
   GastoDoDia,
   GastoPorCategoria,

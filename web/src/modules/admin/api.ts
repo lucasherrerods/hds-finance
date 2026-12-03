@@ -1,6 +1,6 @@
 import { chamarAdmin, MENSAGEM_SEM_SERVIDOR, mensagemDoProblema } from '../../shared'
 import type { Fatura, Saldo } from '../dashboard'
-import type { GrupoDeCategoria, Painel, ResumoMensal, TransacaoCategorizada } from '../import'
+import type { Carteira, GrupoDeCategoria, Painel, ResumoMensal, TransacaoCategorizada } from '../import'
 
 export type Historico = {
   meses: ResumoMensal[]
@@ -16,6 +16,7 @@ export type Historico = {
   recorrentes?: Recorrente[]
   /** Só quando o mês mais recente é o de hoje. */
   projecao?: Projecao | null
+  carteira?: Carteira
 }
 
 export type Orcamento = { grupo: string; limite: number; gasto: number; percentual: number; situacao: 'Tranquilo' | 'Atencao' | 'Estourou' }

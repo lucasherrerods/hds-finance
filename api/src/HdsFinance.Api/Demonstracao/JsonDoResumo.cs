@@ -21,7 +21,7 @@ public sealed record ProdutoJson(string Nome, string Classe, decimal Aplicado);
 
 public sealed record ClassesNoMesJson(int Ano, int Mes, decimal RendaFixa, decimal RendaVariavel);
 
-public sealed record ProventoJson(string Ativo, decimal Valor);
+public sealed record ProventoJson(DateOnly Data, string Ativo, decimal Valor);
 
 public sealed record MesJson(
     int Ano,
@@ -82,7 +82,7 @@ public static class JsonDoResumo
     internal static CarteiraJson De(CarteiraDeInvestimentos c) => new(
         c.Produtos.Select(p => new ProdutoJson(p.Nome, p.Classe.ToString(), p.Aplicado)).ToList(),
         c.PorMes.Select(m => new ClassesNoMesJson(m.Mes.Ano, m.Mes.Mes, m.RendaFixa, m.RendaVariavel)).ToList(),
-        c.Proventos.Select(p => new ProventoJson(p.Ativo, p.Valor)).ToList(),
+        c.Proventos.Select(p => new ProventoJson(p.Data, p.Ativo, p.Valor)).ToList(),
         c.TotalDeProventos);
 
     internal static MesJson De(ResumoMensal m) => new(

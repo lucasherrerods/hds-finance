@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ResumoMensal } from '../import'
 import type { Carteira } from '../import'
-import { agruparTrocas, movimentacoesDeInvestimento, resumoDosInvestimentos, totaisDaCarteira } from './investimentos'
+import { agruparTrocas, proventosDoPeriodo, movimentacoesDeInvestimento, resumoDosInvestimentos, totaisDaCarteira } from './investimentos'
 
 function mes(numero: number, entradas: number, aplicado: number, resgatado: number): ResumoMensal {
   return {
@@ -71,5 +71,36 @@ describe('investimentos', () => {
       { tipo: 'troca', data: '2026-11-28', quantidade: 3, liquido: -10 },
       { tipo: 'movimento', transacao: expect.objectContaining({ data: '2026-11-25', valor: 100 }) },
     ])
+  })
+})
+
+describe('proventosDoPeriodo', () => {
+  const proventos = [
+    { data: '2025-12-15', ativo: 'ABCD11', valor: 3 },
+    { data: '2026-10-15', ativo: 'ABCD11', valor: 2.5 },
+    { data: '2026-11-09', ativo: 'ABCD11', valor: 2.5 },
+    { data: '2026-11-16', ativo: 'WXYZ11', valor: 5.7 },
+  ]
+  const referencia = { ano: 2026, mes: 11 }
+
+  it('no mês soma só o mês de referência, do maior para o menor', () => {
+    expect(proventosDoPeriodo(proventos, 'mes', referencia)).toEqual({
+      total: 8.2,
+      porAtivo: [
+        { ativo: 'WXYZ11', valor: 5.7 },
+        { ativo: 'ABCD11', valor: 2.5 },
+      ],
+    })
+  })
+
+  it('no ano soma o ano de referência', () => {
+    expect(proventosDoPeriodo(proventos, 'ano', referencia).porAtivo).toEqual([
+      { ativo: 'WXYZ11', valor: 5.7 },
+      { ativo: 'ABCD11', valor: 5 },
+    ])
+  })
+
+  it('em todos soma tudo', () => {
+    expect(proventosDoPeriodo(proventos, 'todos', referencia).total).toBe(13.7)
   })
 })

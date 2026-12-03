@@ -15,7 +15,7 @@ public sealed record ProdutoNaCarteira(string Nome, ClasseDeInvestimento Classe,
 /// <summary>Aplicado líquido acumulado de cada classe até o fim do mês.</summary>
 public sealed record ClassesNoMes(MesDeReferencia Mes, decimal RendaFixa, decimal RendaVariavel);
 
-public sealed record ProventoDoAtivo(string Ativo, decimal Valor);
+public sealed record ProventoRecebido(DateOnly Data, string Ativo, decimal Valor);
 
 /// <summary>
 /// Onde está o dinheiro investido, a partir só do extrato: cada produto pelo nome, a classe dele e os proventos da B3.
@@ -24,14 +24,14 @@ public sealed record ProventoDoAtivo(string Ativo, decimal Valor);
 public sealed partial record CarteiraDeInvestimentos(
     IReadOnlyList<ProdutoNaCarteira> Produtos,
     IReadOnlyList<ClassesNoMes> PorMes,
-    IReadOnlyList<ProventoDoAtivo> Proventos)
+    IReadOnlyList<ProventoRecebido> Proventos)
 {
     public const string NomeDaBolsa = "Bolsa (B3)";
 
     public decimal TotalDeProventos => Proventos.Sum(p => p.Valor);
 
     private static readonly string[] TermosDaBolsa = ["DEBITO B3", "CREDITO B3", "NOTA BOV"];
-    private static readonly string[] TermosDeRendaFixa = ["APLICACAO", "RESGATE", "CDB", "LCI", "LCA", "TESOURO", "RDB", "POUPANCA"];
+    private static readonly string[] TermosDeRendaFixa = ["APLICACAO", "RESGATE", "CDB", "LCI", "LCA", "TESOURO DIRETO", "RDB", "POUPANCA"];
     private static readonly string[] TermosDeProvento = ["CREDITO EVENTO B3"];
     private static readonly string[] PrefixosDaDescricao = ["APLICACAO", "RESGATE"];
     private static readonly string[] SufixosDaDescricao = ["BANCO INTER S A", "BANCO INTER SA", "BANCO INTER"];
@@ -70,13 +70,12 @@ public sealed partial record CarteiraDeInvestimentos(
         return evolucao;
     }
 
-    private static List<ProventoDoAtivo> ProventosDe(IEnumerable<TransacaoCategorizada> visiveis) => visiveis
+    private static List<ProventoRecebido> ProventosDe(IEnumerable<TransacaoCategorizada> visiveis) => visiveis
         .Where(t => t.Valor > 0 && TextoNormalizado.ContemAlgum(t.Descricao, TermosDeProvento))
-        .Select(t => (Ativo: Ticker().Match(t.Descricao.ToUpperInvariant()), t.Valor))
+        .Select(t => (t.Data, Ativo: Ticker().Match(t.Descricao.ToUpperInvariant()), t.Valor))
         .Where(p => p.Ativo.Success)
-        .GroupBy(p => p.Ativo.Value)
-        .Select(g => new ProventoDoAtivo(g.Key, g.Sum(p => p.Valor)))
-        .OrderByDescending(p => p.Valor)
+        .Select(p => new ProventoRecebido(p.Data, p.Ativo.Value, p.Valor))
+        .OrderBy(p => p.Data)
         .ToList();
 
     private static (string Nome, ClasseDeInvestimento Classe)? ProdutoDe(string descricao)

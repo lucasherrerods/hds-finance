@@ -77,13 +77,22 @@ describe('ProjecaoDoMes', () => {
     gastoProjetado: 462.9,
     recorrentesPendentes: 150,
     entradas: 4000,
-    sobraProjetada: 3537.1,
+    investidoNoMes: 1500,
+    sobraProjetada: 2037.1,
   }
 
   it('diz com quanto o mês deve fechar', () => {
     render(<ProjecaoDoMes projecao={projecao} />)
 
-    expect(screen.getByRole('region', { name: /projeção do mês/i })).toHaveTextContent(/sobrando R\$ 3\.537,10/)
+    expect(screen.getByRole('region', { name: /projeção do mês/i })).toHaveTextContent(/sobrando R\$ 2\.037,10/)
+  })
+
+  it('mostra o investido no mês e diz que a sobra já desconta ele', () => {
+    render(<ProjecaoDoMes projecao={projecao} />)
+
+    const secao = screen.getByRole('region', { name: /projeção do mês/i })
+    expect(secao).toHaveTextContent(/já descontando R\$ 1\.500,00 investidos/)
+    expect(screen.getByText('Investido no mês')).toBeInTheDocument()
   })
 
   it('avisa quando a projeção é de faltar', () => {

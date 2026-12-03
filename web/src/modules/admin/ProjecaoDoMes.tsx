@@ -19,6 +19,7 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
         <span className={`text-2xl font-bold tracking-tight tabular-nums ${sobra ? 'text-entrada' : 'text-saida'}`}>
           {formatarMoeda(Math.abs(p.sobraProjetada))}
         </span>
+        {p.investidoNoMes > 0 && <span className="text-texto-suave">, já descontando {formatarMoeda(p.investidoNoMes)} investidos</span>}
       </p>
       <div className="flex flex-col gap-2">
         <span aria-hidden className="h-2 overflow-hidden rounded-full bg-fundo">
@@ -33,10 +34,11 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
           Dia {p.diasPassados} de {p.diasNoMes}
         </span>
       </div>
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Numero rotulo="Gasto até agora" valor={p.gastoAteAgora} />
         <Numero rotulo="Gasto previsto no mês" valor={p.gastoProjetado} />
         <Numero rotulo="Recorrentes que faltam" valor={p.recorrentesPendentes} />
+        <Numero rotulo="Investido no mês" valor={p.investidoNoMes} />
       </dl>
     </section>
   )

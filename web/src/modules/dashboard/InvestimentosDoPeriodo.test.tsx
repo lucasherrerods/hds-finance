@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
 import { InvestimentosDoPeriodo } from './InvestimentosDoPeriodo'
@@ -24,10 +24,11 @@ const carteira: Carteira = {
   ],
   porMes: [{ ano: 2026, mes: 11, rendaFixa: 3000, rendaVariavel: 1000 }],
   proventos: [
-    { ativo: 'WXYZ11', valor: 5.7 },
-    { ativo: 'ABCD11', valor: 2.5 },
+    { data: '2026-10-09', ativo: 'ABCD11', valor: 1 },
+    { data: '2026-11-09', ativo: 'ABCD11', valor: 2.5 },
+    { data: '2026-11-16', ativo: 'WXYZ11', valor: 5.7 },
   ],
-  totalDeProventos: 8.2,
+  totalDeProventos: 9.2,
 }
 
 const interna = 'Investimentos e transferências'
@@ -45,16 +46,19 @@ describe('InvestimentosDoPeriodo', () => {
     const produtos = within(screen.getByRole('region', { name: 'Onde está o dinheiro' }))
     expect(produtos.getByText('Cdb Reserva')).toBeInTheDocument()
     expect(produtos.getByText('Bolsa (B3)')).toBeInTheDocument()
-    expect(produtos.getByText('Zerado')).toBeInTheDocument()
+    expect(produtos.queryByText('Cdb Antigo')).not.toBeInTheDocument()
     expect(screen.getByText(/sem cotação nem rendimento/i)).toBeInTheDocument()
   })
 
-  it('mostra os proventos por ativo', () => {
+  it('mostra os proventos do mês e troca para todos nas abas', () => {
     render(<InvestimentosDoPeriodo meses={[mes]} transacoes={transacoes} carteira={carteira} />)
 
     const proventos = within(screen.getByRole('region', { name: 'Proventos' }))
     expect(proventos.getByText('WXYZ11')).toBeInTheDocument()
     expect(proventos.getByText('R$ 8,20')).toBeInTheDocument()
+
+    fireEvent.click(proventos.getByRole('tab', { name: 'Todos' }))
+    expect(proventos.getByText('R$ 9,20')).toBeInTheDocument()
   })
 
   it('não mostra mais os cards de aplicado e resgatado', () => {

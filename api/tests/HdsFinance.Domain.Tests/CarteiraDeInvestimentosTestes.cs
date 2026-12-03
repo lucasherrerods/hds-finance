@@ -71,7 +71,7 @@ public class CarteiraDeInvestimentosTestes
     }
 
     [Fact]
-    public void Proventos_da_b3_somam_por_ativo_do_maior_para_o_menor()
+    public void Proventos_da_b3_vem_com_data_e_ativo_em_ordem_de_data()
     {
         var carteira = CarteiraDeInvestimentos.De(
         [
@@ -83,9 +83,10 @@ public class CarteiraDeInvestimentosTestes
         ]);
 
         carteira.Proventos.Should().Equal(
-            new ProventoDoAtivo("WXYZ11", 5.7m),
-            new ProventoDoAtivo("ABCD11", 5m),
-            new ProventoDoAtivo("EFGH4", 0.08m));
+            new ProventoRecebido(new DateOnly(2026, 11, 3), "EFGH4", 0.08m),
+            new ProventoRecebido(new DateOnly(2026, 11, 9), "ABCD11", 2.5m),
+            new ProventoRecebido(new DateOnly(2026, 11, 16), "WXYZ11", 5.7m),
+            new ProventoRecebido(new DateOnly(2026, 11, 20), "ABCD11", 2.5m));
         carteira.TotalDeProventos.Should().Be(10.78m);
     }
 

@@ -34,6 +34,7 @@ public class ClassificadorDeTipoTestes
     [InlineData("Pix recebido Fulano de Tal")]
     [InlineData("Restaurante Cdbar")]
     [InlineData("Compra no debito Loja B3 Games")]
+    [InlineData("Pix enviado Secretaria do Tesouro Nacional")]
     public void O_resto_continua_comum(string descricao)
     {
         _padrao.Classificar(Com(descricao)).Tipo.Should().Be(TipoDeTransacao.Comum);

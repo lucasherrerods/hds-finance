@@ -104,3 +104,24 @@ export function sequenciaDeAplicacao(meses: ResumoMensal[], meta = META_MENSAL):
   }
   return { atual, recorde }
 }
+
+export type PeriodoDosProventos = 'mes' | 'ano' | 'todos'
+
+export type ProventosDoPeriodo = { total: number; porAtivo: { ativo: string; valor: number }[] }
+
+/** Soma os proventos do mês, do ano ou de todo o histórico, por ativo, do que mais pagou para o que menos pagou. */
+export function proventosDoPeriodo(
+  proventos: Carteira['proventos'],
+  periodo: PeriodoDosProventos,
+  referencia: { ano: number; mes: number },
+): ProventosDoPeriodo {
+  const ano = String(referencia.ano)
+  const mes = `${ano}-${String(referencia.mes).padStart(2, '0')}`
+  const doPeriodo = proventos.filter((p) => periodo === 'todos' || p.data.startsWith(periodo === 'ano' ? ano : mes))
+  const porAtivo = new Map<string, number>()
+  for (const p of doPeriodo) porAtivo.set(p.ativo, (porAtivo.get(p.ativo) ?? 0) + p.valor)
+  return {
+    total: centavos(doPeriodo.reduce((s, p) => s + p.valor, 0)),
+    porAtivo: [...porAtivo].map(([ativo, valor]) => ({ ativo, valor: centavos(valor) })).sort((a, b) => b.valor - a.valor),
+  }
+}

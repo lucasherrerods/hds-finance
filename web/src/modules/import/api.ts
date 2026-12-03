@@ -48,7 +48,8 @@ export type Carteira = {
   produtos: { nome: string; classe: ClasseDeInvestimento; aplicado: number }[]
   /** Acumulado de cada classe até o fim de cada mês. */
   porMes: { ano: number; mes: number; rendaFixa: number; rendaVariavel: number }[]
-  proventos: { ativo: string; valor: number }[]
+  /** Cada provento da B3, em ordem de data. */
+  proventos: { data: string; ativo: string; valor: number }[]
   totalDeProventos: number
 }
 

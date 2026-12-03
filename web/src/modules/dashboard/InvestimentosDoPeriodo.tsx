@@ -1,10 +1,13 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Coins, Flame, PiggyBank, Trophy, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useId, useState } from 'react'
 import { formatarData, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
 import type { Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
+import { Abas } from './Abas'
 import {
   agruparTrocas,
+  proventosDoPeriodo,
+  type PeriodoDosProventos,
   classes,
   META_MENSAL,
   movimentacoesDeInvestimento,
@@ -81,7 +84,7 @@ export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraV
             valor={maior ? formatarMoeda(maior.valor) : '—'}
             detalhe={maior ? formatarMesCurto(maior.ano, maior.mes) : undefined}
           />
-          <Proventos carteira={carteira} />
+          <Proventos carteira={carteira} referencia={meses.at(-1)} />
         </div>
       </div>
 
@@ -152,7 +155,7 @@ function ListaDeProdutos({ carteira }: { carteira: Carteira }) {
   return (
     <ul className="flex flex-col gap-4">
       {classes.map((c) => {
-        const daClasse = carteira.produtos.filter((p) => p.classe === c.classe)
+        const daClasse = carteira.produtos.filter((p) => p.classe === c.classe && p.aplicado > 0)
         if (daClasse.length === 0) return null
         return (
           <li key={c.chave} className="flex flex-col gap-2">
@@ -163,12 +166,8 @@ function ListaDeProdutos({ carteira }: { carteira: Carteira }) {
             <ul className="flex flex-col">
               {daClasse.map((p) => (
                 <li key={p.nome} className="flex items-center justify-between gap-4 border-b border-borda py-2 last:border-0">
-                  <span className={p.aplicado > 0 ? '' : 'text-texto-suave'}>{p.nome}</span>
-                  {p.aplicado > 0 ? (
-                    <span className="font-semibold whitespace-nowrap tabular-nums">{formatarMoeda(p.aplicado)}</span>
-                  ) : (
-                    <span className="text-sm text-texto-suave">Zerado</span>
-                  )}
+                  <span>{p.nome}</span>
+                  <span className="font-semibold whitespace-nowrap tabular-nums">{formatarMoeda(p.aplicado)}</span>
                 </li>
               ))}
             </ul>
@@ -179,9 +178,20 @@ function ListaDeProdutos({ carteira }: { carteira: Carteira }) {
   )
 }
 
-/** Rendimentos e dividendos pagos pela B3 no período, do ativo que mais pagou para o que menos pagou. */
-function Proventos({ carteira }: { carteira: Carteira }) {
-  const maior = carteira.proventos[0]?.valor ?? 0
+const periodosDosProventos: { chave: PeriodoDosProventos; rotulo: string }[] = [
+  { chave: 'mes', rotulo: 'Mês' },
+  { chave: 'ano', rotulo: 'Ano' },
+  { chave: 'todos', rotulo: 'Todos' },
+]
+
+/** Rendimentos e dividendos pagos pela B3 no mês, no ano ou em todo o histórico, do ativo que mais pagou para o que menos pagou. */
+function Proventos({ carteira, referencia }: { carteira: Carteira; referencia?: { ano: number; mes: number } }) {
+  const [periodo, setPeriodo] = useState<PeriodoDosProventos>('mes')
+  const idDoPainel = useId()
+  const ultimo = carteira.proventos.at(-1)?.data
+  const base = referencia ?? (ultimo ? { ano: Number(ultimo.slice(0, 4)), mes: Number(ultimo.slice(5, 7)) } : { ano: 0, mes: 0 })
+  const { total, porAtivo } = proventosDoPeriodo(carteira.proventos, periodo, base)
+  const maior = porAtivo[0]?.valor ?? 0
   return (
     <section aria-label="Proventos" className={`col-span-2 ${cartao}`}>
       <span className="flex items-center justify-between gap-4">
@@ -189,23 +199,32 @@ function Proventos({ carteira }: { carteira: Carteira }) {
           <Coins aria-hidden className="size-4 opacity-70" />
           Proventos recebidos
         </span>
-        <span className="text-lg font-semibold tracking-tight text-entrada tabular-nums sm:text-2xl">{formatarMoeda(carteira.totalDeProventos)}</span>
+        <span className="text-lg font-semibold tracking-tight text-entrada tabular-nums sm:text-2xl">{formatarMoeda(total)}</span>
       </span>
-      {carteira.proventos.length === 0 ? (
-        <p className="text-sm text-texto-suave">Nenhum rendimento ou dividendo da B3 neste extrato.</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {carteira.proventos.map((p) => (
-            <li key={p.ativo} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-sm">
-              <span className="font-medium">{p.ativo}</span>
-              <span aria-hidden className="h-2 overflow-hidden rounded-full bg-fundo">
-                <span className="block h-full rounded-full bg-entrada" style={{ width: `${Math.max((p.valor / maior) * 100, 2)}%` }} />
-              </span>
-              <span className="tabular-nums">{formatarMoeda(p.valor)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <Abas
+        rotulo="Período dos proventos"
+        abas={periodosDosProventos}
+        selecionada={periodo}
+        aoSelecionar={(chave) => setPeriodo(chave as PeriodoDosProventos)}
+        idDoPainel={idDoPainel}
+      />
+      <div id={idDoPainel} role="tabpanel">
+        {porAtivo.length === 0 ? (
+          <p className="text-sm text-texto-suave">Nenhum rendimento ou dividendo da B3 nesse período.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {porAtivo.map((p) => (
+              <li key={p.ativo} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-sm">
+                <span className="font-medium">{p.ativo}</span>
+                <span aria-hidden className="h-2 overflow-hidden rounded-full bg-fundo">
+                  <span className="block h-full rounded-full bg-entrada" style={{ width: `${Math.max((p.valor / maior) * 100, 2)}%` }} />
+                </span>
+                <span className="tabular-nums">{formatarMoeda(p.valor)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   )
 }

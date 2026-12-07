@@ -1,7 +1,5 @@
 export { Cabecalho } from './Cabecalho'
-export { ChamadaFinal } from './ChamadaFinal'
 export { ComoUsar } from './ComoUsar'
-export { ExemploDeResultado } from './ExemploDeResultado'
 export { Inicio } from './Inicio'
 export { Privacidade } from './Privacidade'
 export { Rodape } from './Rodape'

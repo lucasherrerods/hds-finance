@@ -40,10 +40,10 @@ describe('âncoras', () => {
     const rolar = vi.fn()
     Element.prototype.scrollIntoView = rolar
 
-    abrir('/#exemplo')
+    abrir('/#privacidade')
 
     expect(rolar).toHaveBeenCalled()
-    expect(rolar.mock.contexts[0]).toBe(document.getElementById('exemplo'))
+    expect(rolar.mock.contexts[0]).toBe(document.getElementById('privacidade'))
   })
 })
 

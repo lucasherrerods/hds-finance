@@ -4,7 +4,6 @@ import { BotaoDeTema } from '../../shared'
 
 const secoes = [
   { href: '/#como-usar', rotulo: 'Como funciona' },
-  { href: '/#exemplo', rotulo: 'Ver um exemplo' },
   { href: '/#privacidade', rotulo: 'Privacidade' },
 ]
 

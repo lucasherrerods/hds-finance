@@ -88,22 +88,6 @@
   }
 }
 
-@utility texto-gradiente {
-  background: linear-gradient(100deg, var(--color-primaria), color-mix(in oklab, var(--color-primaria) 45%, var(--color-texto)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* Grade sutil que some para as bordas, atrás do topo da landing. */
-@utility fundo-grade {
-  background-image:
-    linear-gradient(var(--color-borda) 1px, transparent 1px),
-    linear-gradient(90deg, var(--color-borda) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse at top, black 20%, transparent 70%);
-}
-
 /* Esqueleto do carregamento: um brilho que passa devagar, parado para quem pede menos movimento. */
 @utility esqueleto {
   background: linear-gradient(

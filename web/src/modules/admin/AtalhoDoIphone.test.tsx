@@ -21,6 +21,16 @@ describe('AtalhoDoIphone', () => {
     expect(await screen.findByText('hds_exemplo')).toBeInTheDocument()
     expect(api.criarToken).toHaveBeenCalledWith('iPhone')
     expect(screen.getByText('iPhone')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /criar token/i })).not.toBeInTheDocument()
+  })
+
+  it('com um token criado, não oferece criar outro', async () => {
+    vi.mocked(api.listarTokens).mockResolvedValue({ ok: true, tokens: [token] })
+    render(<AtalhoDoIphone />)
+
+    expect(await screen.findByText('iPhone')).toBeInTheDocument()
+    expect(screen.getByText(/ainda não usado/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/nome do aparelho/i)).not.toBeInTheDocument()
   })
 
   it('revoga um token da lista', async () => {
@@ -32,5 +42,6 @@ describe('AtalhoDoIphone', () => {
 
     await vi.waitFor(() => expect(screen.queryByText('iPhone')).not.toBeInTheDocument())
     expect(api.revogarToken).toHaveBeenCalledWith(1)
+    expect(screen.getByLabelText(/nome do aparelho/i)).toBeInTheDocument()
   })
 })

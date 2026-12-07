@@ -5,8 +5,8 @@ type Props = { id: string; titulo: string; descricao: string; children: ReactNod
 
 export function Secao({ id, titulo, descricao, children }: Props) {
   return (
-    <section id={id} aria-labelledby={`${id}-titulo`} className="mx-auto flex max-w-6xl flex-col gap-12 px-6 py-24">
-      <Revelar className="flex max-w-[60ch] flex-col gap-4">
+    <section id={id} aria-labelledby={`${id}-titulo`} className="mx-auto flex max-w-6xl scroll-mt-20 flex-col gap-8 px-6 py-16">
+      <Revelar className="flex max-w-[60ch] flex-col gap-2">
         <h2 id={`${id}-titulo`} className="text-3xl leading-tight font-bold tracking-[-0.02em] sm:text-4xl">
           {titulo}
         </h2>

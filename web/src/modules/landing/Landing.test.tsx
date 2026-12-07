@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router'
-import { Cabecalho as CabecalhoSemRota, ComoUsar, ExemploDeResultado, Inicio as InicioSemRota, Privacidade, Rodape } from '.'
+import { Cabecalho as CabecalhoSemRota, ComoUsar, Duvidas, Inicio as InicioSemRota, Privacidade, Rodape } from '.'
 
 const Cabecalho = () => (
   <MemoryRouter>
@@ -20,7 +20,8 @@ describe('landing', () => {
 
     const navegacao = screen.getByRole('navigation', { name: 'Seções' })
     expect(within(navegacao).getByRole('link', { name: 'Como funciona' })).toHaveAttribute('href', '/#como-usar')
-    expect(within(navegacao).getByRole('link', { name: 'Ver um exemplo' })).toHaveAttribute('href', '/#exemplo')
+    expect(within(navegacao).getByRole('link', { name: 'Dúvidas' })).toHaveAttribute('href', '/#duvidas')
+    expect(within(navegacao).getAllByRole('link')).toHaveLength(3)
     expect(within(navegacao).getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/#privacidade')
   })
 
@@ -41,17 +42,18 @@ describe('landing', () => {
     expect(screen.getByRole('link', { name: /testar com meu extrato/i })).toHaveAttribute('href', '/testar')
   })
 
+  it('o exemplo do início deixa claro que os dados são fictícios e mostra as maiores categorias', () => {
+    render(<Inicio />)
+
+    const exemplo = screen.getByRole('figure', { name: /exemplo/i })
+    expect(within(exemplo).getByText(/dados fictícios/i)).toBeInTheDocument()
+    expect(within(exemplo).getAllByRole('listitem')).toHaveLength(3)
+  })
+
   it('como usar explica os três passos', () => {
     render(<ComoUsar />)
 
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
-  })
-
-  it('o exemplo deixa claro que os dados são fictícios', () => {
-    render(<ExemploDeResultado />)
-
-    expect(screen.getByText(/dados fictícios/i)).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Destaque do mês' })).toBeInTheDocument()
   })
 
   it('a seção de privacidade avisa que nada é armazenado', () => {
@@ -59,6 +61,22 @@ describe('landing', () => {
 
     expect(screen.getByRole('heading', { name: /privacidade/i })).toBeInTheDocument()
     expect(screen.getAllByText(/nada|nunca/i).length).toBeGreaterThan(0)
+  })
+})
+
+describe('dúvidas', () => {
+  it('cada pergunta abre a resposta ao clicar', () => {
+    render(<Duvidas />)
+
+    expect(screen.getByRole('heading', { name: 'Antes de começar' })).toBeInTheDocument()
+    const pergunta = screen.getByRole('button', { name: 'Preciso conectar minha conta bancária?' })
+    expect(pergunta).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText(/exporta o extrato no app do próprio banco/i)).not.toBeInTheDocument()
+
+    fireEvent.click(pergunta)
+
+    expect(pergunta).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText(/exporta o extrato no app do próprio banco/i)).toBeInTheDocument()
   })
 })
 
@@ -70,24 +88,5 @@ describe('rodapé', () => {
     expect(screen.getByRole('link', { name: /linkedin/i })).toHaveAttribute('href', 'https://www.linkedin.com/in/lucasherrero/')
     expect(screen.getByText(/© 2026 hds finance/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', '/privacidade')
-  })
-})
-
-describe('exemplo com gráficos', () => {
-  beforeAll(async () => {
-    // Os gráficos carregam sob demanda. Carregar os módulos antes evita que o teste dependa
-    // do tempo do primeiro import do Recharts, que com a suíte inteira às vezes passava de 5 s.
-    await import('../dashboard/RitmoDeGastos')
-  })
-
-  it('mostra só o painel do mês fictício, sem o período nem as transações', async () => {
-    render(<ExemploDeResultado />)
-
-    expect(screen.getByRole('region', { name: 'Destaque do mês' })).toHaveTextContent('Sem categoria subiu 24%')
-    expect(screen.getByRole('table', { name: 'Principais categorias' })).toBeInTheDocument()
-    expect(await screen.findByRole('table', { name: 'Gasto acumulado por dia' })).toBeInTheDocument()
-    expect(screen.queryByRole('table', { name: 'Entradas e saídas por mês' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
-    expect(screen.queryByRole('table', { name: 'Transações' })).not.toBeInTheDocument()
   })
 })

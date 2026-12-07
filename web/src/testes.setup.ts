@@ -13,7 +13,8 @@ class IntersectionObserverFalso {
     return []
   }
 }
-vi.stubGlobal('IntersectionObserver', IntersectionObserverFalso)
+// Direto no globalThis: os testes que chamam vi.unstubAllGlobals() não podem levá-lo embora.
+globalThis.IntersectionObserver ??= IntersectionObserverFalso as unknown as typeof IntersectionObserver
 vi.stubGlobal(
   'matchMedia',
   vi.fn((consulta: string) => ({

@@ -40,10 +40,10 @@ describe('âncoras', () => {
     const rolar = vi.fn()
     Element.prototype.scrollIntoView = rolar
 
-    abrir('/#exemplo')
+    abrir('/#privacidade')
 
     expect(rolar).toHaveBeenCalled()
-    expect(rolar.mock.contexts[0]).toBe(document.getElementById('exemplo'))
+    expect(rolar.mock.contexts[0]).toBe(document.getElementById('privacidade'))
   })
 })
 
@@ -65,6 +65,7 @@ describe('área admin', () => {
     }
     if (url.endsWith('/admin/transacoes/categoria') || url.endsWith('/admin/transacoes/oculta')) return new Response(null, { status: 204 })
     if (url.endsWith('/admin/categorias')) return new Response(null, { status: 204 })
+    if (url.endsWith('/admin/atalho/tokens')) return new Response(JSON.stringify([]))
     if (url.includes('/admin/transacoes') || url.includes('/admin/meses/')) return new Response(JSON.stringify({ apagadas: 1 }))
     return new Response(JSON.stringify(dados))
   }
@@ -230,6 +231,19 @@ describe('área admin', () => {
 
     expect(await screen.findByRole('button', { name: /enviar fechamento/i }, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /baixar pdf/i })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Atalho do iPhone' })).toBeInTheDocument()
+  })
+
+  it('o relatório sai do mês escolhido', async () => {
+    const fetchFalso = apiDoAdmin()
+    abrir('/admin/relatorio')
+    const primeiro = mesesDeExemplo[0]
+
+    fireEvent.change(await screen.findByLabelText('Mês do relatório', {}, { timeout: 5000 }), { target: { value: '0' } })
+    fireEvent.click(screen.getByRole('button', { name: /baixar pdf/i }))
+
+    const mes = `${primeiro.ano}-${String(primeiro.mes).padStart(2, '0')}`
+    await vi.waitFor(() => expect(fetchFalso.mock.calls.some(([url]) => url.endsWith(`/admin/relatorio?mes=${mes}`))).toBe(true))
   })
 
   it('a aba de cartão mostra as faturas incluídas', async () => {

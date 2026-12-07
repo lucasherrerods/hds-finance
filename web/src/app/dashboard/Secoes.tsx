@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, Equal, HandCoins, Lightbulb, Sigma, Trash2, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Check, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { AssistenteDoMes, AtalhoDoIphone, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugestoesDeCategoria } from '../../modules/admin'
@@ -13,6 +13,7 @@ import {
   periodoDosMeses,
   recortesDaEvolucao,
   SaldoDaConta,
+  Seletor,
   totaisDoPeriodo,
   TransacoesPorMes,
   type EdicaoDoHistorico,
@@ -293,47 +294,110 @@ export function CartaoDeCredito() {
   )
 }
 
+const itensDoPdf = [
+  'Resumo do mês, com saldo inicial e final',
+  'Entradas e saídas dos últimos 12 meses',
+  'Comparação com o mês anterior',
+  'Gastos por categoria',
+  'Posição dos investimentos',
+]
+
+const cartao = 'flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6'
+
 export function Relatorio() {
   const { dados, arquivos, ajustes } = useDashboard()
-  const ultimo = dados.meses.at(-1)!
+  const [escolhido, setEscolhido] = useState(dados.meses.length - 1)
+  const mes = dados.meses[Math.min(escolhido, dados.meses.length - 1)]
+  const idSeletor = useId()
+  const admin = !arquivos
 
   return (
     <>
       <CabecalhoDaSecao
-        sobretitulo={formatarMes(ultimo.ano, ultimo.mes)}
+        sobretitulo="Fechamento"
         titulo="Relatório"
-        descricao="O fechamento do mês em PDF, com resumo, evolução, categorias e investimentos."
+        descricao="O fechamento do mês em PDF, para guardar, compartilhar ou receber por e-mail."
       />
-      <div className="grid gap-4 md:grid-cols-2">
-        <section aria-label="PDF do fechamento" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6">
-          <h2 className="text-xl font-semibold tracking-tight">Baixar o PDF</h2>
-          <p className="text-texto-suave">
-            {arquivos ? 'O arquivo é montado na hora e não fica salvo no servidor.' : 'Montado a partir do seu histórico guardado.'}
+      <section aria-label="PDF do fechamento" className={`${cartao} md:grid md:grid-cols-[1fr_auto] md:gap-8`}>
+        <div className="flex flex-col gap-6">
+          {dados.meses.length > 1 ? (
+            <span className="flex flex-col items-start gap-2">
+              <label htmlFor={idSeletor} className="text-sm font-medium tracking-wider text-texto-suave uppercase">
+                Mês do relatório
+              </label>
+              <Seletor id={idSeletor} value={escolhido} onChange={(e) => setEscolhido(Number(e.target.value))} className="w-full sm:w-64">
+                {dados.meses.map((m, i) => (
+                  <option key={`${m.ano}-${m.mes}`} value={i}>
+                    {formatarMes(m.ano, m.mes)}
+                  </option>
+                ))}
+              </Seletor>
+            </span>
+          ) : (
+            <h2 className="text-2xl font-semibold tracking-tight">{formatarMes(mes.ano, mes.mes)}</h2>
+          )}
+          <dl className="flex flex-col divide-y divide-borda rounded-xl bg-fundo px-4">
+            <NumeroDoRelatorio rotulo="Entrou" icone={ArrowDownLeft} valor={formatarMoedaComSinal(mes.entradas, 'entrada')} cor="text-entrada" />
+            <NumeroDoRelatorio rotulo="Saiu" icone={ArrowUpRight} valor={formatarMoedaComSinal(mes.saidas, 'saida')} cor="text-saida" />
+            <NumeroDoRelatorio rotulo="Sobrou" icone={Equal} valor={formatarMoedaComSinal(mes.resultado, mes.resultado >= 0 ? 'entrada' : 'saida')} />
+          </dl>
+        </div>
+        <div className="flex flex-col gap-4 border-borda pt-6 max-md:border-t md:border-l md:pt-0 md:pl-8">
+          <h3 className="text-sm font-medium tracking-wider text-texto-suave uppercase">O que vai no PDF</h3>
+          <ul className="flex flex-col gap-2">
+            {itensDoPdf.map((item) => (
+              <li key={item} className="flex items-center gap-2">
+                <Check aria-hidden className="size-4 text-entrada opacity-70" />
+                {item}
+              </li>
+            ))}
+          </ul>
+          <BaixarRelatorio arquivos={arquivos ?? undefined} ajustes={ajustes} mes={mes} />
+          <p className="text-sm text-texto-suave">
+            {admin ? 'Montado a partir do seu histórico guardado.' : 'Montado na hora. O arquivo não fica salvo no servidor.'}
           </p>
-          <BaixarRelatorio arquivos={arquivos ?? undefined} ajustes={ajustes} mes={ultimo} />
-        </section>
-        <section aria-label="Compartilhar" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6">
+        </div>
+      </section>
+      <div className={`grid gap-4 ${admin ? 'md:grid-cols-2' : ''}`}>
+        <section aria-label="Compartilhar" className={cartao}>
           <h2 className="text-xl font-semibold tracking-tight">Compartilhar</h2>
           <p className="text-texto-suave">Abre o menu do seu aparelho. Onde ele não existe, o arquivo é baixado.</p>
-          <CompartilharMes arquivos={arquivos ?? undefined} ajustes={ajustes} mes={ultimo} />
+          <CompartilharMes arquivos={arquivos ?? undefined} ajustes={ajustes} mes={mes} />
         </section>
-        {!arquivos && (
-          <section aria-label="Enviar o fechamento" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6">
+        {admin && (
+          <section aria-label="Enviar o fechamento" className={cartao}>
             <h2 className="text-xl font-semibold tracking-tight">Enviar por e-mail</h2>
             <p className="text-texto-suave">Vai para o seu e-mail. Um mês já enviado só sai de novo se você pedir.</p>
-            <EnviarFechamento mes={ultimo} />
-          </section>
-        )}
-        {!arquivos && (
-          <section aria-label="Atalho do iPhone" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6">
-            <h2 className="text-xl font-semibold tracking-tight">Atalho do iPhone</h2>
-            <p className="text-texto-suave">
-              Registra a compra paga com a Carteira na hora. Ela fica a confirmar até o extrato ou a fatura trazer a mesma compra.
-            </p>
-            <AtalhoDoIphone />
+            <EnviarFechamento mes={mes} />
           </section>
         )}
       </div>
+      {admin && (
+        <section aria-label="Atalho do iPhone" className={cartao}>
+          <div className="flex flex-col gap-2">
+            <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+              <Smartphone aria-hidden className="size-5 opacity-70" />
+              Atalho do iPhone
+            </h2>
+            <p className="max-w-[60ch] text-texto-suave">
+              Registra na hora a compra paga com a Carteira.
+            </p>
+          </div>
+          <AtalhoDoIphone />
+        </section>
+      )}
     </>
+  )
+}
+
+function NumeroDoRelatorio({ rotulo, icone: Icone, valor, cor = 'text-texto' }: { rotulo: string; icone: LucideIcon; valor: string; cor?: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-3">
+      <dt className="flex items-center gap-2 text-texto-suave">
+        <Icone aria-hidden className="size-4 opacity-70" />
+        {rotulo}
+      </dt>
+      <dd className={`text-lg font-semibold whitespace-nowrap tabular-nums ${cor}`}>{valor}</dd>
+    </div>
   )
 }

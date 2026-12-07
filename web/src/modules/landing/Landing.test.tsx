@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router'
-import { Cabecalho as CabecalhoSemRota, ComoUsar, Inicio as InicioSemRota, Privacidade, Rodape } from '.'
+import { Cabecalho as CabecalhoSemRota, ComoUsar, Duvidas, Inicio as InicioSemRota, Privacidade, Rodape } from '.'
 
 const Cabecalho = () => (
   <MemoryRouter>
@@ -20,7 +20,8 @@ describe('landing', () => {
 
     const navegacao = screen.getByRole('navigation', { name: 'Seções' })
     expect(within(navegacao).getByRole('link', { name: 'Como funciona' })).toHaveAttribute('href', '/#como-usar')
-    expect(within(navegacao).getAllByRole('link')).toHaveLength(2)
+    expect(within(navegacao).getByRole('link', { name: 'Dúvidas' })).toHaveAttribute('href', '/#duvidas')
+    expect(within(navegacao).getAllByRole('link')).toHaveLength(3)
     expect(within(navegacao).getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/#privacidade')
   })
 
@@ -60,6 +61,21 @@ describe('landing', () => {
 
     expect(screen.getByRole('heading', { name: /privacidade/i })).toBeInTheDocument()
     expect(screen.getAllByText(/nada|nunca/i).length).toBeGreaterThan(0)
+  })
+})
+
+describe('dúvidas', () => {
+  it('cada pergunta abre a resposta ao clicar', () => {
+    render(<Duvidas />)
+
+    expect(screen.getByRole('heading', { name: 'Antes de começar' })).toBeInTheDocument()
+    const pergunta = screen.getByText('Preciso conectar minha conta bancária?')
+    const item = pergunta.closest('details')!
+    expect(item).not.toHaveAttribute('open')
+
+    fireEvent.click(pergunta)
+
+    expect(item).toHaveAttribute('open')
   })
 })
 

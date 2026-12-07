@@ -1,5 +1,6 @@
 export { Cabecalho } from './Cabecalho'
 export { ComoUsar } from './ComoUsar'
+export { Duvidas } from './Duvidas'
 export { Inicio } from './Inicio'
 export { Privacidade } from './Privacidade'
 export { Rodape } from './Rodape'

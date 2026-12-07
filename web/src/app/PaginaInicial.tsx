@@ -1,4 +1,4 @@
-import { ComoUsar, Inicio, Privacidade } from '../modules/landing'
+import { ComoUsar, Duvidas, Inicio, Privacidade } from '../modules/landing'
 
 export function PaginaInicial() {
   return (
@@ -6,6 +6,7 @@ export function PaginaInicial() {
       <Inicio />
       <ComoUsar />
       <Privacidade />
+      <Duvidas />
     </>
   )
 }

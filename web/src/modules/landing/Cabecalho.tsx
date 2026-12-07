@@ -5,6 +5,7 @@ import { BotaoDeTema } from '../../shared'
 const secoes = [
   { href: '/#como-usar', rotulo: 'Como funciona' },
   { href: '/#privacidade', rotulo: 'Privacidade' },
+  { href: '/#duvidas', rotulo: 'Dúvidas' },
 ]
 
 export function Cabecalho() {

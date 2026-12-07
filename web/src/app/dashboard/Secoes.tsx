@@ -380,7 +380,7 @@ export function Relatorio() {
               Atalho do iPhone
             </h2>
             <p className="max-w-[60ch] text-texto-suave">
-              Registra na hora a compra paga com a Carteira. Ela fica "a confirmar" até o extrato ou a fatura trazer a mesma compra.
+              Registra na hora a compra paga com a Carteira.
             </p>
           </div>
           <AtalhoDoIphone />

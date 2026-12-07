@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, Check, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, Wallet, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Check, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { AssistenteDoMes, AtalhoDoIphone, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugestoesDeCategoria } from '../../modules/admin'
@@ -340,7 +340,6 @@ export function Relatorio() {
             <NumeroDoRelatorio rotulo="Entrou" icone={ArrowDownLeft} valor={formatarMoedaComSinal(mes.entradas, 'entrada')} cor="text-entrada" />
             <NumeroDoRelatorio rotulo="Saiu" icone={ArrowUpRight} valor={formatarMoedaComSinal(mes.saidas, 'saida')} cor="text-saida" />
             <NumeroDoRelatorio rotulo="Sobrou" icone={Equal} valor={formatarMoedaComSinal(mes.resultado, mes.resultado >= 0 ? 'entrada' : 'saida')} />
-            {mes.saldoFinal !== null && <NumeroDoRelatorio rotulo="Saldo no fim do mês" icone={Wallet} valor={formatarMoeda(mes.saldoFinal)} />}
           </dl>
         </div>
         <div className="flex flex-col gap-4 border-borda pt-6 max-md:border-t md:border-l md:pt-0 md:pl-8">

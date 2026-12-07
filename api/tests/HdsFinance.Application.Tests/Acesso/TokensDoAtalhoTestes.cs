@@ -44,7 +44,7 @@ public class TokensDoAtalhoTestes
     [Fact]
     public async Task O_token_criado_vale_e_so_o_resumo_fica_guardado()
     {
-        var criado = await Tokens().CriarAsync("iPhone");
+        var criado = (await Tokens().CriarAsync("iPhone"))!;
 
         criado.Token.Should().StartWith("hds_").And.HaveLength(47);
         _repositorio.Tokens.Single().Resumo.Should().NotContain(criado.Token);
@@ -55,7 +55,7 @@ public class TokensDoAtalhoTestes
     [Fact]
     public async Task Token_revogado_ou_desconhecido_nao_vale()
     {
-        var criado = await Tokens().CriarAsync("iPhone");
+        var criado = (await Tokens().CriarAsync("iPhone"))!;
         await Tokens().RevogarAsync(criado.Dados.Id);
 
         (await Tokens().ValidoAsync(criado.Token)).Should().BeFalse();
@@ -66,7 +66,20 @@ public class TokensDoAtalhoTestes
     [Fact]
     public async Task Nome_vazio_vira_um_padrao_e_longo_e_cortado()
     {
-        (await Tokens().CriarAsync(" ")).Dados.Nome.Should().Be("Atalho");
-        (await Tokens().CriarAsync(new string('a', 100))).Dados.Nome.Should().HaveLength(40);
+        (await Tokens().CriarAsync(" "))!.Dados.Nome.Should().Be("Atalho");
+        _repositorio.Tokens.Clear();
+        (await Tokens().CriarAsync(new string('a', 100)))!.Dados.Nome.Should().HaveLength(40);
+    }
+
+    [Fact]
+    public async Task So_existe_um_token_por_vez()
+    {
+        var primeiro = (await Tokens().CriarAsync("iPhone"))!;
+
+        (await Tokens().CriarAsync("Outro")).Should().BeNull();
+        _repositorio.Tokens.Should().ContainSingle();
+
+        await Tokens().RevogarAsync(primeiro.Dados.Id);
+        (await Tokens().CriarAsync("Outro")).Should().NotBeNull();
     }
 }

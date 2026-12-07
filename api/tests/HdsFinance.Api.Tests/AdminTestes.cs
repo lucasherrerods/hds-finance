@@ -454,6 +454,15 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
     }
 
     [Fact]
+    public async Task Com_um_token_criado_outro_recebe_409()
+    {
+        var logado = await ClienteLogadoAsync();
+        await CriarTokenAsync(logado);
+
+        (await logado.PostAsJsonAsync("/admin/atalho/tokens", new { nome = "Outro" })).StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
     public async Task Token_revogado_para_de_valer()
     {
         var logado = await ClienteLogadoAsync();

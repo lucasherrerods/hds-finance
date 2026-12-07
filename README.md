@@ -68,7 +68,7 @@ A compra paga com a Carteira do iPhone (Apple Pay) entra no painel na hora, como
    - Corpo JSON: `valor` = Quantia, `estabelecimento` = Comerciante, `cartao` = Cartão ou Passe
 4. A resposta é o JSON da transação registrada, com a categoria escolhida.
 
-A categoria é a que você escolheu da última vez no mesmo estabelecimento; sem ela, valem as regras. Só entra o que passa pela Carteira por aproximação: Pix, boleto e compra online continuam vindo do extrato. Um token perdido se revoga no mesmo lugar.
+A categoria é a que você escolheu da última vez no mesmo estabelecimento; sem ela, valem as regras. Só entra o que passa pela Carteira por aproximação: Pix, boleto e compra online continuam vindo do extrato. Existe um token por vez: para trocar de aparelho ou se ele vazar, revogue no mesmo lugar e crie outro.
 
 ## Privacidade
 

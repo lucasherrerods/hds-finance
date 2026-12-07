@@ -31,8 +31,14 @@ public sealed class TokensDoAtalho(IRepositorioDeTokens repositorio, TimeProvide
     public const string Prefixo = "hds_";
     private const int TamanhoDoNome = 40;
 
-    public async Task<TokenCriado> CriarAsync(string nome, CancellationToken cancelamento = default)
+    /// <summary>Nulo quando já existe um token: para trocar, revoga o atual antes.</summary>
+    public async Task<TokenCriado?> CriarAsync(string nome, CancellationToken cancelamento = default)
     {
+        if ((await repositorio.ListarAsync(cancelamento)).Count > 0)
+        {
+            return null;
+        }
+
         var limpo = string.IsNullOrWhiteSpace(nome) ? "Atalho" : nome.Trim();
         limpo = limpo[..Math.Min(limpo.Length, TamanhoDoNome)];
         var token = Prefixo + Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');

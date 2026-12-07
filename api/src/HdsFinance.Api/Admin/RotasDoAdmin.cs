@@ -246,8 +246,10 @@ public static class RotasDoAdmin
 
     private static async Task<IResult> CriarTokenAsync(NovoTokenJson pedido, TokensDoAtalho tokens, CancellationToken cancelamento)
     {
-        var criado = await tokens.CriarAsync(pedido.Nome ?? string.Empty, cancelamento);
-        return Results.Ok(new TokenCriadoJson(criado.Dados.Id, criado.Dados.Nome, criado.Dados.CriadoEm, criado.Token));
+        return await tokens.CriarAsync(pedido.Nome ?? string.Empty, cancelamento) is { } criado
+            ? Results.Ok(new TokenCriadoJson(criado.Dados.Id, criado.Dados.Nome, criado.Dados.CriadoEm, criado.Token))
+            : Results.Problem(
+                title: "Já existe um token", detail: "Revogue o token atual para criar outro.", statusCode: StatusCodes.Status409Conflict);
     }
 
     private static async Task<IResult> RevogarTokenAsync(int id, TokensDoAtalho tokens, CancellationToken cancelamento) =>

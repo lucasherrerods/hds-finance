@@ -400,4 +400,87 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         json.RootElement.GetProperty("faturas")[0].GetProperty("banco").GetString().Should().Be("Nubank");
         json.RootElement.GetProperty("saldo").ValueKind.Should().Be(JsonValueKind.Null);
     }
+
+    private async Task<string> CriarTokenAsync(HttpClient logado)
+    {
+        var resposta = await logado.PostAsJsonAsync("/admin/atalho/tokens", new { nome = "iPhone" });
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        return (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
+    }
+
+    private HttpClient ClienteDoAtalho(string? token)
+    {
+        var cliente = Cliente();
+        if (token is not null)
+        {
+            cliente.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        }
+
+        return cliente;
+    }
+
+    [Fact]
+    public async Task O_atalho_registra_a_compra_provisoria_e_devolve_o_json_dela()
+    {
+        var logado = await ClienteLogadoAsync();
+        var token = await CriarTokenAsync(logado);
+
+        var resposta = await ClienteDoAtalho(token).PostAsJsonAsync(
+            "/admin/atalho/lancamentos", new { valor = "R$ 12,34", estabelecimento = "Padaria Exemplo", cartao = "Inter" });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        var json = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        json.GetProperty("valor").GetDecimal().Should().Be(-12.34m);
+        json.GetProperty("descricao").GetString().Should().Be("Padaria Exemplo");
+        json.GetProperty("provisoria").GetBoolean().Should().BeTrue();
+        json.GetProperty("categoria").GetString().Should().NotBeNullOrEmpty();
+
+        var historico = await logado.GetFromJsonAsync<JsonElement>("/admin/historico");
+        historico.GetProperty("transacoes").EnumerateArray().Should().ContainSingle(t => t.GetProperty("provisoria").GetBoolean());
+        var tokens = await logado.GetFromJsonAsync<JsonElement>("/admin/atalho/tokens");
+        tokens[0].GetProperty("usadoEm").ValueKind.Should().NotBe(JsonValueKind.Null);
+        tokens[0].TryGetProperty("token", out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task O_atalho_sem_token_valido_recebe_401_e_a_sessao_nao_basta()
+    {
+        var logado = await ClienteLogadoAsync();
+        var compra = new { valor = "R$ 10,00", estabelecimento = "Loja" };
+
+        (await ClienteDoAtalho(null).PostAsJsonAsync("/admin/atalho/lancamentos", compra)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await ClienteDoAtalho("hds_errado").PostAsJsonAsync("/admin/atalho/lancamentos", compra)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await logado.PostAsJsonAsync("/admin/atalho/lancamentos", compra)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Token_revogado_para_de_valer()
+    {
+        var logado = await ClienteLogadoAsync();
+        var token = await CriarTokenAsync(logado);
+        var id = (await logado.GetFromJsonAsync<JsonElement>("/admin/atalho/tokens"))[0].GetProperty("id").GetInt32();
+
+        (await logado.DeleteAsync($"/admin/atalho/tokens/{id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await ClienteDoAtalho(token).PostAsJsonAsync("/admin/atalho/lancamentos", new { valor = "R$ 10,00", estabelecimento = "Loja" }))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task O_atalho_com_valor_invalido_recebe_400()
+    {
+        var token = await CriarTokenAsync(await ClienteLogadoAsync());
+
+        (await ClienteDoAtalho(token).PostAsJsonAsync("/admin/atalho/lancamentos", new { valor = "abc", estabelecimento = "Loja" }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task So_logado_cria_ou_lista_tokens()
+    {
+        var cliente = Cliente();
+
+        (await cliente.PostAsJsonAsync("/admin/atalho/tokens", new { nome = "x" })).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await cliente.GetAsync("/admin/atalho/tokens")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 }

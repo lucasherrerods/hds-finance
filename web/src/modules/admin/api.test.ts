@@ -7,8 +7,10 @@ import {
   buscarHistorico,
   confirmarCodigo,
   corrigirCategoria,
+  criarToken,
   enviarFechamento,
   pedirCodigo,
+  revogarToken,
   sessaoAberta,
 } from './api'
 
@@ -166,5 +168,30 @@ describe('adicionarFatura', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: 'Tem senha.' }), { status: 423 })))
 
     expect(await adicionarFatura(new File(['x'], 'nov.pdf'), '')).toEqual({ ok: false, mensagem: 'Tem senha.', pedeSenha: true })
+  })
+})
+
+describe('tokens do atalho', () => {
+  it('cria pelo nome e devolve o token que a api mostra uma vez só', async () => {
+    vi.stubEnv('VITE_URL_DA_API', 'http://api.test')
+    const corpo = { id: 1, nome: 'iPhone', criadoEm: '2026-10-05T15:00:00Z', token: 'hds_exemplo' }
+    const fetchFalso = vi.fn().mockResolvedValue(new Response(JSON.stringify(corpo), { status: 200 }))
+    vi.stubGlobal('fetch', fetchFalso)
+
+    expect(await criarToken('iPhone')).toEqual({ ok: true, token: corpo })
+    const [url, opcoes] = fetchFalso.mock.calls[0]
+    expect(url).toBe('http://api.test/admin/atalho/tokens')
+    expect(opcoes.method).toBe('POST')
+    expect(JSON.parse(opcoes.body)).toEqual({ nome: 'iPhone' })
+  })
+
+  it('revoga pelo id', async () => {
+    vi.stubEnv('VITE_URL_DA_API', 'http://api.test')
+    const fetchFalso = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchFalso)
+
+    expect(await revogarToken(7)).toEqual({ ok: true })
+    expect(fetchFalso.mock.calls[0][0]).toBe('http://api.test/admin/atalho/tokens/7')
+    expect(fetchFalso.mock.calls[0][1].method).toBe('DELETE')
   })
 })

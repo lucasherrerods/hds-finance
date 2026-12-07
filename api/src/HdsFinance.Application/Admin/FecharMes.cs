@@ -33,9 +33,12 @@ public sealed class FecharMes(
     AnalisarMes? analisar = null,
     IMensageiro? mensageiro = null)
 {
-    /// <summary>As transações guardadas, com as faturas conciliadas e as transferências entre bancos tiradas.</summary>
+    /// <summary>As transações guardadas, com os avisos do atalho e as faturas conciliados e as transferências entre bancos tiradas.</summary>
     public async Task<IReadOnlyList<Transacao>> TransacoesAsync(CancellationToken cancelamento = default) =>
-        TransferenciasEntreBancos.Aplicar(ConciliacaoDaFatura.Aplicar(await transacoes.ListarAsync(cancelamento)));
+        Preparar(await transacoes.ListarAsync(cancelamento));
+
+    public static IReadOnlyList<Transacao> Preparar(IEnumerable<Transacao> guardadas) =>
+        TransferenciasEntreBancos.Aplicar(ConciliacaoDaFatura.Aplicar(LancamentoRapido.Conciliar(guardadas)));
 
     public async Task<IReadOnlyList<ResumoMensal>> MesesAsync(CancellationToken cancelamento = default) =>
         Meses(await TransacoesAsync(cancelamento), await registro.CoberturaAsync(cancelamento), categorizador);
@@ -52,8 +55,12 @@ public sealed class FecharMes(
         return ResumoMensal.PorMes(todas, saldo, categorizador);
     }
 
-    public async Task<ResultadoDoRelatorio> GerarAsync(MesDeReferencia? mes, CancellationToken cancelamento = default) =>
-        gerarRelatorio.Executar(await MesesAsync(cancelamento), mes);
+    /// <summary>O relatório sai só com o que veio do banco: aviso do atalho ainda sem confirmação fica de fora.</summary>
+    public async Task<ResultadoDoRelatorio> GerarAsync(MesDeReferencia? mes, CancellationToken cancelamento = default)
+    {
+        var confirmadas = (await TransacoesAsync(cancelamento)).Where(t => !t.Provisoria).ToList();
+        return gerarRelatorio.Executar(Meses(confirmadas, await registro.CoberturaAsync(cancelamento), categorizador), mes);
+    }
 
     public async Task<ResultadoDoFechamento> EnviarAsync(
         MesDeReferencia mes, bool forcar = false, CancellationToken cancelamento = default)

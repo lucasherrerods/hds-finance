@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, CreditCard, Equal, Eye, EyeOff, Hash, Search, SlidersHorizontal, Trash2, X, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Clock, CreditCard, Equal, Eye, EyeOff, Hash, Search, SlidersHorizontal, Trash2, X, type LucideIcon } from 'lucide-react'
 import { useId, useState, type MouseEvent, type ReactNode } from 'react'
 import { Dialogo, formatarData, formatarMoeda, formatarMoedaComSinal, IconeDoBanco } from '../../shared'
 import type { GrupoDeCategoria, TransacaoCategorizada } from '../import'
@@ -253,6 +253,12 @@ function Linha({ transacao: t, edicao, aoAbrir }: LinhaProps) {
               <span className="flex items-center gap-1 text-sm text-texto-suave">
                 <EyeOff aria-hidden className="size-3.5 opacity-70" />
                 Fora da soma
+              </span>
+            )}
+            {t.provisoria && (
+              <span className="flex items-center gap-1 text-sm text-texto-suave" title="Veio do atalho do iPhone. Some quando o extrato ou a fatura trouxer a mesma compra.">
+                <Clock aria-hidden className="size-3.5 opacity-70" />
+                A confirmar
               </span>
             )}
           </span>

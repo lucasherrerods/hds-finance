@@ -13,7 +13,7 @@ A mesma api serve os dois, lado a lado. A diferença é só qual adaptador entra
 | Quem usa | só o admin (o dono), com login | amigos e recrutadores, online |
 | Rota no front | `/admin` (sem link no site; entrada em `/admin/entrar`) | `/testar` e `/dashboard` |
 | Armazenamento | Postgres (Neon), só os dados do admin | nada: tudo em memória, durante a requisição |
-| Entrada | "Incluir extrato" no painel (extratos e faturas do cartão em PDF, vários de uma vez), ou a CLI | upload |
+| Entrada | "Incluir extrato" no painel (extratos e faturas do cartão em PDF, vários de uma vez), a CLI, ou o atalho do iPhone (compra na hora, provisória) | upload |
 | Saída | painel, PDF e e-mail para o admin | painel, PDF e imagem para baixar ou compartilhar |
 
 - **Admin:** liga só quando `Admin:Email` e `ConnectionStrings:Banco` estão configurados. O login é por código enviado ao e-mail do admin; qualquer outro e-mail recebe a mesma resposta e nenhum código. Desafio e sessão são tokens assinados em cookies `HttpOnly`, e o servidor não guarda sessão. Cada extrato incluído soma ao histórico; se o mês ficou completo, o fechamento sai por e-mail. O admin também apaga transações ou meses inteiros.
@@ -122,7 +122,7 @@ O domínio fica no centro e não conhece arquivo, banco, HTTP, PDF nem e-mail. O
 
 ```
 Domain          Transacao, Categoria, PosicaoDeInvestimento, ResumoMensal, regras de cálculo
-Application        casos de uso (ImportarExtrato, ResumirExtrato, FecharMes, GerarRelatorio, ApagarDados, AcessoDoAdmin) e portas:
+Application        casos de uso (ImportarExtrato, ResumirExtrato, FecharMes, GerarRelatorio, ApagarDados, AcessoDoAdmin, RegistrarLancamentoRapido, TokensDoAtalho) e portas:
                  ILeitorDeExtrato, ILeitorDeFatura, IRepositorioDeTransacoes, IGeradorDeRelatorio, INotificador, IEnvioDeEmail, IAssinador, TimeProvider
 Infrastructure   LeitorOfx, LeitorCsvInter, LeitorCsvPorBanco (Inter ou Nubank), LeitorDeFaturas (PDF do Inter com PdfPig, CSV do Nubank), RepositorioPostgres, RepositorioEmMemoria,
                  RelatorioQuestPdf, NotificadorEmail, AssinadorHmac
@@ -152,6 +152,7 @@ Regras:
 - O resumo do mês fecha: saldo inicial + entradas − saídas + investimentos e transferências + empréstimos + compras no cartão + ocultas + outros bancos = saldo final. A parcela das compras no cartão devolve ao saldo o gasto que ainda não saiu da conta. Entradas e saídas são só receitas e despesas; aplicações, resgates e transferências entre contas próprias mexem no saldo, mas ficam num campo próprio. Existe teste para isso.
 - O saldo vem do próprio extrato (saldo final informado no arquivo). Sem ele, o saldo do mês fica como não informado. O saldo da conta na visão geral do admin também parte do informado; sem ele, é a soma do que foi importado, e a tela diz qual dos dois é.
 - O CSV da conta do Nubank vale nos dois modos; a fatura do Nubank, só na área admin. No histórico do admin, o Nubank é histórico: entra nos gastos, mas saldo, cobertura e fechamento são só do Inter. Dinheiro passado entre os dois não é gasto nem receita (valor oposto, data próxima e um lado citando o outro banco). Documento, agência e conta de terceiros saem da descrição. O vencimento da fatura vem do nome do arquivo, e ela não tem total para conferir.
+- A compra avisada pelo atalho do iPhone (`POST /admin/atalho/lancamentos`, só com o token do atalho, nunca com a sessão) é provisória: gasto no dia, sem mexer no saldo. Ela some, na leitura, quando o extrato ou a fatura trazem a mesma compra (mesmo valor, de 2 dias antes a 5 depois, nome parecido primeiro), e a categoria escolhida nela passa para a do banco. O relatório e o fechamento por e-mail saem sem provisórias. O token é guardado só pelo SHA-256 e se revoga no painel.
 - Categorização por regras configuráveis (palavras na descrição → categoria), com "Sem categoria" como padrão.
 - O fechamento automático da área admin só sai quando o mês está completo, e o mesmo mês não é enviado duas vezes, a menos que forçado (pelo painel ou pela CLI).
 

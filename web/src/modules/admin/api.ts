@@ -245,3 +245,26 @@ export async function perguntar(pergunta: string): Promise<{ ok: true; resposta:
   if (resposta.ok) return { ok: true, resposta: ((await resposta.json()) as { resposta: string }).resposta }
   return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível responder.') }
 }
+
+export type TokenDoAtalho = { id: number; nome: string; criadoEm: string; usadoEm: string | null }
+
+export async function listarTokens(): Promise<{ ok: true; tokens: TokenDoAtalho[] } | Falha> {
+  const resposta = await chamarAdmin('/atalho/tokens')
+  if (!resposta) return falhaSemServidor
+  if (resposta.ok) return { ok: true, tokens: (await resposta.json()) as TokenDoAtalho[] }
+  return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível listar os tokens.') }
+}
+
+/** O token só vem nesta resposta: a api guarda apenas o resumo dele. */
+export async function criarToken(nome: string): Promise<{ ok: true; token: Omit<TokenDoAtalho, 'usadoEm'> & { token: string } } | Falha> {
+  const resposta = await chamarAdmin('/atalho/tokens', { method: 'POST', ...json({ nome }) })
+  if (!resposta) return falhaSemServidor
+  if (resposta.ok) return { ok: true, token: await resposta.json() }
+  return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível criar o token.') }
+}
+
+export async function revogarToken(id: number): Promise<{ ok: true } | Falha> {
+  const resposta = await chamarAdmin(`/atalho/tokens/${id}`, { method: 'DELETE' })
+  if (!resposta) return falhaSemServidor
+  return resposta.ok ? { ok: true } : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível revogar o token.') }
+}

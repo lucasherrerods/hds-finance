@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowUpRight, Equal, HandCoins, Lightbulb, Sigma, Trash2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { AssistenteDoMes, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugestoesDeCategoria } from '../../modules/admin'
+import { AssistenteDoMes, AtalhoDoIphone, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugestoesDeCategoria } from '../../modules/admin'
 import {
   Abas,
   CategoriasDoMes,
@@ -322,6 +322,15 @@ export function Relatorio() {
             <h2 className="text-xl font-semibold tracking-tight">Enviar por e-mail</h2>
             <p className="text-texto-suave">Vai para o seu e-mail. Um mês já enviado só sai de novo se você pedir.</p>
             <EnviarFechamento mes={ultimo} />
+          </section>
+        )}
+        {!arquivos && (
+          <section aria-label="Atalho do iPhone" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6">
+            <h2 className="text-xl font-semibold tracking-tight">Atalho do iPhone</h2>
+            <p className="text-texto-suave">
+              Registra a compra paga com a Carteira na hora. Ela fica a confirmar até o extrato ou a fatura trazer a mesma compra.
+            </p>
+            <AtalhoDoIphone />
           </section>
         )}
       </div>

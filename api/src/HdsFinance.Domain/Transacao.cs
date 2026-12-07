@@ -43,6 +43,9 @@ public sealed record Transacao(
 
     public Banco Banco { get; init; } = Banco.Inter;
 
+    /// <summary>Veio do atalho do iPhone e ainda espera o extrato ou a fatura confirmar.</summary>
+    public bool Provisoria => IdExterno?.StartsWith(LancamentoRapido.PrefixoDaChave, StringComparison.Ordinal) == true;
+
     /// <summary>O saldo acompanhado é o da conta do Inter; os outros bancos entram só nas somas.</summary>
     public bool MexeNoSaldo => Banco == Banco.Inter && Tipo != TipoDeTransacao.CompraNoCartao;
 

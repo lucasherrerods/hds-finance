@@ -89,6 +89,36 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.ToTable("Orcamentos");
                 });
 
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.TokenDoAtalhoSalvo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<long>("CriadoEm")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Resumo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long?>("UsadoEm")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Resumo")
+                        .IsUnique();
+
+                    b.ToTable("TokensDoAtalho");
+                });
+
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.TransacaoSalva", b =>
                 {
                     b.Property<int>("Id")

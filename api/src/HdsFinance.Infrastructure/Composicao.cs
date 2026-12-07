@@ -86,6 +86,9 @@ public static class Composicao
         services.AddScoped<ConsultarHistorico>();
         services.AddScoped<ApagarDados>();
         services.AddScoped<AjustarTransacao>();
+        services.AddScoped<RegistrarLancamentoRapido>();
+        services.AddScoped<IRepositorioDeTokens, TokensDoAtalhoPostgres>();
+        services.AddScoped<TokensDoAtalho>();
 
         // As correções do admin entram na frente das regras; por isso o categorizador nasce a cada requisição.
         services.AddScoped<ICategoriasAprendidas, CategoriasAprendidasPostgres>();

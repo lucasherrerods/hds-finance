@@ -1,4 +1,6 @@
 import { ChevronDown } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useId, useState } from 'react'
 
 const perguntas = [
   {
@@ -36,15 +38,58 @@ export function Duvidas() {
       </div>
       <div className="divide-y divide-borda border-y border-borda lg:col-span-7">
         {perguntas.map((p) => (
-          <details key={p.pergunta} className="group">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-medium outline-none focus-visible:text-primaria [&::-webkit-details-marker]:hidden">
-              {p.pergunta}
-              <ChevronDown aria-hidden className="size-5 shrink-0 text-texto-suave opacity-70 transition-transform group-open:rotate-180" />
-            </summary>
-            <p className="max-w-[60ch] pb-5 leading-relaxed text-texto-suave">{p.resposta}</p>
-          </details>
+          <Pergunta key={p.pergunta} {...p} />
         ))}
       </div>
     </section>
+  )
+}
+
+const SUAVE = [0.22, 1, 0.36, 1] as const
+
+/** A resposta cresce de altura e aparece; quem pede menos movimento vê só abrir. */
+function Pergunta({ pergunta, resposta }: { pergunta: string; resposta: string }) {
+  const [aberta, setAberta] = useState(false)
+  const id = useId()
+
+  return (
+    <div>
+      <h3>
+        <button
+          type="button"
+          aria-expanded={aberta}
+          aria-controls={id}
+          onClick={() => setAberta(!aberta)}
+          className="flex w-full items-center justify-between gap-4 py-5 text-left font-medium outline-none transition-colors hover:text-primaria focus-visible:text-primaria"
+        >
+          {pergunta}
+          <motion.span aria-hidden animate={{ rotate: aberta ? 180 : 0 }} transition={{ duration: 0.3, ease: SUAVE }} className="shrink-0">
+            <ChevronDown className="size-5 text-texto-suave opacity-70" />
+          </motion.span>
+        </button>
+      </h3>
+      <AnimatePresence initial={false}>
+        {aberta && (
+          <motion.div
+            id={id}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.35, ease: SUAVE }}
+            className="overflow-hidden"
+          >
+            <motion.p
+              initial={{ y: -8 }}
+              animate={{ y: 0 }}
+              exit={{ y: -8 }}
+              transition={{ duration: 0.35, ease: SUAVE }}
+              className="max-w-[60ch] pb-5 leading-relaxed text-texto-suave"
+            >
+              {resposta}
+            </motion.p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }

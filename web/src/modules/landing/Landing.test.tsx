@@ -69,13 +69,14 @@ describe('dúvidas', () => {
     render(<Duvidas />)
 
     expect(screen.getByRole('heading', { name: 'Antes de começar' })).toBeInTheDocument()
-    const pergunta = screen.getByText('Preciso conectar minha conta bancária?')
-    const item = pergunta.closest('details')!
-    expect(item).not.toHaveAttribute('open')
+    const pergunta = screen.getByRole('button', { name: 'Preciso conectar minha conta bancária?' })
+    expect(pergunta).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText(/exporta o extrato no app do próprio banco/i)).not.toBeInTheDocument()
 
     fireEvent.click(pergunta)
 
-    expect(item).toHaveAttribute('open')
+    expect(pergunta).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText(/exporta o extrato no app do próprio banco/i)).toBeInTheDocument()
   })
 })
 

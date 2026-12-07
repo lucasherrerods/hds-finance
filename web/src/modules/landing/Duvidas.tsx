@@ -60,7 +60,7 @@ function Pergunta({ pergunta, resposta }: { pergunta: string; resposta: string }
           aria-expanded={aberta}
           aria-controls={id}
           onClick={() => setAberta(!aberta)}
-          className="flex w-full items-center justify-between gap-4 py-5 text-left font-medium outline-none transition-colors hover:text-primaria focus-visible:text-primaria"
+          className="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-left font-medium outline-none transition-colors hover:text-primaria focus-visible:text-primaria"
         >
           {pergunta}
           <motion.span aria-hidden animate={{ rotate: aberta ? 180 : 0 }} transition={{ duration: 0.3, ease: SUAVE }} className="shrink-0">

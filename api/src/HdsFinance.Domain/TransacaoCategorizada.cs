@@ -11,6 +11,9 @@ public sealed record TransacaoCategorizada(DateOnly Data, string Descricao, stri
 
     public bool Oculta { get; init; }
 
+    /// <summary>Aviso do atalho que o banco ainda não confirmou.</summary>
+    public bool Provisoria { get; init; }
+
     public Banco Banco { get; init; } = Banco.Inter;
 
     public static TransacaoCategorizada De(Transacao transacao, Categorizador categorizador)
@@ -26,6 +29,7 @@ public sealed record TransacaoCategorizada(DateOnly Data, string Descricao, stri
         {
             Chave = transacao.ChaveDeDeduplicacao,
             Oculta = transacao.Oculta,
+            Provisoria = transacao.Provisoria,
             Banco = transacao.Banco,
         };
     }

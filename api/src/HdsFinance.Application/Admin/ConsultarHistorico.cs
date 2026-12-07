@@ -41,7 +41,7 @@ public sealed class ConsultarHistorico(
 
         var regras = categorizador ?? Categorizador.Padrao;
         var guardadas = await transacoes.ListarAsync(cancelamento);
-        var todas = TransferenciasEntreBancos.Aplicar(ConciliacaoDaFatura.Aplicar(guardadas));
+        var todas = FecharMes.Preparar(guardadas);
         var cobertura = await registro.CoberturaAsync(cancelamento);
         var maisRecente = meses[^1].Mes;
         var hoje = DateOnly.FromDateTime(tempo.GetLocalNow().DateTime);

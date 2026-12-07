@@ -54,6 +54,16 @@ public sealed record PerguntaJson(string Pergunta);
 
 public sealed record RespostaJson(string Resposta);
 
+/// <summary>O que o atalho do iPhone manda: o valor vem como texto, do jeito que a Carteira mostra.</summary>
+public sealed record CompraDoAtalhoJson(string? Valor, string? Estabelecimento, string? Cartao);
+
+public sealed record NovoTokenJson(string? Nome);
+
+public sealed record TokenJson(int Id, string Nome, DateTimeOffset CriadoEm, DateTimeOffset? UsadoEm);
+
+/// <summary>O token só aparece aqui, uma vez.</summary>
+public sealed record TokenCriadoJson(int Id, string Nome, DateTimeOffset CriadoEm, string Token);
+
 public sealed record TransacaoParaApagarJson(DateOnly Data, decimal Valor, string Descricao);
 
 /// <summary>Rotas da área admin: só o e-mail do admin entra, e os dados ficam no Postgres.</summary>
@@ -83,7 +93,13 @@ public static class RotasDoAdmin
         acesso.MapGet("/sessao", (HttpContext contexto, AcessoDoAdmin acessoDoAdmin) =>
             SessaoAberta(contexto, acessoDoAdmin) ? Results.NoContent() : NaoAutenticado());
 
+        // O atalho do iPhone não tem a sessão: entra com o próprio token, que só serve para esta rota.
+        admin.MapPost("/atalho/lancamentos", RegistrarCompraDoAtalhoAsync);
+
         var protegidas = admin.MapGroup(string.Empty).AddEndpointFilter(ExigirSessaoAsync);
+        protegidas.MapGet("/atalho/tokens", ListarTokensAsync);
+        protegidas.MapPost("/atalho/tokens", CriarTokenAsync);
+        protegidas.MapDelete("/atalho/tokens/{id:int}", RevogarTokenAsync);
         protegidas.MapGet("/historico", HistoricoAsync);
         protegidas.MapPost("/extratos", AdicionarExtratoAsync)
             .WithMetadata(new RequestSizeLimitAttribute(RotasDaDemonstracao.TamanhoMaximoDoArquivo + 64 * 1024));
@@ -205,6 +221,39 @@ public static class RotasDoAdmin
                 : null,
             JsonDoResumo.De(CarteiraDeInvestimentos.De(historico.Transacoes))));
     }
+
+    private static async Task<IResult> RegistrarCompraDoAtalhoAsync(
+        HttpRequest requisicao, CompraDoAtalhoJson compra, TokensDoAtalho tokens, RegistrarLancamentoRapido registrar, CancellationToken cancelamento)
+    {
+        var autorizacao = requisicao.Headers.Authorization.ToString();
+        var token = autorizacao.StartsWith("Bearer ", StringComparison.Ordinal) ? autorizacao["Bearer ".Length..].Trim() : string.Empty;
+        if (!await tokens.ValidoAsync(token, cancelamento))
+        {
+            return Results.Problem(title: "Não autenticado", statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        return await registrar.ExecutarAsync(compra.Valor ?? string.Empty, compra.Estabelecimento ?? string.Empty, compra.Cartao, cancelamento) switch
+        {
+            ResultadoDoLancamentoRapido.Registrado registrado => Results.Ok(JsonDoResumo.De(registrado.Transacao)),
+            ResultadoDoLancamentoRapido.Invalido invalido => Results.Problem(
+                title: "Compra inválida", detail: invalido.Motivo, statusCode: StatusCodes.Status400BadRequest),
+            _ => throw new InvalidOperationException(),
+        };
+    }
+
+    private static async Task<IResult> ListarTokensAsync(TokensDoAtalho tokens, CancellationToken cancelamento) =>
+        Results.Ok((await tokens.ListarAsync(cancelamento)).Select(t => new TokenJson(t.Id, t.Nome, t.CriadoEm, t.UsadoEm)).ToList());
+
+    private static async Task<IResult> CriarTokenAsync(NovoTokenJson pedido, TokensDoAtalho tokens, CancellationToken cancelamento)
+    {
+        var criado = await tokens.CriarAsync(pedido.Nome ?? string.Empty, cancelamento);
+        return Results.Ok(new TokenCriadoJson(criado.Dados.Id, criado.Dados.Nome, criado.Dados.CriadoEm, criado.Token));
+    }
+
+    private static async Task<IResult> RevogarTokenAsync(int id, TokensDoAtalho tokens, CancellationToken cancelamento) =>
+        await tokens.RevogarAsync(id, cancelamento)
+            ? Results.NoContent()
+            : Results.Problem(title: "Token não encontrado", statusCode: StatusCodes.Status404NotFound);
 
     private static async Task<IResult> DefinirOrcamentoAsync(LimiteJson pedido, DefinirOrcamento definir, CancellationToken cancelamento) =>
         await definir.ExecutarAsync(pedido.Grupo ?? string.Empty, pedido.Limite, cancelamento) == ResultadoDoOrcamento.Definido

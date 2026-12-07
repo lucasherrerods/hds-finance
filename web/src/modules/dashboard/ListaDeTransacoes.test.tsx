@@ -91,6 +91,13 @@ describe('ListaDeTransacoes', () => {
     expect(screen.queryByRole('option', { name: 'Só no cartão' })).not.toBeInTheDocument()
   })
 
+  it('marca a compra do atalho que o banco ainda não confirmou', () => {
+    const doAtalho = { ...transacoes[0], provisoria: true }
+    render(<ListaDeTransacoes transacoes={[doAtalho, transacoes[1]]} totais={mes} />)
+
+    expect(screen.getAllByText('A confirmar')).toHaveLength(1)
+  })
+
   it('com um banco só, não há filtro de banco', () => {
     render(<ListaDeTransacoes transacoes={transacoes} totais={mes} />)
 

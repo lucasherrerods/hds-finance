@@ -8,6 +8,6 @@
 
 ## Navegação da sidebar para Investimentos falha às vezes
 - **Onde:** `web/src/app/App.test.tsx`, "a sidebar leva a cada seção".
-- **O que se viu:** numa rodada da suíte inteira, o título "Investimentos" não apareceu. O arquivo sozinho passou três vezes, com e sem as mudanças da lista de transações.
+- **O que se viu:** numa rodada da suíte inteira, o título "Investimentos" não apareceu. O arquivo sozinho passou três vezes, com e sem as mudanças da lista de transações. Em 07/12/2026 falhou em três rodadas seguidas da suíte inteira, também na `main` sem mudanças; sozinho continua passando.
 - **Suspeita:** a mesma do teste da entrada do admin: máquina carregada e o `findByRole` sem folga para a seção carregar.
 - **Próximo passo:** tratar junto com o `testTimeout` do item acima.

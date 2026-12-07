@@ -64,6 +64,20 @@ public sealed class CategoriaAprendidaSalva
     public required string Categoria { get; set; }
 }
 
+/// <summary>Só o SHA-256 do token do atalho; o token em si nunca chega ao banco.</summary>
+public sealed class TokenDoAtalhoSalvo
+{
+    public int Id { get; set; }
+
+    public required string Nome { get; set; }
+
+    public required string Resumo { get; set; }
+
+    public DateTimeOffset CriadoEm { get; set; }
+
+    public DateTimeOffset? UsadoEm { get; set; }
+}
+
 /// <summary>O banco Postgres da área admin. Guarda só os dados do admin, nunca os de quem usa a demonstração.</summary>
 public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes) : DbContext(opcoes)
 {
@@ -77,6 +91,8 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes) : DbCont
 
     public DbSet<OrcamentoSalvo> Orcamentos => Set<OrcamentoSalvo>();
 
+    public DbSet<TokenDoAtalhoSalvo> TokensDoAtalho => Set<TokenDoAtalhoSalvo>();
+
     protected override void OnModelCreating(ModelBuilder modelo)
     {
         modelo.Entity<TransacaoSalva>(t =>
@@ -89,6 +105,7 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes) : DbCont
         modelo.Entity<MesEnviado>().HasKey(m => new { m.Ano, m.Mes });
         modelo.Entity<CategoriaAprendidaSalva>().HasKey(c => c.Chave);
         modelo.Entity<OrcamentoSalvo>().HasKey(o => o.Grupo);
+        modelo.Entity<TokenDoAtalhoSalvo>().HasIndex(t => t.Resumo).IsUnique();
     }
 
     // Texto e número guardam o valor exato no Postgres e no SQLite em memória dos testes, com o mesmo modelo.

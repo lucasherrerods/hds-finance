@@ -78,8 +78,9 @@ export function VisaoGeral() {
         </p>
       ) : null}
       {dados.projecao && <ProjecaoDoMes projecao={dados.projecao} />}
+      {/* minmax(0,1fr): sem ele, um valor longo estica a coluna para fora da tela no celular. */}
       {!arquivos && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
           <OrcamentoDoMes
             orcamento={dados.orcamento ?? []}
             grupos={(dados.grupos ?? []).map((g) => g.nome)}

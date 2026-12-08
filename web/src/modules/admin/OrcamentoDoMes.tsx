@@ -30,7 +30,7 @@ export function OrcamentoDoMes({ orcamento, grupos, aoSalvar }: Props) {
           <button
             type="button"
             onClick={() => setEditando(true)}
-            className="flex items-center gap-2 rounded-full px-3 py-1 text-sm text-texto-suave transition-colors hover:bg-fundo hover:text-texto"
+            className="flex shrink-0 items-center gap-2 rounded-full px-3 py-1 text-sm whitespace-nowrap text-texto-suave transition-colors hover:bg-fundo hover:text-texto"
           >
             <Pencil aria-hidden className="size-3.5 opacity-70" />
             Editar limites
@@ -53,7 +53,7 @@ export function OrcamentoDoMes({ orcamento, grupos, aoSalvar }: Props) {
         <ul className="flex flex-col gap-4">
           {orcamento.map((o) => (
             <li key={o.grupo} role="group" aria-label={o.grupo} className="flex flex-col gap-2">
-              <span className="flex items-baseline justify-between gap-4">
+              <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <span className="font-medium">{o.grupo}</span>
                 <span className="text-sm text-texto-suave tabular-nums">
                   {formatarMoeda(o.gasto)} de {formatarMoeda(o.limite)}

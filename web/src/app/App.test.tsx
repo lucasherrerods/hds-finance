@@ -264,11 +264,13 @@ describe('área admin', () => {
     expect(await screen.findByText(/nenhuma fatura incluída/i, {}, { timeout: 5000 })).toBeInTheDocument()
   })
 
-  it('sair encerra a sessão e volta para a entrada', async () => {
+  it('sair, no menu de mais opções, encerra a sessão e volta para a entrada', async () => {
     const fetchFalso = apiDoAdmin()
     abrir('/admin')
     await screen.findByRole('heading', { level: 1, name: /outubro de 2026/i }, { timeout: 5000 })
 
+    expect(screen.queryByRole('button', { name: /^sair$/i })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Mais opções' }))
     fireEvent.click(screen.getByRole('button', { name: /^sair$/i }))
 
     expect(await screen.findByRole('heading', { level: 1, name: /área restrita/i })).toBeInTheDocument()

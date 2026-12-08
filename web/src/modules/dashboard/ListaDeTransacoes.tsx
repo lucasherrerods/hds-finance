@@ -52,7 +52,7 @@ const tipos: { valor: TipoDeFiltro; rotulo: string }[] = [
 
 // No celular cada linha é nome e valor, com categoria e data embaixo, como no app do banco; as ações ficam nos detalhes.
 // Os papéis de tabela são escritos porque o grid os apaga.
-const linha = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-borda py-3 last:border-0 md:table-row md:py-0'
+const linha = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-borda py-4 last:border-0 md:table-row md:py-0'
 const celula = 'md:border-b md:border-borda md:py-3 md:pr-4 md:group-last:border-0'
 
 export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', periodo, edicao, filtroInicial, historico = transacoes }: Props) {
@@ -170,7 +170,8 @@ export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', peri
         </Indicador>
       </div>
 
-      <section aria-label="Lista de transações" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
+      {/* No celular a lista fica direto no fundo, como no app do banco, e os nomes ganham a largura do card. */}
+      <section aria-label="Lista de transações" className="flex flex-col gap-2 sm:gap-4 sm:rounded-2xl sm:border sm:border-borda sm:bg-superficie sm:p-6">
         <label htmlFor={idDaBusca} className="relative w-full sm:max-w-80">
           <span className="sr-only">Buscar transações</span>
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 opacity-60" />
@@ -180,7 +181,7 @@ export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', peri
             placeholder="Buscar transações…"
             value={filtros.busca}
             onChange={(e) => mudar({ busca: e.target.value })}
-            className="h-10 w-full rounded-full border border-borda bg-fundo pr-4 pl-10 outline-none placeholder:text-texto-suave focus-visible:border-primaria focus-visible:ring-2 focus-visible:ring-primaria/30"
+            className="h-12 w-full rounded-full border border-borda bg-superficie pr-4 pl-10 sm:h-10 sm:bg-fundo outline-none placeholder:text-texto-suave focus-visible:border-primaria focus-visible:ring-2 focus-visible:ring-primaria/30"
           />
         </label>
 
@@ -240,7 +241,7 @@ function Linha({ transacao: t, edicao, aoAbrir }: LinhaProps) {
           <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${tomDaCategoria(t.categoria, t.grupo)}`}>
             <IconeDaCategoria categoria={t.categoria} grupo={t.grupo} className="size-4 opacity-70" />
           </span>
-          <span className="flex min-w-0 flex-col">
+          <span className="flex min-w-0 flex-col gap-1 md:gap-0">
             <button
               type="button"
               onClick={aoAbrir}

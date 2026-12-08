@@ -8,7 +8,7 @@ type CabecalhoProps = { sobretitulo: string; titulo: string; descricao?: string;
 export function CabecalhoDaSecao({ sobretitulo, titulo, descricao, acoes }: CabecalhoProps) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex flex-col gap-1 sm:gap-2">
+      <div className="flex flex-col gap-2">
         <span className="text-sm font-medium tracking-wider text-texto-suave uppercase">{sobretitulo}</span>
         <h1 className="text-2xl leading-tight font-bold tracking-[-0.03em] first-letter:uppercase sm:text-4xl">{titulo}</h1>
         {descricao && <p className="hidden max-w-[60ch] text-texto-suave sm:block">{descricao}</p>}

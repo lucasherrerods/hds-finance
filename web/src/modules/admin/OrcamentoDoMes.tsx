@@ -20,7 +20,7 @@ export function OrcamentoDoMes({ orcamento, grupos, aoSalvar }: Props) {
   const [editando, setEditando] = useState(false)
 
   return (
-    <section aria-label="Orçamento do mês" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
+    <section aria-label="Orçamento do mês" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6">
       <header className="flex items-center justify-between gap-4">
         <h3 className="flex items-center gap-2 text-sm font-medium tracking-wider text-texto-suave uppercase">
           <Target aria-hidden className="size-4 opacity-70" />

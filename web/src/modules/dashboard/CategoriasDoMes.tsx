@@ -33,7 +33,7 @@ export function CategoriasDoMes({ meses, aoEscolher }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Total do mês" className="flex flex-col items-center gap-6 rounded-2xl border border-borda bg-superficie p-4 sm:p-6 sm:flex-row sm:justify-between">
+      <section aria-label="Total do mês" className="flex flex-col items-center gap-6 rounded-2xl border border-borda bg-superficie p-6 sm:flex-row sm:justify-between">
         <div className="flex flex-col items-center gap-1 sm:items-start">
           <span className="text-3xl font-bold tracking-[-0.03em] tabular-nums sm:text-4xl">{formatarMoeda(total)}</span>
           <span className="text-texto-suave">gasto em {nome}</span>
@@ -97,7 +97,7 @@ function Grupo({ grupo: g, cor, maior, aoEscolher }: GrupoProps) {
         type="button"
         aria-expanded={aberto}
         onClick={() => setAberto(!aberto)}
-        className="flex min-w-0 flex-1 items-center gap-3 py-4 pl-4 text-left transition-colors hover:bg-fundo/50 sm:gap-4 sm:px-6"
+        className="flex min-w-0 flex-1 items-center gap-4 py-4 pl-6 text-left transition-colors hover:bg-fundo/50 sm:gap-4 sm:px-6"
       >
         <ChevronDown aria-hidden className={`hidden size-4 shrink-0 text-texto-suave transition-transform sm:block ${aberto ? '' : '-rotate-90'}`} />
         <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${tomDaCategoria(g.grupo, g.grupo)}`}>
@@ -140,7 +140,7 @@ function Grupo({ grupo: g, cor, maior, aoEscolher }: GrupoProps) {
                   <Barra valor={c.valor} maior={maior} cor={cor} />
                 </>
               )
-              const linha = 'flex w-full items-center gap-4 py-3 pr-4 pl-8 text-left sm:pr-6 sm:pl-16'
+              const linha = 'flex w-full items-center gap-4 py-3 pr-6 pl-8 text-left sm:pr-6 sm:pl-16'
               return (
                 <li key={c.categoria}>
                   {aoEscolher ? (

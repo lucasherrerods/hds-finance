@@ -3,6 +3,7 @@
 ## Teste da entrada do admin estoura o tempo às vezes
 - **Onde:** `web/src/app/App.test.tsx`, "a entrada pede o código e, confirmado, abre o histórico".
 - **O que se viu:** estourou 5000 ms uma vez na suíte inteira. Sozinho passa em cerca de 0,6 s, e a suíte passou nas duas repetições.
+- **Também:** em 08/12/2026, "logado, abre com o histórico guardado e o botão de incluir extrato" falhou numa rodada da suíte inteira e passou sozinho.
 - **Suspeita:** máquina carregada (logo depois dos testes da api) no primeiro carregamento dos gráficos; a espera do `findByRole` (5 s) é igual ao limite do teste, sem folga.
 - **Próximo passo:** se voltar a acontecer, aumentar o `testTimeout` do Vitest ou carregar os gráficos antes dos testes.
 

@@ -4,7 +4,7 @@ import { buscarAnalise, perguntar, type Analise, type MesDoFechamento } from './
 
 type Props = { mes: MesDoFechamento }
 
-const cartao = 'flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6'
+const cartao = 'flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6'
 const botao =
   'flex items-center gap-2 rounded-full border border-borda bg-superficie px-4 py-2 text-sm font-medium hover:border-primaria disabled:opacity-50'
 

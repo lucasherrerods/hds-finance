@@ -334,7 +334,7 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
 
   return (
     <ContextoDoDashboard.Provider value={{ dados, arquivos, ajustes, edicao, aoHistoricoMudar }}>
-      <div className="relative isolate min-h-svh">
+      <div className="relative isolate min-h-svh overflow-x-clip">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 -top-64 -z-10 mx-auto h-[28rem] max-w-4xl rounded-full bg-brilho opacity-60 blur-[120px]"
@@ -408,8 +408,8 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
           </span>
         </p>
 
-        <main className="min-w-0 px-4 pt-6 pb-barra sm:px-6 sm:pt-8 sm:pb-8 lg:py-10">
-          <div className="mx-auto flex max-w-7xl flex-col gap-4 sm:gap-8">
+        <main className="min-w-0 px-4 pt-8 pb-barra sm:px-6 sm:pt-8 sm:pb-8 lg:py-10">
+          <div className="mx-auto flex max-w-7xl flex-col gap-6 sm:gap-8">
             <AnimatePresence>
               {aviso && (
                 <motion.p
@@ -436,7 +436,7 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
             <AnimatePresence mode="wait">
               <motion.div
                 key={pathname}
-                className="flex flex-col gap-4 sm:gap-8"
+                className="flex flex-col gap-6 sm:gap-8"
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}

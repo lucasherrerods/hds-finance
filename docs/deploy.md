@@ -48,6 +48,17 @@ A área admin fica em `/admin/entrar`, sem link no site.
 - Se o domínio do front mudar, atualize `Cors__OrigensPermitidas__0` no Render.
 - O CI monta a mesma imagem, sobe o contêiner e gera um PDF a partir do extrato fictício, para garantir que o QuestPDF funciona no Linux antes de cada merge.
 
+## 4. Resumo semanal (opcional)
+
+O workflow `.github/workflows/resumo-semanal.yml` pede o resumo da semana toda segunda às 8h de Brasília. Ele acorda a api pelo `/health` e chama `POST /admin/atalho/resumo-semanal` com o token do atalho. Em **Settings → Secrets and variables → Actions** do repositório, crie:
+
+| Segredo | Valor |
+|---|---|
+| `HDS_URL_DA_API` | `https://<sua-api>.onrender.com` (sem barra no fim) |
+| `HDS_TOKEN_DO_ATALHO` | o mesmo token criado no painel para o atalho |
+
+Revogar o token no painel corta o resumo também: crie outro e atualize o segredo. Sem os segredos, o job só avisa e termina. Para testar na hora, rode o workflow pelo botão **Run workflow**.
+
 ## Privacidade na nuvem
 
 Valem as mesmas regras do resto do projeto: na demonstração o extrato é lido em memória e descartado no fim da requisição, sem banco nem disco, e os logs não levam valores nem descrições. O banco do Neon guarda só o que o admin incluiu. O Render guarda logs de acesso (rota, status e tempo), nunca o corpo das requisições.

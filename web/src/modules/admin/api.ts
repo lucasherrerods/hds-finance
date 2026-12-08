@@ -1,5 +1,5 @@
 import { chamarAdmin, MENSAGEM_SEM_SERVIDOR, mensagemDoProblema } from '../../shared'
-import type { Fatura, Saldo } from '../dashboard'
+import type { Fatura, Indices, Saldo } from '../dashboard'
 import type { Carteira, GrupoDeCategoria, Painel, ResumoMensal, TransacaoCategorizada } from '../import'
 
 export type Historico = {
@@ -17,6 +17,8 @@ export type Historico = {
   /** Só quando o mês mais recente é o de hoje. */
   projecao?: Projecao | null
   carteira?: Carteira
+  /** CDI, IPCA e Selic do Banco Central; nulo quando a fonte não respondeu. */
+  indices?: Indices | null
 }
 
 export type Orcamento = { grupo: string; limite: number; gasto: number; percentual: number; situacao: 'Tranquilo' | 'Atencao' | 'Estourou' }

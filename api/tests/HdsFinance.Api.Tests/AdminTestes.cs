@@ -55,6 +55,26 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         public void EnviarCodigo(string para, string codigo) => Enviados.Add(para);
     }
 
+    private sealed class IndicesFixos : IFonteDeIndices
+    {
+        public Task<IndicesEconomicos?> ConsultarAsync(CancellationToken cancelamento = default) =>
+            Task.FromResult<IndicesEconomicos?>(IndicesEconomicos.De([new IndiceMensal(new MesDeReferencia(2026, 11), 1m)], [], 15m));
+    }
+
+    private sealed class NotificadorSemanalFalso : INotificadorSemanal
+    {
+        public List<IReadOnlyList<string>> Enviados { get; } = [];
+
+        public Task<ResultadoDoEnvio> EnviarAsync(ResumoSemanal resumo, IReadOnlyList<string> linhas, CancellationToken cancelamento = default)
+        {
+            Enviados.Add(linhas);
+            return Task.FromResult<ResultadoDoEnvio>(new ResultadoDoEnvio.Enviado());
+        }
+    }
+
+    private readonly IndicesFixos _indices = new();
+    private readonly NotificadorSemanalFalso _notificadorSemanal = new();
+
     private sealed class CodigoFixo : IGeradorDeCodigo
     {
         public string NovoCodigo() => Codigo;
@@ -80,6 +100,8 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
             s.RemoveAll<IDbContextOptionsConfiguration<BancoDoAdmin>>();
             s.AddDbContext<BancoDoAdmin>(o => o.UseSqlite(_conexao));
             s.AddSingleton<INotificador>(_notificador);
+            s.AddSingleton<INotificadorSemanal>(_notificadorSemanal);
+            s.AddSingleton<IFonteDeIndices>(_indices);
             s.AddSingleton<IEnvioEmSegundoPlano>(_envio);
             s.AddSingleton<IGeradorDeCodigo, CodigoFixo>();
         });
@@ -440,6 +462,47 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         var tokens = await logado.GetFromJsonAsync<JsonElement>("/admin/atalho/tokens");
         tokens[0].GetProperty("usadoEm").ValueKind.Should().NotBe(JsonValueKind.Null);
         tokens[0].TryGetProperty("token", out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task O_widget_le_o_livre_do_mes_com_o_mesmo_token_do_atalho()
+    {
+        var logado = await ClienteLogadoAsync();
+        var token = await CriarTokenAsync(logado);
+        var atalho = ClienteDoAtalho(token);
+        (await atalho.PostAsJsonAsync("/admin/atalho/lancamentos", new { valor = "R$ 10,00", estabelecimento = "Loja" })).EnsureSuccessStatusCode();
+
+        var resumo = await atalho.GetFromJsonAsync<JsonElement>("/admin/atalho/resumo");
+
+        resumo.GetProperty("gastoAteAgora").GetDecimal().Should().Be(10m);
+        resumo.GetProperty("diasQueFaltam").GetInt32().Should().BeGreaterThanOrEqualTo(0);
+        resumo.TryGetProperty("percentualUsado", out _).Should().BeTrue();
+        (await ClienteDoAtalho(null).GetAsync("/admin/atalho/resumo")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await logado.GetAsync("/admin/atalho/resumo")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task O_agendador_pede_o_resumo_semanal_com_o_token_do_atalho()
+    {
+        var logado = await ClienteLogadoAsync();
+        var token = await CriarTokenAsync(logado);
+
+        (await ClienteDoAtalho(null).PostAsync("/admin/atalho/resumo-semanal", null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await ClienteDoAtalho(token).PostAsync("/admin/atalho/resumo-semanal", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        _notificadorSemanal.Enviados.Should().ContainSingle().Which[0].Should().StartWith("Sua semana de ");
+    }
+
+    [Fact]
+    public async Task O_historico_traz_os_indices_e_o_rendimento_estimado()
+    {
+        var logado = await ClienteLogadoAsync();
+        (await logado.PostAsync("/admin/extratos?fechar=false", Amostra())).EnsureSuccessStatusCode();
+
+        var indices = (await logado.GetFromJsonAsync<JsonElement>("/admin/historico")).GetProperty("indices");
+
+        indices.GetProperty("cdi").GetProperty("percentual").GetDecimal().Should().Be(1m);
+        indices.GetProperty("selicMeta").GetDecimal().Should().Be(15m);
+        indices.GetProperty("ipca").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     [Fact]

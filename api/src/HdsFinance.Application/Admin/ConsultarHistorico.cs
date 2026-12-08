@@ -20,6 +20,9 @@ public sealed record HistoricoConsultado(
 
     /// <summary>Só quando o mês mais recente é o de hoje.</summary>
     public ProjecaoDoMes? Projecao { get; init; }
+
+    /// <summary>Nulo quando a fonte dos índices não está ligada ou não respondeu.</summary>
+    public IndicesEconomicos? Indices { get; init; }
 }
 
 /// <summary>O que o painel da área admin mostra: todos os meses guardados, o painel do mais recente, as transações e o saldo da conta.</summary>
@@ -29,14 +32,15 @@ public sealed class ConsultarHistorico(
     IRegistroDoAdmin registro,
     IRepositorioDeOrcamentos orcamentos,
     TimeProvider tempo,
-    Categorizador? categorizador = null)
+    Categorizador? categorizador = null,
+    IFonteDeIndices? indices = null)
 {
     public async Task<HistoricoConsultado> ExecutarAsync(CancellationToken cancelamento = default)
     {
         var meses = await fechar.MesesAsync(cancelamento);
         if (meses.Count == 0)
         {
-            return new HistoricoConsultado([], null, []);
+            return new HistoricoConsultado([], null, []) { Indices = await IndicesAsync(cancelamento) };
         }
 
         var regras = categorizador ?? Categorizador.Padrao;
@@ -57,6 +61,10 @@ public sealed class ConsultarHistorico(
             Orcamento = Orcamento.Acompanhar(limites, todas, regras, maisRecente),
             Recorrentes = recorrentes,
             Projecao = maisRecente.Contem(hoje) ? ProjecaoDoMes.Calcular(todas, recorrentes, hoje) : null,
+            Indices = await IndicesAsync(cancelamento),
         };
     }
+
+    private async Task<IndicesEconomicos?> IndicesAsync(CancellationToken cancelamento) =>
+        indices is null ? null : await indices.ConsultarAsync(cancelamento);
 }

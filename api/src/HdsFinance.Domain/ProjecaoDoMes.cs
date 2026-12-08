@@ -17,6 +17,21 @@ public sealed record ProjecaoDoMes(
 {
     private const int MesesDeCostume = 3;
 
+    public int DiasQueFaltam => DiasNoMes - DiasPassados;
+
+    /// <summary>
+    /// Quanto do que o mês deixa gastar (a renda menos o investido) já foi usado, de 0 a 100, ou mais quando passou.
+    /// Sem nada disponível, conta como todo usado.
+    /// </summary>
+    public int PercentualDoLivreUsado
+    {
+        get
+        {
+            var disponivel = EntradasPrevistas - InvestidoNoMes;
+            return disponivel <= 0 ? 100 : (int)Math.Max(0m, Math.Round((disponivel - Livre) / disponivel * 100m));
+        }
+    }
+
     /// <summary>
     /// O que é recorrente não entra no ritmo: o que já saiu conta uma vez, e o que falta entra pelo valor de costume.
     /// O resto do mês mistura o ritmo de agora com o gasto por dia dos últimos meses, e o ritmo pesa mais conforme o mês anda:

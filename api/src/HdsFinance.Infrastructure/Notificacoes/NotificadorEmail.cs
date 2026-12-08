@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
@@ -74,19 +75,27 @@ public sealed class EnvioDeEmailResend(HttpClient cliente, IOptions<OpcoesDeEmai
     }
 }
 
-/// <summary>Área admin: manda o fechamento para o admin. O corpo não traz valores, tudo fica no PDF anexo.</summary>
-public sealed class NotificadorEmail(IEnvioDeEmail envio, IOptions<OpcoesDeEmail> opcoes) : INotificador
+/// <summary>
+/// Área admin: manda o fechamento e o resumo semanal para o admin. O fechamento não traz valores no corpo, tudo fica no PDF anexo;
+/// o resumo semanal é curto e vai no próprio corpo, só para o e-mail do admin.
+/// </summary>
+public sealed class NotificadorEmail(IEnvioDeEmail envio, IOptions<OpcoesDeEmail> opcoes) : INotificador, INotificadorSemanal
 {
     public Task<ResultadoDoEnvio> EnviarAsync(MesDeReferencia mes, byte[] pdf, CancellationToken cancelamento = default)
     {
-        if (opcoes.Value.Destinatario is not { Length: > 0 } destinatario)
-        {
-            return Task.FromResult<ResultadoDoEnvio>(new ResultadoDoEnvio.Falha("E-mail não configurado: defina Email:Destinatario."));
-        }
-
         var titulo = $"Fechamento de {FormatoBrasileiro.Mes(mes)}";
-        return envio.EnviarAsync(
-            new EmailParaEnviar(destinatario, titulo, $"<p>{titulo} em anexo.</p>", new AnexoDoEmail($"fechamento-{mes}.pdf", pdf)),
-            cancelamento);
+        return Enviar(titulo, $"<p>{titulo} em anexo.</p>", new AnexoDoEmail($"fechamento-{mes}.pdf", pdf), cancelamento);
     }
+
+    public Task<ResultadoDoEnvio> EnviarAsync(ResumoSemanal resumo, IReadOnlyList<string> linhas, CancellationToken cancelamento = default) =>
+        Enviar(
+            TextoDoResumoSemanal.Assunto(resumo.Semana),
+            string.Concat(linhas.Skip(1).Select(l => $"<p>{WebUtility.HtmlEncode(l)}</p>")),
+            null,
+            cancelamento);
+
+    private Task<ResultadoDoEnvio> Enviar(string assunto, string html, AnexoDoEmail? anexo, CancellationToken cancelamento) =>
+        opcoes.Value.Destinatario is { Length: > 0 } destinatario
+            ? envio.EnviarAsync(new EmailParaEnviar(destinatario, assunto, html, anexo), cancelamento)
+            : Task.FromResult<ResultadoDoEnvio>(new ResultadoDoEnvio.Falha("E-mail não configurado: defina Email:Destinatario."));
 }

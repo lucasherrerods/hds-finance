@@ -7,6 +7,7 @@ import {
   CategoriasDoMes,
   InvestimentosDoPeriodo,
   FaturasDoCartao,
+  IndicesDoMercado,
   GraficosDoPeriodo,
   indicadoresDoMes,
   PainelDoMes,
@@ -77,7 +78,7 @@ export function VisaoGeral() {
           {formatarMoeda(ultimo.emprestimos)} de empréstimo entraram na conta e não contam como receita.
         </p>
       ) : null}
-      {dados.projecao && <ProjecaoDoMes projecao={dados.projecao} />}
+      {dados.projecao && <ProjecaoDoMes projecao={dados.projecao} rendimentoEstimado={dados.indices?.rendimentoEstimado ?? null} />}
       {/* minmax(0,1fr): sem ele, um valor longo estica a coluna para fora da tela no celular. */}
       {!arquivos && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
@@ -90,6 +91,7 @@ export function VisaoGeral() {
         </div>
       )}
       {resumo.painel && <PainelDoMes painel={resumo.painel} />}
+      {dados.indices && <IndicesDoMercado indices={dados.indices} />}
       {!arquivos && <AssistenteDoMes mes={ultimo} />}
     </>
   )
@@ -224,7 +226,7 @@ export function Investimentos() {
         descricao="Onde o dinheiro está, entre renda fixa e variável, e o que a B3 pagou de proventos."
       />
       {comMovimento ? (
-        <InvestimentosDoPeriodo meses={resumo.meses} transacoes={resumo.transacoes} carteira={resumo.carteira} />
+        <InvestimentosDoPeriodo meses={resumo.meses} transacoes={resumo.transacoes} carteira={resumo.carteira} indices={resumo.indices} />
       ) : (
         <SemDados>Nenhuma aplicação ou resgate neste extrato.</SemDados>
       )}

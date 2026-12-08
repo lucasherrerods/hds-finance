@@ -23,7 +23,8 @@ public sealed record IndiceJson(int Ano, int Mes, decimal Percentual);
 public sealed record IndicesJson(IndiceJson? Cdi, decimal? Cdi12Meses, IndiceJson? Ipca, decimal? Ipca12Meses, decimal? SelicMeta, decimal? RendimentoEstimado);
 
 /// <summary>O que o widget do iPhone mostra. Nulos quando não há movimento no mês de hoje.</summary>
-public sealed record WidgetJson(decimal? Livre, decimal? LivrePorDia, int? PercentualUsado, int? DiasQueFaltam, decimal? GastoAteAgora);
+public sealed record WidgetJson(decimal? Livre, decimal? LivrePorDia, int? PercentualUsado, int? DiasQueFaltam, decimal? GastoAteAgora,
+    decimal? GastoDeHoje = null, decimal? LimiteDeHoje = null, decimal? RestaHoje = null);
 
 public sealed record OrcamentoJson(string Grupo, decimal Limite, decimal Gasto, decimal Percentual, string Situacao);
 
@@ -249,7 +250,7 @@ public static class RotasDoAdmin
 
     private static async Task<IResult> ResumoDoWidgetAsync(ConsultarHistorico consultar, CancellationToken cancelamento) =>
         Results.Ok((await consultar.ExecutarAsync(cancelamento)).Projecao is { } p
-            ? new WidgetJson(p.Livre, p.LivrePorDia, p.PercentualDoLivreUsado, p.DiasQueFaltam, p.GastoAteAgora)
+            ? new WidgetJson(p.Livre, p.LivrePorDia, p.PercentualDoLivreUsado, p.DiasQueFaltam, p.GastoAteAgora, p.GastoDeHoje, p.LimiteDeHoje, p.RestaHoje)
             : new WidgetJson(null, null, null, null, null));
 
     private static async Task<IResult> EnviarResumoSemanalAsync(EnviarResumoSemanal enviar, CancellationToken cancelamento) =>

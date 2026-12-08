@@ -475,6 +475,8 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         var resumo = await atalho.GetFromJsonAsync<JsonElement>("/admin/atalho/resumo");
 
         resumo.GetProperty("gastoAteAgora").GetDecimal().Should().Be(10m);
+        resumo.GetProperty("gastoDeHoje").GetDecimal().Should().Be(10m);
+        resumo.GetProperty("restaHoje").GetDecimal().Should().Be(resumo.GetProperty("limiteDeHoje").GetDecimal() - 10m);
         resumo.GetProperty("diasQueFaltam").GetInt32().Should().BeGreaterThanOrEqualTo(0);
         resumo.TryGetProperty("percentualUsado", out _).Should().BeTrue();
         (await ClienteDoAtalho(null).GetAsync("/admin/atalho/resumo")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);

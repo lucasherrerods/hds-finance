@@ -128,7 +128,7 @@ export function AtalhoDoIphone() {
         <div className="flex flex-col gap-2 rounded-xl bg-fundo p-4">
           <p className="font-medium">Widget na tela de bloqueio</p>
           <p className="text-sm text-texto-suave">
-            Mostra o livre até o fim do mês. Instale o app Scriptable, crie um script com o texto copiado e adicione o widget do Scriptable
+            Mostra quanto ainda dá para gastar hoje e o livre do mês. Instale o app Scriptable, crie um script com o texto copiado e adicione o widget do Scriptable
             na tela de bloqueio. Na primeira vez, o script pede este mesmo token e o guarda só no Keychain do iPhone. Escreva
             &quot;discreto&quot; no parâmetro do widget para ver porcentagem em vez de R$.
           </p>

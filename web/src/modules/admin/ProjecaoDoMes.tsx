@@ -1,13 +1,17 @@
 import { Telescope } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
-import { formatarMes, formatarMoeda } from '../../shared'
+import { formatarMoeda } from '../../shared'
 import type { Projecao } from './api'
 
-/** Como o mês em andamento deve fechar. Os números vêm prontos da api, que mistura o ritmo do mês com o costume dos anteriores. */
+/**
+ * O destaque é o que ainda dá para gastar sem mexer no investimento; a projeção vem como aviso logo abaixo.
+ * Os números vêm prontos da api, que mistura o ritmo do mês com o costume dos anteriores.
+ */
 export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
-  const sobra = p.sobraProjetada >= 0
-  const mes = formatarMes(p.ano, p.mes).split(' ')[0]
+  const diasQueFaltam = p.diasNoMes - p.diasPassados
+  const livrePositivo = p.livre >= 0
+  const cabe = p.saldoProjetado >= 0
 
   return (
     <section aria-label="Projeção do mês" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6">
@@ -15,12 +19,30 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
         <Telescope aria-hidden className="size-4 opacity-70" />
         Projeção do mês
       </h3>
-      <p className="text-lg">
-        Nesse ritmo, você fecha {mes} {sobra ? 'sobrando' : 'faltando'}{' '}
-        <span className={`text-2xl font-bold tracking-tight whitespace-nowrap tabular-nums ${sobra ? 'text-entrada' : 'text-saida'}`}>
-          {formatarMoeda(Math.abs(p.sobraProjetada))}
+
+      <div role="group" aria-label="Livre até o fim do mês" className="flex flex-col gap-1">
+        <span className="text-texto-suave">Livre até o fim do mês</span>
+        <span className={`text-3xl font-bold tracking-tight tabular-nums ${livrePositivo ? 'text-entrada' : 'text-saida'}`}>
+          {formatarMoeda(p.livre)}
         </span>
+        <span className="text-sm text-texto-suave">
+          {livrePositivo && diasQueFaltam > 0
+            ? `${formatarMoeda(p.livrePorDia)} por dia nos ${diasQueFaltam} dias que faltam, sem mexer no investido`
+            : 'O que este mês deixa gastar já acabou, sem mexer no investido'}
+        </span>
+      </div>
+
+      <p className={`rounded-xl p-4 ${cabe ? 'bg-fundo text-texto' : 'bg-calor-1 text-texto'}`}>
+        {cabe ? (
+          <>No seu ritmo de costume, sobram {formatarMoeda(p.saldoProjetado)} livres no fim do mês.</>
+        ) : (
+          <>
+            No seu ritmo de costume, você gasta {formatarMoeda(p.gastoProjetado)} no mês e passa{' '}
+            <span className="font-semibold text-saida">{formatarMoeda(-p.saldoProjetado)}</span> do livre.
+          </>
+        )}
       </p>
+
       <div className="flex flex-col gap-2">
         <span aria-hidden className="h-2 overflow-hidden rounded-full bg-fundo">
           <motion.span
@@ -34,14 +56,17 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
           Dia {p.diasPassados} de {p.diasNoMes}
         </span>
       </div>
+
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Numero rotulo="Entrada prevista" valor={p.entradasPrevistas} />
-        <Numero rotulo="Gasto até agora" valor={p.gastoAteAgora} />
-        <Numero rotulo="Gasto previsto no mês" valor={p.gastoProjetado}>
-          {p.recorrentesPendentes > 0 && <>com {formatarMoeda(p.recorrentesPendentes)} de recorrentes que faltam</>}
-        </Numero>
         <Numero rotulo="Investido no mês" valor={p.investidoNoMes}>
-          Investir não conta como gasto
+          Fica fora do livre
+        </Numero>
+        <Numero rotulo="Gasto até agora" valor={p.gastoAteAgora}>
+          {p.recorrentesPendentes > 0 && <>Faltam {formatarMoeda(p.recorrentesPendentes)} de recorrentes</>}
+        </Numero>
+        <Numero rotulo="Resultado previsto" valor={p.sobraProjetada}>
+          Renda menos gastos, sem o investido
         </Numero>
       </dl>
     </section>

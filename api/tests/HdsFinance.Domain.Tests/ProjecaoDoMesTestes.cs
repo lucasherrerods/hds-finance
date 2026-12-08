@@ -28,7 +28,9 @@ public class ProjecaoDoMesTestes
 
         // 100 variáveis em 10 dias = 10 por dia; faltam 20 dias. 112,90 + 200 + 150 pendentes.
         // Investido no mês: 2000 aplicados menos 500 resgatados. Ele não é gasto: a sobra é 4000 - 462,90.
-        projecao.Should().Be(new ProjecaoDoMes(new MesDeReferencia(2026, 11), 10, 30, 112.90m, 462.90m, 150m, 4000m, 1500m, 3537.10m));
+        // Livre: 4000 - 1500 investidos - 112,90 gastos - 150 pendentes = 2237,10, ou 111,86 por dia nos 20 que faltam.
+        // Saldo previsto, com o investido fora: 4000 - 1500 - 462,90.
+        projecao.Should().Be(new ProjecaoDoMes(new MesDeReferencia(2026, 11), 10, 30, 112.90m, 462.90m, 150m, 4000m, 1500m, 3537.10m, 2237.10m, 111.86m, 2037.10m));
     }
 
     [Fact]
@@ -66,6 +68,44 @@ public class ProjecaoDoMesTestes
         var projecao = ProjecaoDoMes.Calcular([.. historico, .. doMes], [], Dia10)!;
 
         projecao.EntradasPrevistas.Should().Be(6200m);
+    }
+
+    [Fact]
+    public void O_livre_tira_o_investido_e_o_saldo_previsto_mostra_quando_o_ritmo_passa_dele()
+    {
+        var historico = MesesDeCostume(gasto: 3000m, entrada: 4700m);
+        Transacao[] doMes =
+        [
+            new(new DateOnly(2026, 11, 1), 4700m, "Salario", TipoDeTransacao.Comum),
+            new(new DateOnly(2026, 11, 2), -2500m, "Aplicacao CDB", TipoDeTransacao.MovimentacaoDeInvestimento),
+            new(new DateOnly(2026, 11, 5), -1100m, "Gastos", TipoDeTransacao.Comum),
+        ];
+
+        var projecao = ProjecaoDoMes.Calcular([.. historico, .. doMes], [], Dia10)!;
+
+        projecao.Livre.Should().Be(1100m);
+        projecao.LivrePorDia.Should().Be(55m);
+        // O resultado do mês continua positivo, mas o ritmo de costume passa do que está livre.
+        projecao.SobraProjetada.Should().BePositive();
+        projecao.SaldoProjetado.Should().Be(4700m - 2500m - projecao.GastoProjetado).And.BeNegative();
+    }
+
+    [Fact]
+    public void O_costume_e_a_mediana_dos_meses_para_um_mes_fora_da_curva_nao_puxar_a_media()
+    {
+        Transacao[] historico =
+        [
+            new(new DateOnly(2026, 8, 15), -2000m, "Gastos", TipoDeTransacao.Comum),
+            new(new DateOnly(2026, 9, 15), -9000m, "Viagem", TipoDeTransacao.Comum),
+            new(new DateOnly(2026, 10, 15), -2300m, "Gastos", TipoDeTransacao.Comum),
+        ];
+        Transacao[] doMes = [new(new DateOnly(2026, 11, 1), -30m, "Padaria", TipoDeTransacao.Comum)];
+
+        var projecao = ProjecaoDoMes.Calcular([.. historico, .. doMes], [], new DateOnly(2026, 11, 1))!;
+
+        // Mediana de 2000, 2300 e 9000 = 2300, ou 76,67 por dia. O ritmo (30 por dia) pesa 1/30.
+        var porDia = 30m / 30 + 29m / 30 * (2300m / 30);
+        projecao.GastoProjetado.Should().Be(Math.Round(30m + porDia * 29, 2));
     }
 
     [Fact]

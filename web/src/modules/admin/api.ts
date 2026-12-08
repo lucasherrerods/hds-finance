@@ -40,8 +40,9 @@ export type Projecao = {
   gastoAteAgora: number
   gastoProjetado: number
   recorrentesPendentes: number
-  entradas: number
-  /** Aplicado menos resgatado no mês; já sai da sobra. */
+  /** O que já entrou ou o costume dos últimos meses, o que for maior. */
+  entradasPrevistas: number
+  /** Aplicado menos resgatado no mês. Não é gasto: não sai da sobra. */
   investidoNoMes: number
   sobraProjetada: number
 }

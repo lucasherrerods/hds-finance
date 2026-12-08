@@ -4,10 +4,14 @@ import { OrcamentoDoMes } from './OrcamentoDoMes'
 import { ProjecaoDoMes } from './ProjecaoDoMes'
 import { RecorrentesDoMes } from './RecorrentesDoMes'
 
-vi.mock('./api', () => ({ definirOrcamento: vi.fn() }))
+vi.mock('./api', () => ({ definirOrcamento: vi.fn(), definirRecorrente: vi.fn(), removerRecorrente: vi.fn() }))
 const api = await import('./api')
 
-beforeEach(() => vi.mocked(api.definirOrcamento).mockResolvedValue({ ok: true }))
+beforeEach(() => {
+  vi.mocked(api.definirOrcamento).mockResolvedValue({ ok: true })
+  vi.mocked(api.definirRecorrente).mockResolvedValue({ ok: true })
+  vi.mocked(api.removerRecorrente).mockResolvedValue({ ok: true })
+})
 afterEach(() => vi.resetAllMocks())
 
 describe('OrcamentoDoMes', () => {
@@ -57,6 +61,7 @@ describe('RecorrentesDoMes', () => {
           { descricao: 'Pix enviado Fabio', categoria: 'Moradia', grupo: 'Moradia', valor: 125, dia: 8, situacao: 'MaisCara', valorNoMes: 152.5 },
           { descricao: 'Pix enviado Jaqueline', categoria: 'Academia', grupo: 'Saúde', valor: 70, dia: 20, situacao: 'Pendente', valorNoMes: null },
         ]}
+        aoMudar={vi.fn()}
       />,
     )
 
@@ -64,6 +69,48 @@ describe('RecorrentesDoMes', () => {
     expect(screen.getByRole('listitem', { name: 'EBN SPOTIFY' })).toHaveTextContent('Paga')
     expect(screen.getByRole('listitem', { name: 'Pix enviado Fabio' })).toHaveTextContent('+R$ 27,50')
     expect(screen.getByRole('listitem', { name: 'Pix enviado Jaqueline' })).toHaveTextContent('Dia 20')
+  })
+
+  const sugerido = { descricao: 'EBN SPOTIFY', categoria: 'Streaming de música', grupo: 'Serviços digitais', valor: 12.9, dia: 9, situacao: 'Pendente' as const, valorNoMes: null, sugerido: true }
+
+  it('a sugestão pode ser confirmada ou dispensada', async () => {
+    const aoMudar = vi.fn()
+    render(<RecorrentesDoMes recorrentes={[sugerido]} aoMudar={aoMudar} />)
+
+    expect(screen.getByRole('listitem', { name: 'EBN SPOTIFY' })).toHaveTextContent('Sugerido')
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar EBN SPOTIFY' }))
+    await vi.waitFor(() => expect(aoMudar).toHaveBeenCalledWith('"EBN SPOTIFY" confirmado como recorrente.'))
+    expect(api.definirRecorrente).toHaveBeenCalledWith({ descricao: 'EBN SPOTIFY' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Não é recorrente: EBN SPOTIFY' }))
+    await vi.waitFor(() => expect(api.definirRecorrente).toHaveBeenCalledWith({ descricao: 'EBN SPOTIFY', ignorada: true }))
+  })
+
+  it('adiciona um recorrente com valor e dia, e confere os campos antes', async () => {
+    const aoMudar = vi.fn()
+    render(<RecorrentesDoMes recorrentes={[]} aoMudar={aoMudar} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Adicionar recorrente' })
+    fireEvent.change(within(dialogo).getByLabelText(/nome/i), { target: { value: 'Aluguel' } })
+    fireEvent.change(within(dialogo).getByLabelText(/valor/i), { target: { value: '1.500,00' } })
+    fireEvent.change(within(dialogo).getByLabelText(/dia/i), { target: { value: '40' } })
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar' }))
+    expect(await within(dialogo).findByRole('alert')).toHaveTextContent(/dia de 1 a 31/)
+
+    fireEvent.change(within(dialogo).getByLabelText(/dia/i), { target: { value: '5' } })
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar' }))
+    await vi.waitFor(() => expect(aoMudar).toHaveBeenCalled())
+    expect(api.definirRecorrente).toHaveBeenCalledWith({ descricao: 'Aluguel', valor: 1500, dia: 5 })
+  })
+
+  it('o confirmado se edita e pode voltar a ser só sugestão', async () => {
+    render(<RecorrentesDoMes recorrentes={[{ ...sugerido, sugerido: false }]} aoMudar={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar EBN SPOTIFY' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Editar recorrente' })).getByRole('button', { name: /remover/i }))
+
+    await vi.waitFor(() => expect(api.removerRecorrente).toHaveBeenCalledWith('EBN SPOTIFY'))
   })
 })
 
@@ -106,10 +153,12 @@ describe('ProjecaoDoMes', () => {
     expect(screen.getByRole('region', { name: /projeção do mês/i })).toHaveTextContent(/no seu ritmo de costume, sobram R\$ 300,00/i)
   })
 
-  it('mostra o resultado do mês à parte, sem o investido', () => {
+  it('mostra só o gasto até agora e o resultado previsto, sem os cartões de entrada e de investido', () => {
     render(<ProjecaoDoMes projecao={projecao} />)
 
     expect(screen.getByRole('group', { name: 'Resultado previsto' })).toHaveTextContent('R$ 1.610,37')
-    expect(screen.getByRole('group', { name: 'Investido no mês' })).toHaveTextContent('R$ 2.501,75')
+    expect(screen.getByRole('group', { name: 'Gasto até agora' })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Investido no mês' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Entrada prevista' })).not.toBeInTheDocument()
   })
 })

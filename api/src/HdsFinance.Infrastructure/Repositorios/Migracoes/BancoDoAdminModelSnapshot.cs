@@ -89,6 +89,29 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.ToTable("Orcamentos");
                 });
 
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.RecorrenteSalvo", b =>
+                {
+                    b.Property<string>("Chave")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("Dia")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Ignorada")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Valor")
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Chave");
+
+                    b.ToTable("Recorrentes");
+                });
+
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.TokenDoAtalhoSalvo", b =>
                 {
                     b.Property<int>("Id")

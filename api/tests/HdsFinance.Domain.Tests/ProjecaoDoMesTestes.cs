@@ -46,6 +46,26 @@ public class ProjecaoDoMesTestes
     }
 
     [Fact]
+    public void O_limite_de_hoje_reparte_o_livre_do_comeco_do_dia_pelos_dias_que_faltam_com_hoje()
+    {
+        Transacao[] transacoes =
+        [
+            new(new DateOnly(2026, 11, 1), 3000m, "Salario", TipoDeTransacao.Comum),
+            new(new DateOnly(2026, 11, 5), -790m, "Mercado", TipoDeTransacao.Comum),
+            new(Dia10, -30m, "Padaria", TipoDeTransacao.Comum),
+            new(Dia10, -12m, "Cafe", TipoDeTransacao.Comum),
+        ];
+
+        var projecao = ProjecaoDoMes.Calcular(transacoes, [], Dia10)!;
+
+        // Livre: 3000 - 832 = 2168. No começo do dia eram 2210, para 21 dias (hoje e os 20 que faltam): 105,24 por dia.
+        projecao.GastoDeHoje.Should().Be(42m);
+        projecao.LimiteDeHoje.Should().Be(105.24m);
+        projecao.RestaHoje.Should().Be(63.24m);
+        (projecao with { Livre = -500m }).LimiteDeHoje.Should().Be(0m);
+    }
+
+    [Fact]
     public void No_comeco_do_mes_um_gasto_grande_nao_e_multiplicado_pelo_mes_inteiro()
     {
         // Nos três meses anteriores, 3000 de gasto por mês: 100 por dia.

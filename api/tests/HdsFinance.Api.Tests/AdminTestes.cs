@@ -475,6 +475,8 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         var resumo = await atalho.GetFromJsonAsync<JsonElement>("/admin/atalho/resumo");
 
         resumo.GetProperty("gastoAteAgora").GetDecimal().Should().Be(10m);
+        resumo.GetProperty("gastoDeHoje").GetDecimal().Should().Be(10m);
+        resumo.GetProperty("restaHoje").GetDecimal().Should().Be(resumo.GetProperty("limiteDeHoje").GetDecimal() - 10m);
         resumo.GetProperty("diasQueFaltam").GetInt32().Should().BeGreaterThanOrEqualTo(0);
         resumo.TryGetProperty("percentualUsado", out _).Should().BeTrue();
         (await ClienteDoAtalho(null).GetAsync("/admin/atalho/resumo")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -493,16 +495,20 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
     }
 
     [Fact]
-    public async Task O_historico_traz_os_indices_e_o_rendimento_estimado()
+    public async Task O_admin_adiciona_e_esquece_um_recorrente()
     {
         var logado = await ClienteLogadoAsync();
         (await logado.PostAsync("/admin/extratos?fechar=false", Amostra())).EnsureSuccessStatusCode();
 
-        var indices = (await logado.GetFromJsonAsync<JsonElement>("/admin/historico")).GetProperty("indices");
+        (await logado.PutAsJsonAsync("/admin/recorrentes", new { descricao = "Aluguel Exemplo", valor = 1500m, dia = 5 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var recorrentes = (await logado.GetFromJsonAsync<JsonElement>("/admin/historico")).GetProperty("recorrentes");
+        var aluguel = recorrentes.EnumerateArray().Single(r => r.GetProperty("descricao").GetString() == "Aluguel Exemplo");
+        aluguel.GetProperty("sugerido").GetBoolean().Should().BeFalse();
+        aluguel.GetProperty("valor").GetDecimal().Should().Be(1500m);
 
-        indices.GetProperty("cdi").GetProperty("percentual").GetDecimal().Should().Be(1m);
-        indices.GetProperty("selicMeta").GetDecimal().Should().Be(15m);
-        indices.GetProperty("ipca").ValueKind.Should().Be(JsonValueKind.Null);
+        (await logado.PutAsJsonAsync("/admin/recorrentes", new { descricao = "Aluguel", valor = -1m, dia = 5 })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await logado.PostAsJsonAsync("/admin/recorrentes/remover", new { descricao = "aluguel exemplo" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await logado.PostAsJsonAsync("/admin/recorrentes/remover", new { descricao = "aluguel exemplo" })).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]

@@ -123,6 +123,19 @@ export function DetalheDaTransacao({
             )}
             {t.oculta ? "Mostrar" : "Ocultar"}
           </button>
+          {edicao.aoMarcarRecorrente && t.valor < 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                edicao.aoMarcarRecorrente?.(t);
+                aoFechar();
+              }}
+              className="flex items-center gap-2 rounded-full border border-borda px-4 py-2 text-sm transition-colors hover:border-primaria"
+            >
+              <Repeat aria-hidden className="size-4 opacity-70" />
+              Marcar como recorrente
+            </button>
+          )}
           {edicao.aoApagar && (
             <button
               type="button"

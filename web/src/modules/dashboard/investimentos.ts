@@ -75,11 +75,10 @@ export function agruparTrocas(movimentacoes: TransacaoCategorizada[]): ItemDasMo
   return itens
 }
 
-const MOVIMENTACAO_INTERNA = 'Investimentos e transferências'
 
 /** Aplicações, resgates e transferências entre contas próprias, da mais nova para a mais antiga. */
 export function movimentacoesDeInvestimento(transacoes: TransacaoCategorizada[]): TransacaoCategorizada[] {
-  return transacoes.filter((t) => t.categoria === MOVIMENTACAO_INTERNA && !t.noCartao).toSorted((a, b) => b.data.localeCompare(a.data))
+  return transacoes.filter((t) => t.investimento && !t.noCartao).toSorted((a, b) => b.data.localeCompare(a.data))
 }
 
 /** Quanto aplicar por mês para a sequência contar. */

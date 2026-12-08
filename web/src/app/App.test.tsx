@@ -216,6 +216,23 @@ describe('área admin', () => {
     expect(tabela.getByRole('button', { name: /2024|\/24/ })).toBeInTheDocument()
   })
 
+  it('na evolução, a tabela mostra o investido antes do que sobrou, com o sinal do resultado', async () => {
+    const base = mesesDeExemplo[0]
+    const meses = [
+      { ...base, ano: 2026, mes: 9, resultado: 300, investimentos: { aplicado: 500, resgatado: 100, aplicadoAcumulado: 400 } },
+      { ...base, ano: 2026, mes: 10, resultado: -200, investimentos: { aplicado: 0, resgatado: 0, aplicadoAcumulado: 400 } },
+    ]
+    apiDoAdmin({ dados: { ...historico, meses } })
+    abrir('/admin/evolucao')
+
+    const tabela = within(await screen.findByRole('region', { name: 'Resumo por mês' }, { timeout: 5000 }))
+    const titulos = tabela.getAllByRole('columnheader').map((c) => c.textContent)
+    expect(titulos.indexOf('Investiu')).toBe(titulos.indexOf('Sobrou') - 1)
+    expect(tabela.getByText('+R$ 300,00')).toHaveClass('text-entrada')
+    expect(tabela.getByText('−R$ 200,00')).toHaveClass('text-saida')
+    expect(tabela.getByText('R$ 400,00')).toBeInTheDocument()
+  })
+
   it('com o histórico vazio, convida a incluir o primeiro extrato', async () => {
     apiDoAdmin({ dados: { meses: [], painel: null, transacoes: [], categorias: [] } })
 
@@ -264,11 +281,13 @@ describe('área admin', () => {
     expect(await screen.findByText(/nenhuma fatura incluída/i, {}, { timeout: 5000 })).toBeInTheDocument()
   })
 
-  it('sair encerra a sessão e volta para a entrada', async () => {
+  it('sair, no menu de mais opções, encerra a sessão e volta para a entrada', async () => {
     const fetchFalso = apiDoAdmin()
     abrir('/admin')
     await screen.findByRole('heading', { level: 1, name: /outubro de 2026/i }, { timeout: 5000 })
 
+    expect(screen.queryByRole('button', { name: /^sair$/i })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Mais opções' }))
     fireEvent.click(screen.getByRole('button', { name: /^sair$/i }))
 
     expect(await screen.findByRole('heading', { level: 1, name: /área restrita/i })).toBeInTheDocument()

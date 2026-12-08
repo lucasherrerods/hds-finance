@@ -95,6 +95,8 @@ public static class Composicao
         services.AddScoped<ImportarFatura>();
         services.AddScoped<IRepositorioDeOrcamentos, OrcamentosPostgres>();
         services.AddScoped<DefinirOrcamento>();
+        services.AddScoped<IRepositorioDeRecorrentes, RecorrentesPostgres>();
+        services.AddScoped<DefinirRecorrente>();
         services.AddScoped<ConsultarHistorico>();
         services.AddScoped<ApagarDados>();
         services.AddScoped<AjustarTransacao>();

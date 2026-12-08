@@ -1,5 +1,6 @@
 import {
   CreditCard,
+  Ellipsis,
   Database,
   FileDown,
   LogOut,
@@ -21,6 +22,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
+  AssistenteDoMes,
+  definirRecorrente,
   AdicionarExtrato,
   apagarMes,
   apagarTransacao,
@@ -225,6 +228,12 @@ function DashboardDoAdmin() {
     else mostrar(resultado.mensagem)
   }
 
+  async function aoMarcarRecorrente(transacao: TransacaoCategorizada) {
+    const resultado = await definirRecorrente({ descricao: transacao.descricao, valor: -transacao.valor, dia: Number(transacao.data.slice(8, 10)) })
+    if (resultado.ok) mudou(`"${transacao.descricao}" entrou nos recorrentes.`)
+    else mostrar(resultado.mensagem)
+  }
+
   async function aoApagarMes(mes: { ano: number; mes: number }) {
     const nome = formatarMesCurto(mes.ano, mes.mes)
     if (!window.confirm(`Apagar todas as transações de ${nome}? Não dá para desfazer.`)) return
@@ -288,13 +297,20 @@ function DashboardDoAdmin() {
         aoOcultar: (transacao, oculta) => void aoOcultar(transacao, oculta),
         aoApagar: (transacao) => void aoApagar(transacao),
         aoApagarMes: (mes) => void aoApagarMes(mes),
+        aoMarcarRecorrente: (transacao) => void aoMarcarRecorrente(transacao),
       }}
       origem={{ icone: Database, nome: 'Seu histórico' }}
+      assistente={historico.meses.length > 0 ? <AssistenteDoMes mes={historico.meses.at(-1)!} /> : undefined}
       acao={botaoDeIncluir()}
       acaoDaBarra={botaoDeIncluir('Incluir extrato', itemDoMenu(false))}
       sair={
-        <button type="button" onClick={() => void sairDaConta()} aria-label="Sair" title="Sair" className={iconeDoTopo}>
+        <button
+          type="button"
+          onClick={() => void sairDaConta()}
+          className="flex w-full items-center gap-3 rounded-xl p-2 px-3 text-texto-suave transition-colors hover:bg-fundo hover:text-saida"
+        >
           <LogOut aria-hidden className="size-5" />
+          Sair
         </button>
       }
       rodape={`© ${new Date().getFullYear()} hds finance · admin`}
@@ -322,13 +338,62 @@ type MolduraProps = {
   /** O mesmo que `acao`, no formato do menu "Mais" do celular. */
   acaoDaBarra: ReactNode
   sair?: ReactNode
+  /** Só na área admin: o ícone que abre a análise e as perguntas. */
+  assistente?: ReactNode
   rodape: ReactNode
   aviso?: Aviso | null
   fecharAviso?: () => void
 }
 
-/** Cabeçalho no topo, abas centralizadas e a seção da rota abaixo. */
-function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, origem, acao, acaoDaBarra, sair, rodape, aviso, fecharAviso }: MolduraProps) {
+/** As preferências que não precisam ficar à mostra: tema e sair. Fecha com Esc ou clique fora. */
+function MenuDoTopo({ sair }: { sair?: ReactNode }) {
+  const [aberto, setAberto] = useState(false)
+  const caixa = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!aberto) return
+    const fora = (e: MouseEvent) => !caixa.current?.contains(e.target as Node) && setAberto(false)
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setAberto(false)
+    document.addEventListener('mousedown', fora)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('mousedown', fora)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [aberto])
+
+  return (
+    <div ref={caixa} className="relative">
+      <button
+        type="button"
+        aria-label="Mais opções"
+        aria-expanded={aberto}
+        title="Mais opções"
+        onClick={() => setAberto((a) => !a)}
+        className={`${iconeDoTopo} ${aberto ? 'bg-superficie text-texto' : ''}`}
+      >
+        <Ellipsis aria-hidden className="size-5" />
+      </button>
+      <AnimatePresence>
+        {aberto && (
+          <motion.div
+            initial={{ opacity: 0, y: -4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.15 }}
+            className="absolute right-0 mt-2 flex w-48 origin-top-right flex-col gap-1 rounded-2xl border border-borda bg-superficie p-2"
+          >
+            <BotaoDeTema comRotulo className="w-full rounded-xl px-3" />
+            {sair}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+/** Cabeçalho fixo com as seções embutidas, para continuarem à mão ao rolar; a seção da rota vem abaixo. */
+function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, origem, acao, acaoDaBarra, sair, assistente, rodape, aviso, fecharAviso }: MolduraProps) {
   const { pathname } = useLocation()
   const IconeDaOrigem = origem.icone
 
@@ -339,15 +404,18 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
           aria-hidden
           className="pointer-events-none absolute inset-x-0 -top-64 -z-10 mx-auto h-[28rem] max-w-4xl rounded-full bg-brilho opacity-60 blur-[120px]"
         />
-        <header className="sticky top-0 z-20 border-b border-borda bg-fundo/80 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <header className="sticky top-0 z-20 border-b border-borda bg-fundo/85 backdrop-blur-xl">
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
             <Link to="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-              <Wallet aria-hidden className="size-5 text-primaria" />
+              <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-primaria text-primaria-texto">
+                <Wallet className="size-4" />
+              </span>
               hds finance
             </Link>
             <div className="flex items-center gap-3 text-sm">
               <div className="hidden sm:block">{acao}</div>
-              <div className="flex items-center">
+              <div className="flex items-center rounded-full border border-borda bg-superficie/60 p-1">
+                {assistente}
                 <BotaoDeOcultarValores />
                 <NavLink
                   to={`${base}/relatorio`}
@@ -357,56 +425,54 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
                 >
                   <FileDown aria-hidden className="size-5" />
                 </NavLink>
-                <BotaoDeTema className="size-10 justify-center rounded-full" />
-                {sair}
+                <MenuDoTopo sair={sair} />
               </div>
             </div>
           </div>
-        </header>
 
-        {/* No celular, as seções ficam na barra de baixo e no menu "Mais". */}
-        <nav aria-label="Seções do dashboard" className="hidden overflow-x-auto px-6 pt-8 pb-1 [scrollbar-width:none] sm:block">
-          <ul className="mx-auto flex w-max gap-2">
-            {(base === '/admin' ? secoesDoAdmin : secoes).map(({ caminho, rotulo, icone: Icone }) => (
-              <li key={caminho}>
-                <NavLink
-                  to={`${base}${caminho}`}
-                  end
-                  className={({ isActive }) =>
-                    `relative flex items-center gap-2 rounded-full border px-4 py-2 text-sm whitespace-nowrap transition-colors ${
-                      isActive
-                        ? 'border-primaria/50 font-medium text-primaria'
-                        : 'border-borda text-texto hover:border-primaria/40'
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      {isActive && (
-                        <motion.span
-                          layoutId="aba-ativa"
-                          className="absolute inset-0 rounded-full bg-primaria-suave"
-                          transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-                        />
+          {/* No celular, as seções ficam na barra de baixo e no menu "Mais". */}
+          <div className="mx-auto hidden max-w-7xl items-center justify-between gap-6 px-4 sm:flex sm:px-6">
+            <nav aria-label="Seções do dashboard" className="-mb-px min-w-0 overflow-x-auto [scrollbar-width:none]">
+              <ul className="flex w-max gap-1">
+                {(base === '/admin' ? secoesDoAdmin : secoes).map(({ caminho, rotulo, icone: Icone }) => (
+                  <li key={caminho}>
+                    <NavLink
+                      to={`${base}${caminho}`}
+                      end
+                      className={({ isActive }) =>
+                        `relative flex items-center gap-2 px-3 py-3 text-sm whitespace-nowrap transition-colors ${
+                          isActive ? 'font-medium text-texto' : 'text-texto-suave hover:text-texto'
+                        }`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          <Icone aria-hidden className={`size-4 ${isActive ? 'text-primaria' : 'opacity-70'}`} />
+                          {rotulo}
+                          {isActive && (
+                            <motion.span
+                              layoutId="aba-ativa"
+                              className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primaria"
+                              transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+                            />
+                          )}
+                        </>
                       )}
-                      <Icone aria-hidden className="relative size-4 opacity-80" />
-                      <span className="relative">{rotulo}</span>
-                    </>
-                  )}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <p className="hidden items-center justify-center gap-2 px-4 pt-4 text-sm text-texto-suave sm:flex">
-          <IconeDaOrigem aria-hidden className="size-4 shrink-0 opacity-60" />
-          <span className="max-w-[16rem] truncate">{origem.nome}</span>
-          <span aria-hidden>·</span>
-          <span>
-            {periodoDosMeses(dados.meses)} · {dados.quantidade} transações
-          </span>
-        </p>
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <p className="hidden shrink-0 items-center gap-2 text-sm text-texto-suave xl:flex">
+              <IconeDaOrigem aria-hidden className="size-4 shrink-0 opacity-60" />
+              <span className="max-w-[16rem] truncate">{origem.nome}</span>
+              <span aria-hidden>·</span>
+              <span>
+                {periodoDosMeses(dados.meses)} · {dados.quantidade} transações
+              </span>
+            </p>
+          </div>
+        </header>
 
         <main className="min-w-0 px-4 pt-8 pb-barra sm:px-6 sm:pt-8 sm:pb-8 lg:py-10">
           <div className="mx-auto flex max-w-7xl flex-col gap-6 sm:gap-8">

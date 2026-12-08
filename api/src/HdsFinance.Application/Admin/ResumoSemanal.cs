@@ -29,7 +29,8 @@ public sealed class EnviarResumoSemanal(
     INotificadorSemanal notificador,
     TimeProvider tempo,
     Categorizador? categorizador = null,
-    IMensageiro? mensageiro = null)
+    IMensageiro? mensageiro = null,
+    IFonteDeIndices? indices = null)
 {
     public async Task<ResultadoDoEnvio> ExecutarAsync(CancellationToken cancelamento = default)
     {
@@ -37,7 +38,8 @@ public sealed class EnviarResumoSemanal(
         var transacoes = await fechar.TransacoesAsync(cancelamento);
         var historico = await consultar.ExecutarAsync(cancelamento);
         var resumo = new ResumoSemanal(
-            ResumoDaSemana.Calcular(transacoes, categorizador ?? Categorizador.Padrao, hoje), historico.Projecao, historico.Indices);
+            ResumoDaSemana.Calcular(transacoes, categorizador ?? Categorizador.Padrao, hoje), historico.Projecao,
+            indices is null ? null : await indices.ConsultarAsync(cancelamento));
         var linhas = TextoDoResumoSemanal.Linhas(resumo);
 
         var porEmail = await notificador.EnviarAsync(resumo, linhas, cancelamento);

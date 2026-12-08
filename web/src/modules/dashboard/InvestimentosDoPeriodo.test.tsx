@@ -33,9 +33,9 @@ const carteira: Carteira = {
 
 const interna = 'Investimentos e transferências'
 const transacoes: TransacaoCategorizada[] = [
-  { data: '2026-11-28', descricao: 'Aplicação Cdb Reserva', categoria: interna, valor: -5010 },
-  { data: '2026-11-28', descricao: 'Resgate Cdb Antigo', categoria: interna, valor: 5000 },
-  { data: '2026-11-03', descricao: 'Débito B3 Nota Bov', categoria: interna, valor: -1000 },
+  { data: '2026-11-28', descricao: 'Aplicação Cdb Reserva', categoria: interna, valor: -5010, investimento: true },
+  { data: '2026-11-28', descricao: 'Resgate Cdb Antigo', categoria: interna, valor: 5000, investimento: true },
+  { data: '2026-11-03', descricao: 'Débito B3 Nota Bov', categoria: interna, valor: -1000, investimento: true },
 ]
 
 describe('InvestimentosDoPeriodo', () => {
@@ -75,5 +75,23 @@ describe('InvestimentosDoPeriodo', () => {
     expect(lista.getByText('Troca entre investimentos')).toBeInTheDocument()
     expect(lista.queryByText('Resgate Cdb Antigo')).not.toBeInTheDocument()
     expect(lista.getByText('Débito B3 Nota Bov')).toBeInTheDocument()
+  })
+
+  it('o mês a mês mostra os 8 mais recentes, diz se aplicou ou resgatou e abre o resto em Ver todos', () => {
+    const meses = Array.from({ length: 10 }, (_, i) => ({
+      ...mes,
+      ano: 2026,
+      mes: i + 1,
+      investimentos: { aplicado: i === 9 ? 0 : 500, resgatado: i === 9 ? 200 : 0, aplicadoAcumulado: 1000 },
+    }))
+    render(<InvestimentosDoPeriodo meses={meses} transacoes={[]} carteira={carteira} />)
+
+    const secao = within(screen.getByRole('region', { name: 'Investimentos por mês' }))
+    expect(secao.getAllByRole('listitem')).toHaveLength(8)
+    expect(secao.getAllByRole('listitem')[0]).toHaveTextContent(/resgatou/)
+    expect(secao.getAllByRole('listitem')[1]).toHaveTextContent(/aplicou/)
+
+    fireEvent.click(secao.getByRole('button', { name: 'Ver todos (10)' }))
+    expect(secao.getAllByRole('listitem')).toHaveLength(10)
   })
 })

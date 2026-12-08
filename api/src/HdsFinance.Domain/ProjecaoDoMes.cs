@@ -19,6 +19,18 @@ public sealed record ProjecaoDoMes(
 
     public int DiasQueFaltam => DiasNoMes - DiasPassados;
 
+    /// <summary>O que já saiu hoje, com as compras avisadas pelo atalho.</summary>
+    public decimal GastoDeHoje { get; init; }
+
+    /// <summary>
+    /// Quanto dá para gastar hoje: o livre do começo do dia repartido entre hoje e os dias que faltam.
+    /// Gastar hoje não muda o limite de hoje, só o dos próximos dias. Zero quando o livre acabou.
+    /// </summary>
+    public decimal LimiteDeHoje => Math.Max(0m, Math.Round((Livre + GastoDeHoje) / (DiasQueFaltam + 1), 2));
+
+    /// <summary>Negativo quando hoje já passou do limite.</summary>
+    public decimal RestaHoje => LimiteDeHoje - GastoDeHoje;
+
     /// <summary>
     /// Quanto do que o mês deixa gastar (a renda menos o investido) já foi usado, de 0 a 100, ou mais quando passou.
     /// Sem nada disponível, conta como todo usado.
@@ -86,7 +98,10 @@ public sealed record ProjecaoDoMes(
         var livrePorDia = Math.Round(diasQueFaltam > 0 ? livre / diasQueFaltam : livre, 2);
         return new ProjecaoDoMes(
             mes, hoje.Day, diasNoMes, gasto, projetado, pendentes, entradasPrevistas, investido,
-            entradasPrevistas - projetado, livre, livrePorDia, entradasPrevistas - investido - projetado);
+            entradasPrevistas - projetado, livre, livrePorDia, entradasPrevistas - investido - projetado)
+        {
+            GastoDeHoje = doMes.Where(t => t.Data == hoje && t.EhGasto).Sum(t => -t.Valor),
+        };
     }
 
     private static decimal Mediana(IEnumerable<decimal> valores)

@@ -1,15 +1,15 @@
 import { ArrowDownLeft, ArrowUpRight, Check, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { AssistenteDoMes, AtalhoDoIphone, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugestoesDeCategoria } from '../../modules/admin'
+import { AtalhoDoIphone, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugestoesDeCategoria } from '../../modules/admin'
 import {
   Abas,
   CategoriasDoMes,
   InvestimentosDoPeriodo,
   FaturasDoCartao,
-  IndicesDoMercado,
   GraficosDoPeriodo,
   indicadoresDoMes,
+  melhorEPiorMes,
   PainelDoMes,
   periodoDosMeses,
   recortesDaEvolucao,
@@ -78,7 +78,7 @@ export function VisaoGeral() {
           {formatarMoeda(ultimo.emprestimos)} de empréstimo entraram na conta e não contam como receita.
         </p>
       ) : null}
-      {dados.projecao && <ProjecaoDoMes projecao={dados.projecao} rendimentoEstimado={dados.indices?.rendimentoEstimado ?? null} />}
+      {dados.projecao && <ProjecaoDoMes projecao={dados.projecao} />}
       {/* minmax(0,1fr): sem ele, um valor longo estica a coluna para fora da tela no celular. */}
       {!arquivos && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
@@ -87,12 +87,10 @@ export function VisaoGeral() {
             grupos={(dados.grupos ?? []).map((g) => g.nome)}
             aoSalvar={(mensagem) => aoHistoricoMudar?.(mensagem)}
           />
-          <RecorrentesDoMes recorrentes={dados.recorrentes ?? []} />
+          <RecorrentesDoMes recorrentes={dados.recorrentes ?? []} aoMudar={(mensagem) => aoHistoricoMudar?.(mensagem)} />
         </div>
       )}
       {resumo.painel && <PainelDoMes painel={resumo.painel} />}
-      {dados.indices && <IndicesDoMercado indices={dados.indices} />}
-      {!arquivos && <AssistenteDoMes mes={ultimo} />}
     </>
   )
 }
@@ -138,15 +136,29 @@ export function Evolucao() {
   )
 }
 
+/** Aplicado menos resgatado. Quando o mês resgatou mais do que aplicou, diz isso por escrito, não só pelo sinal. */
+function Investido({ valor }: { valor: number }) {
+  if (valor === 0) return <span className="text-texto-suave">—</span>
+  return valor > 0 ? (
+    <>{formatarMoeda(valor)}</>
+  ) : (
+    <span className="text-texto-suave">
+      resgatou {formatarMoeda(-valor)}
+    </span>
+  )
+}
+
 function TabelaDosMeses({ meses, edicao }: { meses: ResumoMensal[]; edicao?: EdicaoDoHistorico }) {
+  const destaque = melhorEPiorMes(meses)
   return (
     <section aria-label="Resumo por mês" className="overflow-x-auto rounded-2xl border border-borda bg-superficie p-6">
-      <table className="w-full min-w-[32rem] text-left tabular-nums">
+      <table className="w-full min-w-[40rem] text-left tabular-nums">
         <thead className="text-sm text-texto-suave">
           <tr>
             <th className="pb-3 font-medium">Mês</th>
             <th className="pb-3 text-right font-medium">Entrou</th>
             <th className="pb-3 text-right font-medium">Saiu</th>
+            <th className="pb-3 text-right font-medium">Investiu</th>
             <th className="pb-3 text-right font-medium">Sobrou</th>
             {edicao?.aoApagarMes && (
               <th className="pb-3">
@@ -158,10 +170,21 @@ function TabelaDosMeses({ meses, edicao }: { meses: ResumoMensal[]; edicao?: Edi
         <tbody>
           {meses.toReversed().map((m) => (
             <tr key={`${m.ano}-${m.mes}`} className="border-t border-borda">
-              <td className="py-3">{formatarMesCurto(m.ano, m.mes)}</td>
+              <td className="py-3">
+                <span className="flex items-center gap-2">
+                  {formatarMesCurto(m.ano, m.mes)}
+                  {destaque.melhor === `${m.ano}-${m.mes}` && <Selo tipo="melhor" />}
+                  {destaque.pior === `${m.ano}-${m.mes}` && <Selo tipo="pior" />}
+                </span>
+              </td>
               <td className="py-3 text-right text-entrada">{formatarMoedaComSinal(m.entradas, 'entrada')}</td>
               <td className="py-3 text-right text-saida">{formatarMoedaComSinal(m.saidas, 'saida')}</td>
-              <td className="py-3 text-right">{formatarMoeda(m.resultado)}</td>
+              <td className="py-3 text-right">
+                <Investido valor={m.investimentos.aplicado - m.investimentos.resgatado} />
+              </td>
+              <td className={`py-3 text-right font-medium ${m.resultado < 0 ? 'text-saida' : 'text-entrada'}`}>
+                {formatarMoedaComSinal(m.resultado, m.resultado < 0 ? 'saida' : 'entrada')}
+              </td>
               {edicao?.aoApagarMes && (
                 <td className="py-3 pl-3 text-right">
                   <button
@@ -179,6 +202,15 @@ function TabelaDosMeses({ meses, edicao }: { meses: ResumoMensal[]; edicao?: Edi
         </tbody>
       </table>
     </section>
+  )
+}
+
+function Selo({ tipo }: { tipo: 'melhor' | 'pior' }) {
+  const melhor = tipo === 'melhor'
+  return (
+    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${melhor ? 'bg-entrada/15 text-entrada' : 'bg-saida/15 text-saida'}`}>
+      {melhor ? '▲ melhor mês' : '▼ pior mês'}
+    </span>
   )
 }
 
@@ -226,7 +258,7 @@ export function Investimentos() {
         descricao="Onde o dinheiro está, entre renda fixa e variável, e o que a B3 pagou de proventos."
       />
       {comMovimento ? (
-        <InvestimentosDoPeriodo meses={resumo.meses} transacoes={resumo.transacoes} carteira={resumo.carteira} indices={resumo.indices} />
+        <InvestimentosDoPeriodo meses={resumo.meses} transacoes={resumo.transacoes} carteira={resumo.carteira} />
       ) : (
         <SemDados>Nenhuma aplicação ou resgate neste extrato.</SemDados>
       )}

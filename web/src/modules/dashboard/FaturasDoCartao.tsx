@@ -56,7 +56,7 @@ function CartaoDoBanco({ fatura, quantas, aoAbrir }: { fatura: Fatura; quantas: 
     <button
       type="button"
       onClick={aoAbrir}
-      className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-borda bg-superficie p-6 text-left transition-colors hover:border-primaria/40"
+      className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-borda bg-superficie p-4 sm:p-6 text-left transition-colors hover:border-primaria/40"
     >
       <span aria-hidden className="absolute -top-16 -right-12 -z-10 size-44 rounded-full bg-primaria-suave opacity-60" />
       <span className="flex items-center gap-4">

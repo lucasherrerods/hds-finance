@@ -1,6 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight, Clock, CreditCard, Equal, Eye, EyeOff, Hash, Search, SlidersHorizontal, Trash2, X, type LucideIcon } from 'lucide-react'
 import { useId, useState, type MouseEvent, type ReactNode } from 'react'
-import { Dialogo, formatarData, formatarMoeda, formatarMoedaComSinal, IconeDoBanco } from '../../shared'
+import { Dialogo, formatarData, formatarDiaEMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco } from '../../shared'
 import type { GrupoDeCategoria, TransacaoCategorizada } from '../import'
 import type { Totais } from './intervalo'
 import { IconeDaCategoria } from './IconeDaCategoria'
@@ -50,8 +50,9 @@ const tipos: { valor: TipoDeFiltro; rotulo: string }[] = [
   { valor: 'cartao', rotulo: 'Só no cartão' },
 ]
 
-// No celular cada linha vira um bloco de duas linhas; os papéis de tabela são escritos porque o grid os apaga.
-const linha = 'grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1 border-b border-borda py-3 last:border-0 md:table-row md:py-0'
+// No celular cada linha é nome e valor, com categoria e data embaixo, como no app do banco; as ações ficam nos detalhes.
+// Os papéis de tabela são escritos porque o grid os apaga.
+const linha = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-borda py-3 last:border-0 md:table-row md:py-0'
 const celula = 'md:border-b md:border-borda md:py-3 md:pr-4 md:group-last:border-0'
 
 export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', periodo, edicao, filtroInicial, historico = transacoes }: Props) {
@@ -245,10 +246,13 @@ function Linha({ transacao: t, edicao, aoAbrir }: LinhaProps) {
               onClick={aoAbrir}
               aria-label={`Detalhes de ${t.descricao}`}
               title={t.descricao}
-              className="line-clamp-2 text-left outline-none focus-visible:underline md:line-clamp-none md:truncate"
+              className="truncate text-left font-medium outline-none focus-visible:underline md:font-normal"
             >
               {t.descricao}
             </button>
+            <span className="text-sm text-texto-suave md:hidden">
+              {formatarDiaEMes(t.data)} · {t.categoria}
+            </span>
             {t.oculta && (
               <span className="flex items-center gap-1 text-sm text-texto-suave">
                 <EyeOff aria-hidden className="size-3.5 opacity-70" />
@@ -264,10 +268,10 @@ function Linha({ transacao: t, edicao, aoAbrir }: LinhaProps) {
           </span>
         </span>
       </td>
-      <td role="cell" className={`order-3 min-w-0 ${celula}`}>
+      <td role="cell" className={`hidden min-w-0 md:table-cell ${celula}`}>
         <Etiqueta categoria={t.categoria} grupo={t.grupo} />
       </td>
-      <td role="cell" className={`order-5 hidden whitespace-nowrap text-texto-suave lg:table-cell ${celula}`}>
+      <td role="cell" className={`hidden whitespace-nowrap text-texto-suave lg:table-cell ${celula}`}>
         <span className="flex items-center gap-2">
           <IconeDoBanco banco={banco} pequeno />
           {banco}
@@ -279,17 +283,17 @@ function Linha({ transacao: t, edicao, aoAbrir }: LinhaProps) {
           )}
         </span>
       </td>
-      <td role="cell" className={`order-4 ${edicao ? '' : 'col-span-2'} text-right text-sm whitespace-nowrap text-texto-suave tabular-nums md:text-left md:text-base ${celula}`}>
+      <td role="cell" className={`hidden whitespace-nowrap text-texto-suave tabular-nums md:table-cell ${celula}`}>
         {formatarData(t.data)}
       </td>
       <td
         role="cell"
-        className={`order-2 col-span-2 text-right font-semibold whitespace-nowrap tabular-nums ${celula} ${t.oculta ? 'text-texto-suave line-through' : entrada ? 'text-entrada' : ''}`}
+        className={`text-right font-semibold whitespace-nowrap tabular-nums ${celula} ${t.oculta ? 'text-texto-suave line-through' : entrada ? 'text-entrada' : ''}`}
       >
         {formatarMoedaComSinal(t.valor, entrada ? 'entrada' : 'saida')}
       </td>
       {edicao && (
-        <td role="cell" className={`order-6 justify-self-end ${celula} md:pr-0`}>
+        <td role="cell" className={`hidden ${celula} md:table-cell md:pr-0`}>
           <span className="flex">
             <button
               type="button"

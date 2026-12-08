@@ -1,7 +1,7 @@
 import { Pencil, Target } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
-import { Dialogo, formatarMoeda } from '../../shared'
+import { Dialogo, folhaNoCelular, formatarMoeda } from '../../shared'
 import { definirOrcamento, type Orcamento } from './api'
 
 type Props = {
@@ -20,7 +20,7 @@ export function OrcamentoDoMes({ orcamento, grupos, aoSalvar }: Props) {
   const [editando, setEditando] = useState(false)
 
   return (
-    <section aria-label="Orçamento do mês" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6">
+    <section aria-label="Orçamento do mês" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
       <header className="flex items-center justify-between gap-4">
         <h3 className="flex items-center gap-2 text-sm font-medium tracking-wider text-texto-suave uppercase">
           <Target aria-hidden className="size-4 opacity-70" />
@@ -117,7 +117,8 @@ function EditarLimites({ orcamento, grupos, aoFechar, aoSalvar }: EdicaoProps) {
     <Dialogo
       rotulo="Limites por grupo"
       aoFechar={aoFechar}
-      className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg rounded-2xl border"
+      entrada="baixo"
+      className={folhaNoCelular('sm:max-w-lg')}
       cabecalho={<h2 className="text-lg font-semibold tracking-tight">Limites por grupo</h2>}
     >
       <p className="text-texto-suave">Quanto gastar por mês em cada grupo. Deixe em branco para não acompanhar.</p>

@@ -12,6 +12,7 @@ import {
 import type { ReactNode } from "react";
 import {
   Dialogo,
+  folhaNoCelular,
   formatarData,
   formatarMoedaComSinal,
   IconeDoBanco,
@@ -51,7 +52,8 @@ export function DetalheDaTransacao({
     <Dialogo
       rotulo="Detalhes da transação"
       aoFechar={aoFechar}
-      className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg rounded-2xl border"
+      entrada="baixo"
+      className={folhaNoCelular("sm:max-w-lg")}
       cabecalho={
         <h2 className="text-lg font-semibold tracking-tight">
           Detalhes da transação

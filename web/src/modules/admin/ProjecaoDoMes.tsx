@@ -9,7 +9,7 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
   const mes = formatarMes(p.ano, p.mes).split(' ')[0]
 
   return (
-    <section aria-label="Projeção do mês" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6">
+    <section aria-label="Projeção do mês" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
       <h3 className="flex items-center gap-2 text-sm font-medium tracking-wider text-texto-suave uppercase">
         <Telescope aria-hidden className="size-4 opacity-70" />
         Projeção do mês

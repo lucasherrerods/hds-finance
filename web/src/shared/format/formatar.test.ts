@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   formatarData,
   formatarDiaCurto,
+  formatarDiaEMes,
   formatarMes,
   formatarMesCurto,
   formatarMoeda,
@@ -49,6 +50,13 @@ describe('formatarDiaCurto', () => {
   it('mostra o dia da semana, o dia e o mês abreviados', () => {
     expect(formatarDiaCurto('2026-10-30')).toBe('sex, 30 out')
     expect(formatarDiaCurto('2026-11-01')).toBe('dom, 01 nov')
+  })
+})
+
+describe('formatarDiaEMes', () => {
+  it('mostra o dia e o mês abreviado, sem o ano', () => {
+    expect(formatarDiaEMes('2026-11-26')).toBe('26 nov')
+    expect(formatarDiaEMes('2026-01-05')).toBe('05 jan')
   })
 })
 

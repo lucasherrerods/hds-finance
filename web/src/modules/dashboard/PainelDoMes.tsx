@@ -16,7 +16,7 @@ type Props = { painel: Painel }
 
 export function PainelDoMes({ painel }: Props) {
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
+    <div className="grid gap-4 sm:gap-6 lg:grid-cols-12">
       <Revelar className="min-w-0 lg:col-span-7">
         <Destaque painel={painel} />
       </Revelar>

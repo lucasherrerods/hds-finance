@@ -286,14 +286,21 @@ describe('dashboard', () => {
     categorias: ['Lazer', 'Empréstimos', 'Sem categoria'],
   }
 
-  it('no celular, a barra de baixo leva ao início, às transações, à importação e ao relatório', async () => {
+  it('no celular, a barra de baixo leva ao início, às transações e às categorias, e o resto fica no "Mais"', async () => {
     await verResumo()
     const barra = within(screen.getByRole('navigation', { name: 'Atalhos' }))
 
     expect(barra.getByRole('link', { name: 'Início' })).toHaveAttribute('href', '/dashboard')
     expect(barra.getByRole('link', { name: 'Transações' })).toHaveAttribute('href', '/dashboard/transacoes')
-    expect(barra.getByRole('link', { name: 'Relatório' })).toHaveAttribute('href', '/dashboard/relatorio')
-    expect(barra.getByRole('button', { name: 'Importar' })).toBeInTheDocument()
+    expect(barra.getByRole('link', { name: 'Categorias' })).toHaveAttribute('href', '/dashboard/categorias')
+
+    fireEvent.click(barra.getByRole('button', { name: 'Mais' }))
+    const mais = within(await screen.findByRole('dialog', { name: 'Mais' }))
+
+    expect(mais.getByRole('link', { name: 'Evolução' })).toHaveAttribute('href', '/dashboard/evolucao')
+    expect(mais.getByRole('link', { name: 'Investimentos' })).toHaveAttribute('href', '/dashboard/investimentos')
+    expect(mais.getByRole('link', { name: 'Relatório' })).toHaveAttribute('href', '/dashboard/relatorio')
+    expect(mais.getByRole('button', { name: 'Trocar extrato' })).toBeInTheDocument()
   })
 
   it('esconde os valores da tela pelo olho do topo', async () => {

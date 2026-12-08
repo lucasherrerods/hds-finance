@@ -76,4 +76,22 @@ describe('InvestimentosDoPeriodo', () => {
     expect(lista.queryByText('Resgate Cdb Antigo')).not.toBeInTheDocument()
     expect(lista.getByText('Débito B3 Nota Bov')).toBeInTheDocument()
   })
+
+  it('o mês a mês mostra os 8 mais recentes, diz se aplicou ou resgatou e abre o resto em Ver todos', () => {
+    const meses = Array.from({ length: 10 }, (_, i) => ({
+      ...mes,
+      ano: 2026,
+      mes: i + 1,
+      investimentos: { aplicado: i === 9 ? 0 : 500, resgatado: i === 9 ? 200 : 0, aplicadoAcumulado: 1000 },
+    }))
+    render(<InvestimentosDoPeriodo meses={meses} transacoes={[]} carteira={carteira} />)
+
+    const secao = within(screen.getByRole('region', { name: 'Investimentos por mês' }))
+    expect(secao.getAllByRole('listitem')).toHaveLength(8)
+    expect(secao.getAllByRole('listitem')[0]).toHaveTextContent(/resgatou/)
+    expect(secao.getAllByRole('listitem')[1]).toHaveTextContent(/aplicou/)
+
+    fireEvent.click(secao.getByRole('button', { name: 'Ver todos (10)' }))
+    expect(secao.getAllByRole('listitem')).toHaveLength(10)
+  })
 })

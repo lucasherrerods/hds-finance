@@ -95,39 +95,7 @@ export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraV
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section aria-label="Investimentos por mês" className={cartao}>
-          <h2 className={tituloDoCartao}>Mês a mês</h2>
-          <table className="hidden w-full text-left tabular-nums sm:table">
-            <thead className="text-sm text-texto-suave">
-              <tr>
-                <th className="pb-3 font-medium">Mês</th>
-                <th className="pb-3 text-right font-medium">Aplicado no mês</th>
-                <th className="pb-3 text-right font-medium">Acumulado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {meses.toReversed().map((m) => (
-                <tr key={`${m.ano}-${m.mes}`} className="border-t border-borda">
-                  <td className="py-3">{formatarMesCurto(m.ano, m.mes)}</td>
-                  <td className="py-3 text-right">{formatarMoeda(m.investimentos.aplicado - m.investimentos.resgatado)}</td>
-                  <td className="py-3 text-right">{formatarMoeda(m.investimentos.aplicadoAcumulado)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {/* No celular, cada mês vira um bloco em vez de uma linha de tabela. */}
-          <ul className="flex flex-col gap-2 sm:hidden">
-            {meses.toReversed().map((m) => (
-              <li key={`${m.ano}-${m.mes}`} className="flex items-center justify-between gap-4 rounded-xl bg-fundo p-4">
-                <span className="font-medium">{formatarMesCurto(m.ano, m.mes)}</span>
-                <span className="flex flex-col items-end tabular-nums">
-                  <span className="font-semibold">{formatarMoeda(m.investimentos.aplicado - m.investimentos.resgatado)}</span>
-                  <span className="text-sm text-texto-suave">acumulado {formatarMoeda(m.investimentos.aplicadoAcumulado)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <MesAMes meses={meses} />
 
         <section aria-label="Movimentações" className={cartao}>
           <h2 className={tituloDoCartao}>Movimentações</h2>
@@ -148,6 +116,58 @@ export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraV
         </section>
       </div>
     </div>
+  )
+}
+
+/**
+ * Cada mês com o que foi aplicado menos o resgatado, uma barra do tamanho desse líquido e o acumulado.
+ * Resgate líquido aparece por escrito, não só pela cor. Mostra os mais recentes primeiro, como as movimentações.
+ */
+function MesAMes({ meses }: { meses: ResumoMensal[] }) {
+  const [todos, setTodos] = useState(false)
+  const recentes = meses.toReversed()
+  const visiveis = todos ? recentes : recentes.slice(0, POR_VEZ)
+  const maior = Math.max(1, ...recentes.map((m) => Math.abs(m.investimentos.aplicado - m.investimentos.resgatado)))
+
+  return (
+    <section aria-label="Investimentos por mês" className={cartao}>
+      <h2 className={tituloDoCartao}>Mês a mês</h2>
+      <ul className="flex flex-col">
+        {visiveis.map((m) => {
+          const liquido = m.investimentos.aplicado - m.investimentos.resgatado
+          const resgatou = liquido < 0
+          return (
+            <li
+              key={`${m.ano}-${m.mes}`}
+              aria-label={formatarMesCurto(m.ano, m.mes)}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-t border-borda py-3 first:border-0"
+            >
+              <span className="flex min-w-0 flex-col">
+                <span className="font-medium capitalize">{formatarMesCurto(m.ano, m.mes)}</span>
+                <span className="text-sm text-texto-suave tabular-nums">acumulado {formatarMoeda(m.investimentos.aplicadoAcumulado)}</span>
+              </span>
+              <span className="flex flex-col items-end tabular-nums">
+                <span className={`font-semibold ${liquido === 0 ? 'text-texto-suave' : ''}`}>
+                  {liquido === 0 ? '—' : formatarMoeda(Math.abs(liquido))}
+                </span>
+                <span className="text-sm text-texto-suave">{liquido === 0 ? 'sem movimento' : resgatou ? 'resgatou' : 'aplicou'}</span>
+              </span>
+              <span aria-hidden className="col-span-2 h-1.5 overflow-hidden rounded-full bg-fundo">
+                <span
+                  className={`block h-full rounded-full ${resgatou ? 'bg-texto-suave/50' : 'bg-primaria'}`}
+                  style={{ width: `${(Math.abs(liquido) / maior) * 100}%` }}
+                />
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      {recentes.length > POR_VEZ && (
+        <button type="button" onClick={() => setTodos(!todos)} className="self-start font-medium text-primaria underline underline-offset-4">
+          {todos ? 'Mostrar menos' : `Ver todos (${recentes.length})`}
+        </button>
+      )}
+    </section>
   )
 }
 

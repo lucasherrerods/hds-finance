@@ -135,15 +135,28 @@ export function Evolucao() {
   )
 }
 
+/** Aplicado menos resgatado. Quando o mês resgatou mais do que aplicou, diz isso por escrito, não só pelo sinal. */
+function Investido({ valor }: { valor: number }) {
+  if (valor === 0) return <span className="text-texto-suave">—</span>
+  return valor > 0 ? (
+    <>{formatarMoeda(valor)}</>
+  ) : (
+    <span className="text-texto-suave">
+      resgatou {formatarMoeda(-valor)}
+    </span>
+  )
+}
+
 function TabelaDosMeses({ meses, edicao }: { meses: ResumoMensal[]; edicao?: EdicaoDoHistorico }) {
   return (
     <section aria-label="Resumo por mês" className="overflow-x-auto rounded-2xl border border-borda bg-superficie p-6">
-      <table className="w-full min-w-[32rem] text-left tabular-nums">
+      <table className="w-full min-w-[40rem] text-left tabular-nums">
         <thead className="text-sm text-texto-suave">
           <tr>
             <th className="pb-3 font-medium">Mês</th>
             <th className="pb-3 text-right font-medium">Entrou</th>
             <th className="pb-3 text-right font-medium">Saiu</th>
+            <th className="pb-3 text-right font-medium">Investiu</th>
             <th className="pb-3 text-right font-medium">Sobrou</th>
             {edicao?.aoApagarMes && (
               <th className="pb-3">
@@ -158,7 +171,12 @@ function TabelaDosMeses({ meses, edicao }: { meses: ResumoMensal[]; edicao?: Edi
               <td className="py-3">{formatarMesCurto(m.ano, m.mes)}</td>
               <td className="py-3 text-right text-entrada">{formatarMoedaComSinal(m.entradas, 'entrada')}</td>
               <td className="py-3 text-right text-saida">{formatarMoedaComSinal(m.saidas, 'saida')}</td>
-              <td className="py-3 text-right">{formatarMoeda(m.resultado)}</td>
+              <td className="py-3 text-right">
+                <Investido valor={m.investimentos.aplicado - m.investimentos.resgatado} />
+              </td>
+              <td className={`py-3 text-right font-medium ${m.resultado < 0 ? 'text-saida' : 'text-entrada'}`}>
+                {formatarMoedaComSinal(m.resultado, m.resultado < 0 ? 'saida' : 'entrada')}
+              </td>
               {edicao?.aoApagarMes && (
                 <td className="py-3 pl-3 text-right">
                   <button

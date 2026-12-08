@@ -4,6 +4,8 @@ import { lazy, Suspense, useId, useState } from 'react'
 import { formatarData, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
 import type { Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
 import { Abas } from './Abas'
+import { IndicesDoMercado } from './IndicesDoMercado'
+import type { Indices } from './indices'
 import {
   agruparTrocas,
   proventosDoPeriodo,
@@ -31,10 +33,10 @@ const Espera = ({ altura }: { altura: string }) => <div aria-hidden className={`
 const cartao = 'flex min-w-0 flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6'
 const tituloDoCartao = 'text-sm font-medium tracking-wider text-texto-suave uppercase'
 
-type Props = { meses: ResumoMensal[]; transacoes: TransacaoCategorizada[]; carteira?: Carteira }
+type Props = { meses: ResumoMensal[]; transacoes: TransacaoCategorizada[]; carteira?: Carteira; indices?: Indices | null }
 
 /** Onde o dinheiro está (renda fixa e variável, por produto), os proventos, a evolução e as movimentações. */
-export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraVazia }: Props) {
+export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraVazia, indices }: Props) {
   const [todas, setTodas] = useState(false)
   const resumo = resumoDosInvestimentos(meses)
   const totais = totaisDaCarteira(carteira)
@@ -87,6 +89,8 @@ export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraV
           <Proventos carteira={carteira} referencia={meses.at(-1)} />
         </div>
       </div>
+
+      {indices && <IndicesDoMercado indices={indices} comRendimento />}
 
       {carteira.porMes.length > 1 && (
         <Suspense fallback={<Espera altura="h-[352px]" />}>

@@ -115,6 +115,20 @@ public class NotificadorEmailTestes
     }
 
     [Fact]
+    public async Task Manda_o_resumo_semanal_no_corpo_sem_anexo_e_com_o_texto_escapado()
+    {
+        var envio = new EnvioFalso();
+        var notificador = new NotificadorEmail(envio, Options.Create(new OpcoesDeEmail { Destinatario = "dono@exemplo.com" }));
+        var semana = new ResumoDaSemana(new DateOnly(2026, 11, 30), new DateOnly(2026, 12, 6), 10m, 0m, 1, new GastoDaSemana("A&B", 10m), null);
+
+        await notificador.EnviarAsync(new ResumoSemanal(semana, null, null), ["Sua semana de 30/11 a 06/12", "Maior gasto: A&B."]);
+
+        envio.Enviado!.Assunto.Should().Be("Sua semana de 30/11 a 06/12");
+        envio.Enviado.Html.Should().Be("<p>Maior gasto: A&amp;B.</p>");
+        envio.Enviado.Anexo.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Sem_destinatario_nao_envia()
     {
         var envio = new EnvioFalso();

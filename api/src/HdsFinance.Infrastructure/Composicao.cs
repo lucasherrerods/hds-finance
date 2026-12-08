@@ -9,6 +9,7 @@ using HdsFinance.Domain;
 using HdsFinance.Infrastructure.Acesso;
 using HdsFinance.Infrastructure.Assistente;
 using HdsFinance.Infrastructure.Extratos;
+using HdsFinance.Infrastructure.Indices;
 using HdsFinance.Infrastructure.Notificacoes;
 using HdsFinance.Infrastructure.Relatorios;
 using HdsFinance.Infrastructure.Repositorios;
@@ -76,7 +77,18 @@ public static class Composicao
             provedor.GetRequiredService<IRepositorioDeTransacoes>(),
             provedor.GetRequiredService<ClassificadorDeTipo>()));
         services.AddScoped<IRegistroDoAdmin, RegistroPostgres>();
-        services.AddScoped<INotificador, NotificadorEmail>();
+        services.AddScoped<NotificadorEmail>();
+        services.AddScoped<INotificador>(provedor => provedor.GetRequiredService<NotificadorEmail>());
+        services.AddScoped<INotificadorSemanal>(provedor => provedor.GetRequiredService<NotificadorEmail>());
+        services.AddScoped<EnviarResumoSemanal>();
+
+        // Índices públicos do Banco Central, guardados em memória: nada de quem usa vai nessa consulta.
+        services.AddSingleton<MemoriaDosIndices>();
+        services.AddHttpClient<IFonteDeIndices, IndicesDoBancoCentral>(cliente =>
+        {
+            cliente.BaseAddress = new Uri(configuracao["Indices:Endereco"] ?? IndicesDoBancoCentral.EnderecoPadrao);
+            cliente.Timeout = TimeSpan.FromSeconds(5);
+        });
         services.AddScoped<FecharMes>();
         services.AddScoped<ProcessarExtratoRecebido>();
         services.AddSingleton<ILeitorDeFatura, LeitorDeFaturas>();

@@ -34,6 +34,18 @@ public class ProjecaoDoMesTestes
     }
 
     [Fact]
+    public void Diz_quanto_do_livre_ja_foi_usado_e_quantos_dias_faltam()
+    {
+        // Disponível: 4000 de renda menos 1000 investidos. Usado: 600 gastos + 150 pendentes = 25%.
+        var projecao = new ProjecaoDoMes(new MesDeReferencia(2026, 11), 10, 30, 600m, 0m, 150m, 4000m, 1000m, 0m, 2250m, 0m, 0m);
+
+        projecao.DiasQueFaltam.Should().Be(20);
+        projecao.PercentualDoLivreUsado.Should().Be(25);
+        (projecao with { Livre = -300m }).PercentualDoLivreUsado.Should().Be(110);
+        (projecao with { EntradasPrevistas = 1000m }).PercentualDoLivreUsado.Should().Be(100);
+    }
+
+    [Fact]
     public void No_comeco_do_mes_um_gasto_grande_nao_e_multiplicado_pelo_mes_inteiro()
     {
         // Nos três meses anteriores, 3000 de gasto por mês: 100 por dia.

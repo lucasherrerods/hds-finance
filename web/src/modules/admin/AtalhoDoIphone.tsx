@@ -1,7 +1,8 @@
 import { Check, Copy, KeyRound, Smartphone } from 'lucide-react'
 import { useEffect, useId, useState, type FormEvent } from 'react'
-import { formatarData } from '../../shared'
+import { enderecoAbsolutoDoAdmin, formatarData } from '../../shared'
 import { criarToken, listarTokens, revogarToken, type TokenDoAtalho } from './api'
+import { scriptDoWidget } from './scriptDoWidget'
 
 const dia = (iso: string) => formatarData(iso.slice(0, 10))
 
@@ -13,7 +14,7 @@ export function AtalhoDoIphone() {
   const [tokens, setTokens] = useState<TokenDoAtalho[] | null>(null)
   const [nome, setNome] = useState('')
   const [novo, setNovo] = useState<string | null>(null)
-  const [copiado, setCopiado] = useState(false)
+  const [copiado, setCopiado] = useState<'token' | 'script' | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const idNome = useId()
@@ -43,12 +44,12 @@ export function AtalhoDoIphone() {
     setErro(null)
   }
 
-  async function copiar(texto: string) {
+  async function copiar(texto: string, qual: 'token' | 'script') {
     try {
       await navigator.clipboard.writeText(texto)
-      setCopiado(true)
+      setCopiado(qual)
     } catch {
-      setCopiado(false)
+      setCopiado(null)
     }
   }
 
@@ -113,16 +114,34 @@ export function AtalhoDoIphone() {
             </code>
             <button
               type="button"
-              onClick={() => copiar(novo)}
+              onClick={() => copiar(novo, 'token')}
               className="flex shrink-0 items-center gap-2 rounded-full border border-borda px-4 py-2 text-sm font-medium transition-colors hover:border-primaria"
             >
-              {copiado ? <Check aria-hidden className="size-4 text-entrada" /> : <Copy aria-hidden className="size-4 opacity-70" />}
-              {copiado ? 'Copiado' : 'Copiar'}
+              {copiado === 'token' ? <Check aria-hidden className="size-4 text-entrada" /> : <Copy aria-hidden className="size-4 opacity-70" />}
+              {copiado === 'token' ? 'Copiado' : 'Copiar'}
             </button>
           </div>
         </div>
       )}
       {atual && !novo && <p className="text-sm text-texto-suave">Para trocar de aparelho ou de token, revogue este e crie outro.</p>}
+      {atual && (
+        <div className="flex flex-col gap-2 rounded-xl bg-fundo p-4">
+          <p className="font-medium">Widget na tela de bloqueio</p>
+          <p className="text-sm text-texto-suave">
+            Mostra o livre até o fim do mês. Instale o app Scriptable, crie um script com o texto copiado e adicione o widget do Scriptable
+            na tela de bloqueio. Na primeira vez, o script pede este mesmo token e o guarda só no Keychain do iPhone. Escreva
+            &quot;discreto&quot; no parâmetro do widget para ver porcentagem em vez de R$.
+          </p>
+          <button
+            type="button"
+            onClick={() => copiar(scriptDoWidget(enderecoAbsolutoDoAdmin()), 'script')}
+            className="flex w-fit items-center gap-2 rounded-full border border-borda bg-superficie px-4 py-2 text-sm font-medium transition-colors hover:border-primaria"
+          >
+            {copiado === 'script' ? <Check aria-hidden className="size-4 text-entrada" /> : <Copy aria-hidden className="size-4 opacity-70" />}
+            {copiado === 'script' ? 'Script copiado' : 'Copiar script do widget'}
+          </button>
+        </div>
+      )}
       {erro && <Erro mensagem={erro} />}
     </div>
   )

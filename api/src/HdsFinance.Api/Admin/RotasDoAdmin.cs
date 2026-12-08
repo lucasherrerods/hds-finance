@@ -14,7 +14,16 @@ namespace HdsFinance.Api.Admin;
 public sealed record HistoricoJson(
     IReadOnlyList<MesJson> Meses, PainelJson? Painel, IReadOnlyList<TransacaoJson> Transacoes, IReadOnlyList<string> Categorias,
     SaldoJson? Saldo, IReadOnlyList<FaturaJson> Faturas, IReadOnlyList<GrupoDeCategoria> Grupos,
-    IReadOnlyList<OrcamentoJson> Orcamento, IReadOnlyList<RecorrenteJson> Recorrentes, ProjecaoJson? Projecao, CarteiraJson Carteira);
+    IReadOnlyList<OrcamentoJson> Orcamento, IReadOnlyList<RecorrenteJson> Recorrentes, ProjecaoJson? Projecao, CarteiraJson Carteira,
+    IndicesJson? Indices);
+
+public sealed record IndiceJson(int Ano, int Mes, decimal Percentual);
+
+/// <summary>Rendimento estimado: o aplicado acumulado a 100% do CDI do último mês publicado.</summary>
+public sealed record IndicesJson(IndiceJson? Cdi, decimal? Cdi12Meses, IndiceJson? Ipca, decimal? Ipca12Meses, decimal? SelicMeta, decimal? RendimentoEstimado);
+
+/// <summary>O que o widget do iPhone mostra. Nulos quando não há movimento no mês de hoje.</summary>
+public sealed record WidgetJson(decimal? Livre, decimal? LivrePorDia, int? PercentualUsado, int? DiasQueFaltam, decimal? GastoAteAgora);
 
 public sealed record OrcamentoJson(string Grupo, decimal Limite, decimal Gasto, decimal Percentual, string Situacao);
 
@@ -94,8 +103,12 @@ public static class RotasDoAdmin
         acesso.MapGet("/sessao", (HttpContext contexto, AcessoDoAdmin acessoDoAdmin) =>
             SessaoAberta(contexto, acessoDoAdmin) ? Results.NoContent() : NaoAutenticado());
 
-        // O atalho do iPhone não tem a sessão: entra com o próprio token, que só serve para esta rota.
-        admin.MapPost("/atalho/lancamentos", RegistrarCompraDoAtalhoAsync);
+        // O atalho do iPhone não tem a sessão: entra com o próprio token, que só serve para estas rotas.
+        var atalho = admin.MapGroup("/atalho").AddEndpointFilter(ExigirTokenDoAtalhoAsync);
+        atalho.MapPost("/lancamentos", RegistrarCompraDoAtalhoAsync);
+        atalho.MapGet("/resumo", ResumoDoWidgetAsync);
+        // Chamado toda segunda por um agendador de fora: a api pode estar dormindo e não tem relógio próprio.
+        atalho.MapPost("/resumo-semanal", EnviarResumoSemanalAsync);
 
         var protegidas = admin.MapGroup(string.Empty).AddEndpointFilter(ExigirSessaoAsync);
         protegidas.MapGet("/atalho/tokens", ListarTokensAsync);
@@ -127,6 +140,16 @@ public static class RotasDoAdmin
         contexto.HttpContext.Request.Headers.ContainsKey(CabecalhoDoAdmin)
             ? await proximo(contexto)
             : Results.Problem(title: "Requisição recusada", statusCode: StatusCodes.Status400BadRequest);
+
+    private static async ValueTask<object?> ExigirTokenDoAtalhoAsync(EndpointFilterInvocationContext contexto, EndpointFilterDelegate proximo)
+    {
+        var autorizacao = contexto.HttpContext.Request.Headers.Authorization.ToString();
+        var token = autorizacao.StartsWith("Bearer ", StringComparison.Ordinal) ? autorizacao["Bearer ".Length..].Trim() : string.Empty;
+        var tokens = contexto.HttpContext.RequestServices.GetRequiredService<TokensDoAtalho>();
+        return await tokens.ValidoAsync(token, contexto.HttpContext.RequestAborted)
+            ? await proximo(contexto)
+            : Results.Problem(title: "Não autenticado", statusCode: StatusCodes.Status401Unauthorized);
+    }
 
     private static async ValueTask<object?> ExigirSessaoAsync(EndpointFilterInvocationContext contexto, EndpointFilterDelegate proximo) =>
         SessaoAberta(contexto.HttpContext, contexto.HttpContext.RequestServices.GetRequiredService<AcessoDoAdmin>())
@@ -220,19 +243,33 @@ public static class RotasDoAdmin
             historico.Projecao is { } p
                 ? new ProjecaoJson(p.Mes.Ano, p.Mes.Mes, p.DiasPassados, p.DiasNoMes, p.GastoAteAgora, p.GastoProjetado, p.RecorrentesPendentes, p.EntradasPrevistas, p.InvestidoNoMes, p.SobraProjetada, p.Livre, p.LivrePorDia, p.SaldoProjetado)
                 : null,
-            JsonDoResumo.De(CarteiraDeInvestimentos.De(historico.Transacoes))));
+            JsonDoResumo.De(CarteiraDeInvestimentos.De(historico.Transacoes)),
+            IndicesDe(historico.Indices, historico.Meses)));
     }
 
-    private static async Task<IResult> RegistrarCompraDoAtalhoAsync(
-        HttpRequest requisicao, CompraDoAtalhoJson compra, TokensDoAtalho tokens, RegistrarLancamentoRapido registrar, CancellationToken cancelamento)
-    {
-        var autorizacao = requisicao.Headers.Authorization.ToString();
-        var token = autorizacao.StartsWith("Bearer ", StringComparison.Ordinal) ? autorizacao["Bearer ".Length..].Trim() : string.Empty;
-        if (!await tokens.ValidoAsync(token, cancelamento))
-        {
-            return Results.Problem(title: "Não autenticado", statusCode: StatusCodes.Status401Unauthorized);
-        }
+    private static async Task<IResult> ResumoDoWidgetAsync(ConsultarHistorico consultar, CancellationToken cancelamento) =>
+        Results.Ok((await consultar.ExecutarAsync(cancelamento)).Projecao is { } p
+            ? new WidgetJson(p.Livre, p.LivrePorDia, p.PercentualDoLivreUsado, p.DiasQueFaltam, p.GastoAteAgora)
+            : new WidgetJson(null, null, null, null, null));
 
+    private static async Task<IResult> EnviarResumoSemanalAsync(EnviarResumoSemanal enviar, CancellationToken cancelamento) =>
+        await enviar.ExecutarAsync(cancelamento) is ResultadoDoEnvio.Falha falha
+            ? Results.Problem(title: "Resumo não enviado", detail: falha.Motivo, statusCode: StatusCodes.Status502BadGateway)
+            : Results.NoContent();
+
+    private static IndicesJson? IndicesDe(IndicesEconomicos? indices, IReadOnlyList<ResumoMensal> meses) => indices is null
+        ? null
+        : new IndicesJson(
+            indices.CdiNoMes is { } c ? new IndiceJson(c.Mes.Ano, c.Mes.Mes, c.Percentual) : null,
+            indices.Cdi12Meses,
+            indices.IpcaNoMes is { } i ? new IndiceJson(i.Mes.Ano, i.Mes.Mes, i.Percentual) : null,
+            indices.Ipca12Meses,
+            indices.SelicMeta,
+            meses.Count > 0 ? indices.RendimentoNoMes(meses[^1].Investimentos.AplicadoAcumulado) : null);
+
+    private static async Task<IResult> RegistrarCompraDoAtalhoAsync(
+        CompraDoAtalhoJson compra, RegistrarLancamentoRapido registrar, CancellationToken cancelamento)
+    {
         return await registrar.ExecutarAsync(compra.Valor ?? string.Empty, compra.Estabelecimento ?? string.Empty, compra.Cartao, cancelamento) switch
         {
             ResultadoDoLancamentoRapido.Registrado registrado => Results.Ok(JsonDoResumo.De(registrado.Transacao)),

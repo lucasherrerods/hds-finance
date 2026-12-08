@@ -15,7 +15,6 @@ import {
   TrendingUp,
   Upload,
   Wallet,
-  X,
   type LucideIcon,
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -40,6 +39,7 @@ import { periodoDosMeses, type EdicaoDoHistorico } from '../../modules/dashboard
 import { comAjuste, enviarExtrato, esquecerArquivos, iguaisA, type Ajuste, type TransacaoCategorizada } from '../../modules/import'
 import { BotaoDeOcultarValores, BotaoDeTema, Dialogo, EsqueletoDoPainel, folhaNoCelular, formatarMesCurto } from '../../shared'
 import { useResultado } from '../contextoDoResultado'
+import { AvisoFlutuante, type Aviso } from './AvisoFlutuante'
 import { ContextoDoDashboard, type DadosDoDashboard } from './contextoDoDashboard'
 
 const secoes: { caminho: string; rotulo: string; icone: LucideIcon }[] = [
@@ -95,11 +95,13 @@ function DashboardDaDemonstracao() {
     const iguais = iguaisA(transacao, resumo.transacoes)
     void ajustar([transacao], { categoria }, {
       texto: `"${transacao.descricao}" agora é ${categoria}.`,
-      acao:
+      pergunta:
         iguais.length > 1
           ? {
-              rotulo: `Aplicar às ${iguais.length} iguais`,
-              aoClicar: () => void ajustar(iguais, { categoria }, { texto: `"${transacao.descricao}" agora é ${categoria} em todas.` }),
+              titulo: 'Aplicar às iguais?',
+              texto: `Há ${iguais.length} transações iguais a "${transacao.descricao}". Quer que todas virem ${categoria}?`,
+              confirmar: `Aplicar às ${iguais.length} iguais`,
+              aoConfirmar: () => void ajustar(iguais, { categoria }, { texto: `"${transacao.descricao}" agora é ${categoria} em todas.` }),
             }
           : undefined,
     })
@@ -156,7 +158,6 @@ function DashboardDaDemonstracao() {
   )
 }
 
-type Aviso = { texto: string; acao?: { rotulo: string; aoClicar: () => void } }
 
 type Estado =
   | { tipo: 'carregando' }
@@ -186,10 +187,10 @@ function DashboardDoAdmin() {
     }
   }, [versao])
 
-  const mostrar = (texto: string, acao?: Aviso['acao']) => setAviso({ texto, acao })
+  const mostrar = (texto: string) => setAviso({ texto })
 
-  function mudou(mensagem: string, acao?: Aviso['acao']) {
-    mostrar(mensagem, acao)
+  function mudou(mensagem: string, extra?: Omit<Aviso, 'texto'>) {
+    setAviso({ texto: mensagem, ...extra })
     esquecerAnalises()
     setVersao((v) => v + 1)
   }
@@ -200,7 +201,16 @@ function DashboardDoAdmin() {
     const podeAplicar = transacao.valor < 0 || transacao.noCartao
     mudou(
       `"${transacao.descricao}" agora é ${categoria}.`,
-      podeAplicar ? { rotulo: 'Aplicar a todas as iguais', aoClicar: () => void aplicarAsIguais(transacao, categoria) } : undefined,
+      podeAplicar
+        ? {
+            pergunta: {
+              titulo: 'Aplicar às iguais?',
+              texto: `Quer que todas as transações "${transacao.descricao}" virem ${categoria}, aqui e nas próximas importações?`,
+              confirmar: 'Aplicar a todas as iguais',
+              aoConfirmar: () => void aplicarAsIguais(transacao, categoria),
+            },
+          }
+        : undefined,
     )
   }
 
@@ -217,7 +227,7 @@ function DashboardDoAdmin() {
     if (!resultado.ok) return mostrar(resultado.mensagem)
     mudou(
       oculta ? `"${transacao.descricao}" não entra mais nas somas.` : `"${transacao.descricao}" voltou para as somas.`,
-      oculta ? { rotulo: 'Desfazer', aoClicar: () => void aoOcultar(transacao, false) } : undefined,
+      oculta ? { acao: { rotulo: 'Desfazer', aoClicar: () => void aoOcultar(transacao, false) } } : undefined,
     )
   }
 
@@ -476,29 +486,7 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
 
         <main className="min-w-0 px-4 pt-8 pb-barra sm:px-6 sm:pt-8 sm:pb-8 lg:py-10">
           <div className="mx-auto flex max-w-7xl flex-col gap-6 sm:gap-8">
-            <AnimatePresence>
-              {aviso && (
-                <motion.p
-                  role="status"
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="flex items-start justify-between gap-4 rounded-xl bg-primaria-suave p-4 text-texto"
-                >
-                  <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    {aviso.texto}
-                    {aviso.acao && (
-                      <button type="button" onClick={aviso.acao.aoClicar} className="font-medium text-primaria underline underline-offset-4">
-                        {aviso.acao.rotulo}
-                      </button>
-                    )}
-                  </span>
-                  <button type="button" onClick={fecharAviso} aria-label="Fechar aviso" className="text-texto-suave hover:text-texto">
-                    <X aria-hidden className="size-4" />
-                  </button>
-                </motion.p>
-              )}
-            </AnimatePresence>
+            <AvisoFlutuante aviso={aviso ?? null} aoFechar={fecharAviso ?? (() => {})} />
             <AnimatePresence mode="wait">
               <motion.div
                 key={pathname}

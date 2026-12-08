@@ -153,7 +153,8 @@ describe('área admin', () => {
     expect(chamadas(fetchFalso, '/admin/transacoes/categoria')).toHaveLength(1)
     expect(chamadas(fetchFalso, '/admin/categorias')).toHaveLength(0)
 
-    fireEvent.click(screen.getByRole('button', { name: /aplicar a todas as iguais/i }))
+    const pergunta = await screen.findByRole('dialog', { name: 'Aplicar às iguais?' })
+    fireEvent.click(within(pergunta).getByRole('button', { name: /aplicar a todas as iguais/i }))
     await vi.waitFor(() => expect(chamadas(fetchFalso, '/admin/categorias')).toHaveLength(1))
     await vi.waitFor(() => expect(chamadas(fetchFalso, '/admin/historico')).toHaveLength(3))
   })

@@ -127,7 +127,6 @@ function MesAMes({ meses }: { meses: ResumoMensal[] }) {
   const [todos, setTodos] = useState(false)
   const recentes = meses.toReversed()
   const visiveis = todos ? recentes : recentes.slice(0, POR_VEZ)
-  const maior = Math.max(1, ...recentes.map((m) => Math.abs(m.investimentos.aplicado - m.investimentos.resgatado)))
 
   return (
     <section aria-label="Investimentos por mês" className={cartao}>
@@ -140,7 +139,7 @@ function MesAMes({ meses }: { meses: ResumoMensal[] }) {
             <li
               key={`${m.ano}-${m.mes}`}
               aria-label={formatarMesCurto(m.ano, m.mes)}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-t border-borda py-3 first:border-0"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-t border-borda py-3 first:border-0"
             >
               <span className="flex min-w-0 flex-col">
                 <span className="font-medium capitalize">{formatarMesCurto(m.ano, m.mes)}</span>
@@ -151,12 +150,6 @@ function MesAMes({ meses }: { meses: ResumoMensal[] }) {
                   {liquido === 0 ? '—' : formatarMoeda(Math.abs(liquido))}
                 </span>
                 <span className="text-sm text-texto-suave">{liquido === 0 ? 'sem movimento' : resgatou ? 'resgatou' : 'aplicou'}</span>
-              </span>
-              <span aria-hidden className="col-span-2 h-1.5 overflow-hidden rounded-full bg-fundo">
-                <span
-                  className={`block h-full rounded-full ${resgatou ? 'bg-texto-suave/50' : 'bg-primaria'}`}
-                  style={{ width: `${(Math.abs(liquido) / maior) * 100}%` }}
-                />
               </span>
             </li>
           )

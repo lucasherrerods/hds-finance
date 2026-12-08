@@ -1,4 +1,5 @@
 export { GraficosSobDemanda as GraficosDoPeriodo } from './GraficosSobDemanda'
+export { melhorEPiorMes } from './dadosDosGraficos'
 export { Abas } from './Abas'
 export { recortesDaEvolucao } from './periodos'
 export { TransacoesPorMes } from './TransacoesPorMes'

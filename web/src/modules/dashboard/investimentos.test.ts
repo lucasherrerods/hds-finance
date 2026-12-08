@@ -34,11 +34,12 @@ describe('investimentos', () => {
     expect(resumoDosInvestimentos([mes(9, 4000, 0, 500)]).taxaDeInvestimento).toBeNull()
   })
 
-  it('lista só as movimentações internas, da mais nova para a mais antiga', () => {
+  it('lista só aplicações e resgates, sem pagamento de fatura, da mais nova para a mais antiga', () => {
     const lista = movimentacoesDeInvestimento([
-      { data: '2026-10-01', descricao: 'Aplicação CDB', categoria: 'Investimentos e transferências', valor: -1000 },
+      { data: '2026-10-01', descricao: 'Aplicação CDB', categoria: 'Investimentos e transferências', valor: -1000, investimento: true },
       { data: '2026-10-05', descricao: 'Mercado', categoria: 'Supermercado', valor: -50 },
-      { data: '2026-10-09', descricao: 'Resgate CDB', categoria: 'Investimentos e transferências', valor: 300 },
+      { data: '2026-10-07', descricao: 'Pagamento efetuado Pagamento Fatura', categoria: 'Investimentos e transferências', valor: -800 },
+      { data: '2026-10-09', descricao: 'Resgate CDB', categoria: 'Investimentos e transferências', valor: 300, investimento: true },
     ])
     expect(lista.map((t) => t.descricao)).toEqual(['Resgate CDB', 'Aplicação CDB'])
   })
@@ -61,10 +62,10 @@ describe('investimentos', () => {
   it('junta numa linha só a troca entre investimentos feita no mesmo dia', () => {
     const interna = 'Investimentos e transferências'
     const itens = agruparTrocas([
-      { data: '2026-11-28', descricao: 'Aplicação Cdb Novo', categoria: interna, valor: -5010 },
-      { data: '2026-11-28', descricao: 'Resgate Cdb Velho', categoria: interna, valor: 3000 },
-      { data: '2026-11-28', descricao: 'Resgate Cdb Velho', categoria: interna, valor: 2000 },
-      { data: '2026-11-25', descricao: 'Resgate Cdb Velho', categoria: interna, valor: 100 },
+      { data: '2026-11-28', descricao: 'Aplicação Cdb Novo', categoria: interna, valor: -5010, investimento: true },
+      { data: '2026-11-28', descricao: 'Resgate Cdb Velho', categoria: interna, valor: 3000, investimento: true },
+      { data: '2026-11-28', descricao: 'Resgate Cdb Velho', categoria: interna, valor: 2000, investimento: true },
+      { data: '2026-11-25', descricao: 'Resgate Cdb Velho', categoria: interna, valor: 100, investimento: true },
     ])
 
     expect(itens).toEqual([

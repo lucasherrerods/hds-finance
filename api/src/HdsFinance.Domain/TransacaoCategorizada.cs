@@ -16,6 +16,9 @@ public sealed record TransacaoCategorizada(DateOnly Data, string Descricao, stri
 
     public Banco Banco { get; init; } = Banco.Inter;
 
+    /// <summary>Aplicação ou resgate. Pagamento de fatura e transferência entre contas também são internos, mas não são investimento.</summary>
+    public bool Investimento { get; init; }
+
     public static TransacaoCategorizada De(Transacao transacao, Categorizador categorizador)
     {
         // Oculta só sai das somas: na lista, a categoria é a mesma de antes.
@@ -31,6 +34,7 @@ public sealed record TransacaoCategorizada(DateOnly Data, string Descricao, stri
             Oculta = transacao.Oculta,
             Provisoria = transacao.Provisoria,
             Banco = transacao.Banco,
+            Investimento = transacao.Tipo == TipoDeTransacao.MovimentacaoDeInvestimento,
         };
     }
 

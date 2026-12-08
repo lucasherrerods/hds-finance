@@ -9,6 +9,7 @@ import {
   FaturasDoCartao,
   GraficosDoPeriodo,
   indicadoresDoMes,
+  melhorEPiorMes,
   PainelDoMes,
   periodoDosMeses,
   recortesDaEvolucao,
@@ -148,6 +149,7 @@ function Investido({ valor }: { valor: number }) {
 }
 
 function TabelaDosMeses({ meses, edicao }: { meses: ResumoMensal[]; edicao?: EdicaoDoHistorico }) {
+  const destaque = melhorEPiorMes(meses)
   return (
     <section aria-label="Resumo por mês" className="overflow-x-auto rounded-2xl border border-borda bg-superficie p-6">
       <table className="w-full min-w-[40rem] text-left tabular-nums">
@@ -168,7 +170,13 @@ function TabelaDosMeses({ meses, edicao }: { meses: ResumoMensal[]; edicao?: Edi
         <tbody>
           {meses.toReversed().map((m) => (
             <tr key={`${m.ano}-${m.mes}`} className="border-t border-borda">
-              <td className="py-3">{formatarMesCurto(m.ano, m.mes)}</td>
+              <td className="py-3">
+                <span className="flex items-center gap-2">
+                  {formatarMesCurto(m.ano, m.mes)}
+                  {destaque.melhor === `${m.ano}-${m.mes}` && <Selo tipo="melhor" />}
+                  {destaque.pior === `${m.ano}-${m.mes}` && <Selo tipo="pior" />}
+                </span>
+              </td>
               <td className="py-3 text-right text-entrada">{formatarMoedaComSinal(m.entradas, 'entrada')}</td>
               <td className="py-3 text-right text-saida">{formatarMoedaComSinal(m.saidas, 'saida')}</td>
               <td className="py-3 text-right">
@@ -194,6 +202,15 @@ function TabelaDosMeses({ meses, edicao }: { meses: ResumoMensal[]; edicao?: Edi
         </tbody>
       </table>
     </section>
+  )
+}
+
+function Selo({ tipo }: { tipo: 'melhor' | 'pior' }) {
+  const melhor = tipo === 'melhor'
+  return (
+    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${melhor ? 'bg-entrada/15 text-entrada' : 'bg-saida/15 text-saida'}`}>
+      {melhor ? '▲ melhor mês' : '▼ pior mês'}
+    </span>
   )
 }
 

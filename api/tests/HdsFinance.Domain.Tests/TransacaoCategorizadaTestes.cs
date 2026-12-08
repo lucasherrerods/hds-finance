@@ -25,6 +25,14 @@ public class TransacaoCategorizadaTestes
     }
 
     [Fact]
+    public void So_aplicacao_e_resgate_sao_investimento_pagamento_de_fatura_e_transferencia_nao()
+    {
+        TransacaoCategorizada.De(Em(2, -1000m, "Aplicacao", TipoDeTransacao.MovimentacaoDeInvestimento), Categorizador).Investimento.Should().BeTrue();
+        TransacaoCategorizada.De(Em(2, -800m, "Pagamento efetuado Pagamento Fatura", TipoDeTransacao.PagamentoDeFatura), Categorizador).Investimento.Should().BeFalse();
+        TransacaoCategorizada.De(Em(2, -50m, "Transferencia", TipoDeTransacao.TransferenciaEntreContasProprias), Categorizador).Investimento.Should().BeFalse();
+    }
+
+    [Fact]
     public void A_lista_vem_da_mais_nova_para_a_mais_antiga_mantendo_a_ordem_do_arquivo_no_mesmo_dia()
     {
         var lista = TransacaoCategorizada.Listar([Em(1, -1m, "A"), Em(3, -1m, "B"), Em(3, -1m, "C"), Em(2, -1m, "D")], Categorizador);

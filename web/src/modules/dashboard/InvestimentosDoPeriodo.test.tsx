@@ -33,9 +33,9 @@ const carteira: Carteira = {
 
 const interna = 'Investimentos e transferências'
 const transacoes: TransacaoCategorizada[] = [
-  { data: '2026-11-28', descricao: 'Aplicação Cdb Reserva', categoria: interna, valor: -5010 },
-  { data: '2026-11-28', descricao: 'Resgate Cdb Antigo', categoria: interna, valor: 5000 },
-  { data: '2026-11-03', descricao: 'Débito B3 Nota Bov', categoria: interna, valor: -1000 },
+  { data: '2026-11-28', descricao: 'Aplicação Cdb Reserva', categoria: interna, valor: -5010, investimento: true },
+  { data: '2026-11-28', descricao: 'Resgate Cdb Antigo', categoria: interna, valor: 5000, investimento: true },
+  { data: '2026-11-03', descricao: 'Débito B3 Nota Bov', categoria: interna, valor: -1000, investimento: true },
 ]
 
 describe('InvestimentosDoPeriodo', () => {

@@ -8,7 +8,7 @@ import type { Projecao } from './api'
  * O destaque é o que ainda dá para gastar sem mexer no investimento; a projeção vem como aviso logo abaixo.
  * Os números vêm prontos da api, que mistura o ritmo do mês com o costume dos anteriores.
  */
-export function ProjecaoDoMes({ projecao: p, rendimentoEstimado = null }: { projecao: Projecao; rendimentoEstimado?: number | null }) {
+export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
   const diasQueFaltam = p.diasNoMes - p.diasPassados
   const livrePositivo = p.livre >= 0
   const cabe = p.saldoProjetado >= 0
@@ -57,11 +57,7 @@ export function ProjecaoDoMes({ projecao: p, rendimentoEstimado = null }: { proj
         </span>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Numero rotulo="Entrada prevista" valor={p.entradasPrevistas} />
-        <Numero rotulo="Investido no mês" valor={p.investidoNoMes}>
-          {rendimentoEstimado !== null ? <>Fica fora do livre. O aplicado rende cerca de {formatarMoeda(rendimentoEstimado)} no mês a 100% do CDI</> : 'Fica fora do livre'}
-        </Numero>
+      <dl className="grid grid-cols-2 gap-3">
         <Numero rotulo="Gasto até agora" valor={p.gastoAteAgora}>
           {p.recorrentesPendentes > 0 && <>Faltam {formatarMoeda(p.recorrentesPendentes)} de recorrentes</>}
         </Numero>

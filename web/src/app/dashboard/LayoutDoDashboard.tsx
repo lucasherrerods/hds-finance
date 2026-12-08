@@ -21,6 +21,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
+  AssistenteDoMes,
+  definirRecorrente,
   AdicionarExtrato,
   apagarMes,
   apagarTransacao,
@@ -225,6 +227,12 @@ function DashboardDoAdmin() {
     else mostrar(resultado.mensagem)
   }
 
+  async function aoMarcarRecorrente(transacao: TransacaoCategorizada) {
+    const resultado = await definirRecorrente({ descricao: transacao.descricao, valor: -transacao.valor, dia: Number(transacao.data.slice(8, 10)) })
+    if (resultado.ok) mudou(`"${transacao.descricao}" entrou nos recorrentes.`)
+    else mostrar(resultado.mensagem)
+  }
+
   async function aoApagarMes(mes: { ano: number; mes: number }) {
     const nome = formatarMesCurto(mes.ano, mes.mes)
     if (!window.confirm(`Apagar todas as transações de ${nome}? Não dá para desfazer.`)) return
@@ -288,8 +296,10 @@ function DashboardDoAdmin() {
         aoOcultar: (transacao, oculta) => void aoOcultar(transacao, oculta),
         aoApagar: (transacao) => void aoApagar(transacao),
         aoApagarMes: (mes) => void aoApagarMes(mes),
+        aoMarcarRecorrente: (transacao) => void aoMarcarRecorrente(transacao),
       }}
       origem={{ icone: Database, nome: 'Seu histórico' }}
+      assistente={historico.meses.length > 0 ? <AssistenteDoMes mes={historico.meses.at(-1)!} /> : undefined}
       acao={botaoDeIncluir()}
       acaoDaBarra={botaoDeIncluir('Incluir extrato', itemDoMenu(false))}
       sair={
@@ -322,13 +332,15 @@ type MolduraProps = {
   /** O mesmo que `acao`, no formato do menu "Mais" do celular. */
   acaoDaBarra: ReactNode
   sair?: ReactNode
+  /** Só na área admin: o ícone que abre a análise e as perguntas. */
+  assistente?: ReactNode
   rodape: ReactNode
   aviso?: Aviso | null
   fecharAviso?: () => void
 }
 
 /** Cabeçalho no topo, abas centralizadas e a seção da rota abaixo. */
-function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, origem, acao, acaoDaBarra, sair, rodape, aviso, fecharAviso }: MolduraProps) {
+function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, origem, acao, acaoDaBarra, sair, assistente, rodape, aviso, fecharAviso }: MolduraProps) {
   const { pathname } = useLocation()
   const IconeDaOrigem = origem.icone
 
@@ -348,6 +360,7 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
             <div className="flex items-center gap-3 text-sm">
               <div className="hidden sm:block">{acao}</div>
               <div className="flex items-center">
+                {assistente}
                 <BotaoDeOcultarValores />
                 <NavLink
                   to={`${base}/relatorio`}

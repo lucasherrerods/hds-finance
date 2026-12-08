@@ -1,5 +1,5 @@
 import { chamarAdmin, MENSAGEM_SEM_SERVIDOR, mensagemDoProblema } from '../../shared'
-import type { Fatura, Indices, Saldo } from '../dashboard'
+import type { Fatura, Saldo } from '../dashboard'
 import type { Carteira, GrupoDeCategoria, Painel, ResumoMensal, TransacaoCategorizada } from '../import'
 
 export type Historico = {
@@ -17,8 +17,6 @@ export type Historico = {
   /** Só quando o mês mais recente é o de hoje. */
   projecao?: Projecao | null
   carteira?: Carteira
-  /** CDI, IPCA e Selic do Banco Central; nulo quando a fonte não respondeu. */
-  indices?: Indices | null
 }
 
 export type Orcamento = { grupo: string; limite: number; gasto: number; percentual: number; situacao: 'Tranquilo' | 'Atencao' | 'Estourou' }
@@ -32,7 +30,12 @@ export type Recorrente = {
   dia: number
   situacao: 'Pendente' | 'Paga' | 'MaisCara'
   valorNoMes: number | null
+  /** Achado pela repetição e ainda sem resposta: dá para confirmar ou dizer que não é recorrente. */
+  sugerido?: boolean
 }
+
+/** Ignorada tira a sugestão; sem ela, confirma ou adiciona. Para adicionar, valor e dia são obrigatórios. */
+export type DefinicaoDeRecorrente = { descricao: string; ignorada?: boolean; valor?: number; dia?: number }
 
 export type Projecao = {
   ano: number
@@ -188,6 +191,17 @@ export async function corrigirCategoria(descricao: string, categoria: string): P
 /** Limite nulo tira o limite do grupo. */
 export async function definirOrcamento(grupo: string, limite: number | null): Promise<{ ok: true } | Falha> {
   return ajustar('/orcamentos', { grupo, limite }, 'Não foi possível salvar o limite.')
+}
+
+export async function definirRecorrente(definicao: DefinicaoDeRecorrente): Promise<{ ok: true } | Falha> {
+  return ajustar('/recorrentes', definicao, 'Não foi possível salvar o recorrente.')
+}
+
+/** Esquece a decisão: o que era sugestão volta a ser sugestão, e o adicionado some. POST para a descrição não ir na URL. */
+export async function removerRecorrente(descricao: string): Promise<{ ok: true } | Falha> {
+  const resposta = await chamarAdmin('/recorrentes/remover', { method: 'POST', ...json({ descricao }) })
+  if (!resposta) return falhaSemServidor
+  return resposta.ok ? { ok: true } : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível remover o recorrente.') }
 }
 
 export type Alerta = { tipo: string; assunto: string; valor: number; referencia: number | null; texto: string }

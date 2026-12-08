@@ -1,20 +1,46 @@
 import { MessageCircleQuestion, Sparkles, TriangleAlert } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
+import { Dialogo, folhaNoCelular } from '../../shared'
 import { buscarAnalise, perguntar, type Analise, type MesDoFechamento } from './api'
 
 type Props = { mes: MesDoFechamento }
 
-const cartao = 'flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6'
+const cartao = 'flex flex-col gap-4 rounded-2xl bg-fundo p-4'
 const botao =
   'flex items-center gap-2 rounded-full border border-borda bg-superficie px-4 py-2 text-sm font-medium hover:border-primaria disabled:opacity-50'
 
-/** Área admin: a análise do mês e as perguntas, feitas pela api com a IA. As sugestões de categoria ficam na aba Categorias. */
+const iconeDoTopo = 'grid size-10 place-items-center rounded-full text-texto-suave transition-colors hover:bg-superficie hover:text-texto'
+
+/**
+ * Área admin: um ícone no topo abre a análise do mês e as perguntas, feitas pela api com a IA.
+ * A análise só é pedida ao abrir, para não gastar a cota à toa. As sugestões de categoria ficam na aba Categorias.
+ */
 export function AssistenteDoMes({ mes }: Props) {
+  const [aberto, setAberto] = useState(false)
+
   return (
-    <section aria-label="Assistente" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <AnaliseDoMes mes={mes} />
-      <Pergunte />
-    </section>
+    <>
+      <button type="button" onClick={() => setAberto(true)} aria-label="Assistente" title="Assistente" className={iconeDoTopo}>
+        <Sparkles aria-hidden className="size-5" />
+      </button>
+      {aberto && (
+        <Dialogo
+          rotulo="Assistente"
+          aoFechar={() => setAberto(false)}
+          entrada="baixo"
+          className={folhaNoCelular('sm:max-w-xl')}
+          cabecalho={
+            <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+              <Sparkles aria-hidden className="size-5 text-primaria" />
+              Assistente
+            </h2>
+          }
+        >
+          <AnaliseDoMes mes={mes} />
+          <Pergunte />
+        </Dialogo>
+      )}
+    </>
   )
 }
 
@@ -46,10 +72,7 @@ function AnaliseDoMes({ mes }: { mes: MesDoFechamento }) {
 
   return (
     <div className={cartao} aria-label="Análise do mês" role="group">
-      <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-        <Sparkles aria-hidden className="size-5 text-primaria" />
-        Análise do mês
-      </h2>
+      <h3 className="font-semibold">Análise do mês</h3>
       {analise === 'carregando' && <p className="text-texto-suave">Analisando…</p>}
       {erro && <p role="alert" className="text-saida">{erro}</p>}
       {analise && analise !== 'carregando' && (
@@ -97,8 +120,8 @@ function Pergunte() {
       }}
       className={cartao}
     >
-      <label htmlFor="pergunta" className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-        <MessageCircleQuestion aria-hidden className="size-5 text-primaria" />
+      <label htmlFor="pergunta" className="flex items-center gap-2 font-semibold">
+        <MessageCircleQuestion aria-hidden className="size-4 text-primaria" />
         Pergunte
       </label>
       <div className="flex flex-wrap gap-2">

@@ -14,13 +14,7 @@ namespace HdsFinance.Api.Admin;
 public sealed record HistoricoJson(
     IReadOnlyList<MesJson> Meses, PainelJson? Painel, IReadOnlyList<TransacaoJson> Transacoes, IReadOnlyList<string> Categorias,
     SaldoJson? Saldo, IReadOnlyList<FaturaJson> Faturas, IReadOnlyList<GrupoDeCategoria> Grupos,
-    IReadOnlyList<OrcamentoJson> Orcamento, IReadOnlyList<RecorrenteJson> Recorrentes, ProjecaoJson? Projecao, CarteiraJson Carteira,
-    IndicesJson? Indices);
-
-public sealed record IndiceJson(int Ano, int Mes, decimal Percentual);
-
-/// <summary>Rendimento estimado: o aplicado acumulado a 100% do CDI do último mês publicado.</summary>
-public sealed record IndicesJson(IndiceJson? Cdi, decimal? Cdi12Meses, IndiceJson? Ipca, decimal? Ipca12Meses, decimal? SelicMeta, decimal? RendimentoEstimado);
+    IReadOnlyList<OrcamentoJson> Orcamento, IReadOnlyList<RecorrenteJson> Recorrentes, ProjecaoJson? Projecao, CarteiraJson Carteira);
 
 /// <summary>O que o widget do iPhone mostra. Nulos quando não há movimento no mês de hoje.</summary>
 public sealed record WidgetJson(decimal? Livre, decimal? LivrePorDia, int? PercentualUsado, int? DiasQueFaltam, decimal? GastoAteAgora,
@@ -28,7 +22,13 @@ public sealed record WidgetJson(decimal? Livre, decimal? LivrePorDia, int? Perce
 
 public sealed record OrcamentoJson(string Grupo, decimal Limite, decimal Gasto, decimal Percentual, string Situacao);
 
-public sealed record RecorrenteJson(string Descricao, string Categoria, string Grupo, decimal Valor, int Dia, string Situacao, decimal? ValorNoMes);
+/// <summary>Sugerido: achado pela repetição e ainda sem resposta do admin.</summary>
+public sealed record RecorrenteJson(string Descricao, string Categoria, string Grupo, decimal Valor, int Dia, string Situacao, decimal? ValorNoMes, bool Sugerido);
+
+/// <summary>Ignorada tira a sugestão; sem ela, confirma ou adiciona. Para adicionar, valor e dia são obrigatórios.</summary>
+public sealed record RecorrenteDefinidaJson(string? Descricao, bool? Ignorada, decimal? Valor, int? Dia);
+
+public sealed record DescricaoJson(string? Descricao);
 
 public sealed record ProjecaoJson(int Ano, int Mes, int DiasPassados, int DiasNoMes, decimal GastoAteAgora, decimal GastoProjetado,
     decimal RecorrentesPendentes, decimal EntradasPrevistas, decimal InvestidoNoMes, decimal SobraProjetada,
@@ -129,6 +129,9 @@ public static class RotasDoAdmin
         protegidas.MapPost("/fechamento", EnviarFechamentoAsync);
         protegidas.MapPut("/categorias", CorrigirCategoriaAsync);
         protegidas.MapPut("/orcamentos", DefinirOrcamentoAsync);
+        protegidas.MapPut("/recorrentes", DefinirRecorrenteAsync);
+        // POST com corpo: a descrição na URL iria parar nos logs de acesso.
+        protegidas.MapPost("/recorrentes/remover", RemoverRecorrenteAsync);
 
         var assistente = protegidas.MapGroup("/assistente");
         assistente.MapGet("/analise", AnaliseAsync);
@@ -240,12 +243,12 @@ public static class RotasDoAdmin
             GruposDeCategoria.Todos,
             historico.Orcamento.Select(o => new OrcamentoJson(o.Grupo, o.Limite, o.Gasto, o.Percentual, o.Situacao.ToString())).ToList(),
             historico.Recorrentes.Select(r => new RecorrenteJson(
-                r.Descricao, r.Categoria, GruposDeCategoria.GrupoDe(r.Categoria), r.Valor, r.Dia, r.Situacao.ToString(), r.ValorNoMes)).ToList(),
+                r.Descricao, r.Categoria, GruposDeCategoria.GrupoDe(r.Categoria), r.Valor, r.Dia, r.Situacao.ToString(), r.ValorNoMes,
+                r.Origem == OrigemDaRecorrente.Sugerida)).ToList(),
             historico.Projecao is { } p
                 ? new ProjecaoJson(p.Mes.Ano, p.Mes.Mes, p.DiasPassados, p.DiasNoMes, p.GastoAteAgora, p.GastoProjetado, p.RecorrentesPendentes, p.EntradasPrevistas, p.InvestidoNoMes, p.SobraProjetada, p.Livre, p.LivrePorDia, p.SaldoProjetado)
                 : null,
-            JsonDoResumo.De(CarteiraDeInvestimentos.De(historico.Transacoes)),
-            IndicesDe(historico.Indices, historico.Meses)));
+            JsonDoResumo.De(CarteiraDeInvestimentos.De(historico.Transacoes))));
     }
 
     private static async Task<IResult> ResumoDoWidgetAsync(ConsultarHistorico consultar, CancellationToken cancelamento) =>
@@ -257,16 +260,6 @@ public static class RotasDoAdmin
         await enviar.ExecutarAsync(cancelamento) is ResultadoDoEnvio.Falha falha
             ? Results.Problem(title: "Resumo não enviado", detail: falha.Motivo, statusCode: StatusCodes.Status502BadGateway)
             : Results.NoContent();
-
-    private static IndicesJson? IndicesDe(IndicesEconomicos? indices, IReadOnlyList<ResumoMensal> meses) => indices is null
-        ? null
-        : new IndicesJson(
-            indices.CdiNoMes is { } c ? new IndiceJson(c.Mes.Ano, c.Mes.Mes, c.Percentual) : null,
-            indices.Cdi12Meses,
-            indices.IpcaNoMes is { } i ? new IndiceJson(i.Mes.Ano, i.Mes.Mes, i.Percentual) : null,
-            indices.Ipca12Meses,
-            indices.SelicMeta,
-            meses.Count > 0 ? indices.RendimentoNoMes(meses[^1].Investimentos.AplicadoAcumulado) : null);
 
     private static async Task<IResult> RegistrarCompraDoAtalhoAsync(
         CompraDoAtalhoJson compra, RegistrarLancamentoRapido registrar, CancellationToken cancelamento)
@@ -300,6 +293,17 @@ public static class RotasDoAdmin
         await definir.ExecutarAsync(pedido.Grupo ?? string.Empty, pedido.Limite, cancelamento) == ResultadoDoOrcamento.Definido
             ? Results.NoContent()
             : Results.Problem(title: "Limite inválido", detail: "Escolha um dos grupos e um valor positivo.", statusCode: StatusCodes.Status400BadRequest);
+
+    private static async Task<IResult> DefinirRecorrenteAsync(RecorrenteDefinidaJson pedido, DefinirRecorrente definir, CancellationToken cancelamento) =>
+        await definir.ExecutarAsync(
+            new RecorrenteDefinida(pedido.Descricao ?? string.Empty, pedido.Ignorada ?? false, pedido.Valor, pedido.Dia), cancelamento) == ResultadoDoRecorrente.Definido
+            ? Results.NoContent()
+            : Results.Problem(title: "Recorrente inválido", detail: "Informe a descrição, um valor positivo e um dia de 1 a 31.", statusCode: StatusCodes.Status400BadRequest);
+
+    private static async Task<IResult> RemoverRecorrenteAsync(DescricaoJson pedido, DefinirRecorrente definir, CancellationToken cancelamento) =>
+        await definir.RemoverAsync(pedido.Descricao ?? string.Empty, cancelamento) == ResultadoDoRecorrente.Definido
+            ? Results.NoContent()
+            : Results.Problem(title: "Recorrente não encontrado", statusCode: StatusCodes.Status404NotFound);
 
     private static async Task<IResult> CorrigirCategoriaAsync(CorrecaoJson correcao, CorrigirCategoria corrigir, CancellationToken cancelamento) =>
         await corrigir.ExecutarAsync(correcao.Descricao ?? string.Empty, correcao.Categoria ?? string.Empty, cancelamento) switch

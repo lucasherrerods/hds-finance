@@ -19,6 +19,8 @@ export type EdicaoDoHistorico = {
   aoOcultar: (transacao: TransacaoCategorizada, oculta: boolean) => void
   aoApagar?: (transacao: TransacaoCategorizada) => void
   aoApagarMes?: (mes: { ano: number; mes: number }) => void
+  /** Só na área admin: marca o gasto como recorrente, com o valor e o dia dele. */
+  aoMarcarRecorrente?: (transacao: TransacaoCategorizada) => void
 }
 
 type Props = {

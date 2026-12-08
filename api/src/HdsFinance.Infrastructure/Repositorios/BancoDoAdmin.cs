@@ -55,6 +55,20 @@ public sealed class OrcamentoSalvo
     public decimal Limite { get; set; }
 }
 
+/// <summary>A decisão do admin sobre um recorrente, pela descrição normalizada.</summary>
+public sealed class RecorrenteSalvo
+{
+    public required string Chave { get; set; }
+
+    public required string Descricao { get; set; }
+
+    public bool Ignorada { get; set; }
+
+    public decimal? Valor { get; set; }
+
+    public int? Dia { get; set; }
+}
+
 public sealed class CategoriaAprendidaSalva
 {
     public required string Chave { get; set; }
@@ -93,6 +107,8 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes) : DbCont
 
     public DbSet<TokenDoAtalhoSalvo> TokensDoAtalho => Set<TokenDoAtalhoSalvo>();
 
+    public DbSet<RecorrenteSalvo> Recorrentes => Set<RecorrenteSalvo>();
+
     protected override void OnModelCreating(ModelBuilder modelo)
     {
         modelo.Entity<TransacaoSalva>(t =>
@@ -105,6 +121,7 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes) : DbCont
         modelo.Entity<MesEnviado>().HasKey(m => new { m.Ano, m.Mes });
         modelo.Entity<CategoriaAprendidaSalva>().HasKey(c => c.Chave);
         modelo.Entity<OrcamentoSalvo>().HasKey(o => o.Grupo);
+        modelo.Entity<RecorrenteSalvo>().HasKey(r => r.Chave);
         modelo.Entity<TokenDoAtalhoSalvo>().HasIndex(t => t.Resumo).IsUnique();
     }
 

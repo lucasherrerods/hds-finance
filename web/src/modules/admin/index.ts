@@ -5,6 +5,7 @@ export {
   buscarHistorico,
   confirmarCodigo,
   corrigirCategoria,
+  definirRecorrente,
   esquecerAnalises,
   mudarCategoria,
   ocultarTransacao,

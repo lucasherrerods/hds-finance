@@ -21,9 +21,23 @@ beforeEach(() => {
 
 afterEach(() => vi.resetAllMocks())
 
+function abrir() {
+  render(<AssistenteDoMes mes={outubro} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Assistente' }))
+}
+
 describe('AssistenteDoMes', () => {
-  it('mostra o comentário e os alertas do mês', async () => {
+  it('é um ícone que só pede a análise quando é aberto', () => {
     render(<AssistenteDoMes mes={outubro} />)
+
+    expect(api.buscarAnalise).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Assistente' }))
+    expect(api.buscarAnalise).toHaveBeenCalledWith(outubro)
+    expect(screen.getByRole('dialog', { name: 'Assistente' })).toBeInTheDocument()
+  })
+
+  it('mostra o comentário e os alertas do mês', async () => {
+    abrir()
 
     expect(await screen.findByText('Supermercado pesou mais.')).toBeInTheDocument()
     expect(screen.getByText(/acima da média de R\$ 300,00/)).toBeInTheDocument()
@@ -31,7 +45,7 @@ describe('AssistenteDoMes', () => {
 
   it('sem IA, avisa onde o comentário vai aparecer e mantém os alertas', async () => {
     vi.mocked(api.buscarAnalise).mockResolvedValue({ ok: true, analise: { ano: 2026, mes: 10, comentario: null, alertas: [] } })
-    render(<AssistenteDoMes mes={outubro} />)
+    abrir()
 
     expect(await screen.findByText(/chave do Gemini/)).toBeInTheDocument()
     expect(screen.getByText(/Nenhum gasto fora do padrão/)).toBeInTheDocument()
@@ -39,7 +53,7 @@ describe('AssistenteDoMes', () => {
 
   it('responde a pergunta', async () => {
     vi.mocked(api.perguntar).mockResolvedValue({ ok: true, resposta: 'Alimentação: R$ 300,00 em 2026.' })
-    render(<AssistenteDoMes mes={outubro} />)
+    abrir()
 
     fireEvent.change(screen.getByLabelText('Pergunte'), { target: { value: 'quanto gastei com comida?' } })
     fireEvent.click(screen.getByRole('button', { name: 'Perguntar' }))
@@ -50,7 +64,7 @@ describe('AssistenteDoMes', () => {
 
   it('a pergunta pronta pergunta com um clique', async () => {
     vi.mocked(api.perguntar).mockResolvedValue({ ok: true, resposta: 'Onde mais saiu dinheiro…' })
-    render(<AssistenteDoMes mes={outubro} />)
+    abrir()
 
     fireEvent.click(screen.getByRole('button', { name: 'Onde mais gastei nos últimos 3 meses?' }))
 

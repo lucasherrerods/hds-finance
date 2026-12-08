@@ -27,10 +27,10 @@ public class ResumoSemanalTestes
         var fechar = new FecharMes(repositorio, registro, new GerarRelatorio(Substitute.For<IGeradorDeRelatorio>(), tempo), Substitute.For<INotificador>(), tempo);
         var fonte = Substitute.For<IFonteDeIndices>();
         fonte.ConsultarAsync(Arg.Any<CancellationToken>()).Returns(Indices);
-        var consultar = new ConsultarHistorico(repositorio, fechar, registro, new OrcamentosFalsos(), tempo, indices: fonte);
+        var consultar = new ConsultarHistorico(repositorio, fechar, registro, new OrcamentosFalsos(), tempo);
         _mensageiro.Configurado.Returns(comTelegram);
         _notificador.EnviarAsync(default!, default!, default).ReturnsForAnyArgs(new ResultadoDoEnvio.Enviado());
-        return new EnviarResumoSemanal(fechar, consultar, _notificador, tempo, mensageiro: _mensageiro);
+        return new EnviarResumoSemanal(fechar, consultar, _notificador, tempo, mensageiro: _mensageiro, indices: fonte);
     }
 
     private static readonly Transacao[] Transacoes =

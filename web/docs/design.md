@@ -55,7 +55,7 @@ Nenhuma regra é obrigatória: quebre qualquer uma quando houver um bom motivo. 
 
 | Assunto | Decisão | Onde fica |
 |---|---|---|
-| Cores (1, 2, 3) | Neutros frios, tingidos de verde, saturação HSB perto de 5%. Nunca uma cor solta no componente. | `src/shared/styles/tokens.css` |
+| Cores (1, 2, 3) | Neutros frios, tingidos de azul, saturação HSB perto de 5%. A cor principal é azul (#1d4593 no claro, #5585e0 no escuro); verde e vermelho ficam para entrada e saída. Nunca uma cor solta no componente. | `src/shared/styles/tokens.css` |
 | Gráficos (4) | Cinco cores com pelo menos 5 pontos de brilho HSB entre elas, em cada tema. | `--color-grafico-*` |
 | Profundidade (6, 7, 10, 11, 12) | Uma técnica só: superfície mais clara que o fundo, mais uma borda. Sem sombra em nenhum tema, nem brilho em volta de botão. | `bg-superficie` + `border-borda` |
 | Cartão (14, 21) | `rounded-2xl` com `p-6`. Blocos dentro dele usam `rounded-xl` ou menos e `p-4`. | `Cartao`, `CartaoDeNumero` |

@@ -8,24 +8,24 @@
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --color-fundo: #f5f8f7;
-  --color-superficie: #fbfdfc;
-  --color-borda: #dbe3e0;
-  --color-texto: #191a1a;
-  --color-texto-suave: #5c605f;
-  --color-primaria: #0f8a5f;
-  --color-primaria-texto: #f5f8f7;
+  --color-fundo: #f5f7fa;
+  --color-superficie: #fbfcfd;
+  --color-borda: #dbe1ea;
+  --color-texto: #19191a;
+  --color-texto-suave: #5d6063;
+  --color-primaria: #1d4593;
+  --color-primaria-texto: #f5f7fa;
   --color-entrada: #0f7a52;
   --color-saida: #c0392f;
   --color-brilho: color-mix(in oklab, var(--color-primaria) 18%, transparent);
 
-  --color-grafico-1: #0f8a5f;
+  --color-grafico-1: #1d4593;
   --color-grafico-2: #e0a42b;
   --color-grafico-3: #14706a;
   --color-grafico-4: #7a4fc0;
   --color-grafico-5: #a84a2c;
 
-  --color-primaria-suave: #dcf1e8;
+  --color-primaria-suave: #dde6f5;
 
   /* Identifica o banco; igual nos dois temas. */
   --color-inter: #f57600;
@@ -47,18 +47,18 @@
 
   :root[data-tema='escuro'] {
     color-scheme: dark;
-    --color-fundo: #0e0f0f;
-    --color-superficie: #181919;
-    --color-borda: #2a2c2b;
-    --color-texto: #ecf1ef;
-    --color-texto-suave: #999f9d;
-    --color-primaria: #3ddc97;
-    --color-primaria-texto: #0e0f0f;
-    --color-primaria-suave: #11261d;
+    --color-fundo: #0f0f10;
+    --color-superficie: #19191a;
+    --color-borda: #2a2b2d;
+    --color-texto: #ecf0f5;
+    --color-texto-suave: #9a9ea5;
+    --color-primaria: #5585e0;
+    --color-primaria-texto: #0f0f10;
+    --color-primaria-suave: #131c2e;
     --color-entrada: #3ddc97;
     --color-saida: #f2665c;
     --color-brilho: color-mix(in oklab, var(--color-primaria) 22%, transparent);
-    --color-grafico-1: #3ddc97;
+    --color-grafico-1: #5585e0;
     --color-grafico-2: #f5c866;
     --color-grafico-3: #3a9c8a;
     --color-grafico-4: #8468b8;

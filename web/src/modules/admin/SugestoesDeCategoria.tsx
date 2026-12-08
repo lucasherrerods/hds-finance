@@ -1,6 +1,6 @@
 import { ArrowLeft, CalendarRange, Check, ChevronRight, Lightbulb } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Dialogo, formatarMes, formatarMoeda } from '../../shared'
+import { Dialogo, folhaNoCelular, formatarMes, formatarMoeda } from '../../shared'
 import type { GrupoDeCategoria } from '../import'
 import { buscarMesesSemCategoria, buscarSugestoes, corrigirCategoria, type MesSemCategoria, type SugestaoDeCategoria } from './api'
 
@@ -71,7 +71,8 @@ export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar }
     <Dialogo
       rotulo="Sugestões de categoria"
       aoFechar={aoFechar}
-      className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl rounded-2xl border"
+      entrada="baixo"
+      className={folhaNoCelular('sm:max-w-2xl')}
       cabecalho={
         <h2 className="flex items-center gap-2 text-2xl leading-tight font-bold tracking-[-0.02em]">
           <Lightbulb aria-hidden className="size-6 text-primaria" />

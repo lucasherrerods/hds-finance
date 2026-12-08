@@ -5,6 +5,7 @@ import {
   LogOut,
   FileText,
   LayoutDashboard,
+  Menu,
   PiggyBank,
   ReceiptText,
   RotateCcw,
@@ -34,7 +35,7 @@ import {
 } from '../../modules/admin'
 import { periodoDosMeses, type EdicaoDoHistorico } from '../../modules/dashboard'
 import { comAjuste, enviarExtrato, esquecerArquivos, iguaisA, type Ajuste, type TransacaoCategorizada } from '../../modules/import'
-import { BotaoDeOcultarValores, BotaoDeTema, EsqueletoDoPainel, formatarMesCurto } from '../../shared'
+import { BotaoDeOcultarValores, BotaoDeTema, Dialogo, EsqueletoDoPainel, folhaNoCelular, formatarMesCurto } from '../../shared'
 import { useResultado } from '../contextoDoResultado'
 import { ContextoDoDashboard, type DadosDoDashboard } from './contextoDoDashboard'
 
@@ -135,9 +136,9 @@ function DashboardDaDemonstracao() {
         </button>
       }
       acaoDaBarra={
-        <button type="button" onClick={trocarExtrato} className={itemDaBarra(false)}>
-          <Upload aria-hidden className="size-5" />
-          Importar
+        <button type="button" onClick={trocarExtrato} className={itemDoMenu(false)}>
+          <Upload aria-hidden className="size-5 opacity-70" />
+          Trocar extrato
         </button>
       }
       rodape={
@@ -290,7 +291,7 @@ function DashboardDoAdmin() {
       }}
       origem={{ icone: Database, nome: 'Seu histórico' }}
       acao={botaoDeIncluir()}
-      acaoDaBarra={botaoDeIncluir('Incluir', itemDaBarra(false))}
+      acaoDaBarra={botaoDeIncluir('Incluir extrato', itemDoMenu(false))}
       sair={
         <button type="button" onClick={() => void sairDaConta()} aria-label="Sair" title="Sair" className={iconeDoTopo}>
           <LogOut aria-hidden className="size-5" />
@@ -318,7 +319,7 @@ type MolduraProps = {
   aoHistoricoMudar?: (mensagem: string) => void
   origem: { icone: LucideIcon; nome: string }
   acao: ReactNode
-  /** O mesmo que `acao`, no formato da barra de baixo do celular. */
+  /** O mesmo que `acao`, no formato do menu "Mais" do celular. */
   acaoDaBarra: ReactNode
   sair?: ReactNode
   rodape: ReactNode
@@ -333,7 +334,7 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
 
   return (
     <ContextoDoDashboard.Provider value={{ dados, arquivos, ajustes, edicao, aoHistoricoMudar }}>
-      <div className="relative isolate min-h-svh">
+      <div className="relative isolate min-h-svh overflow-x-clip">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 -top-64 -z-10 mx-auto h-[28rem] max-w-4xl rounded-full bg-brilho opacity-60 blur-[120px]"
@@ -363,7 +364,8 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
           </div>
         </header>
 
-        <nav aria-label="Seções do dashboard" className="overflow-x-auto px-4 pt-8 pb-1 [scrollbar-width:none] sm:px-6">
+        {/* No celular, as seções ficam na barra de baixo e no menu "Mais". */}
+        <nav aria-label="Seções do dashboard" className="hidden overflow-x-auto px-6 pt-8 pb-1 [scrollbar-width:none] sm:block">
           <ul className="mx-auto flex w-max gap-2">
             {(base === '/admin' ? secoesDoAdmin : secoes).map(({ caminho, rotulo, icone: Icone }) => (
               <li key={caminho}>
@@ -397,7 +399,7 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
           </ul>
         </nav>
 
-        <p className="flex items-center justify-center gap-2 px-4 pt-4 text-sm text-texto-suave">
+        <p className="hidden items-center justify-center gap-2 px-4 pt-4 text-sm text-texto-suave sm:flex">
           <IconeDaOrigem aria-hidden className="size-4 shrink-0 opacity-60" />
           <span className="max-w-[16rem] truncate">{origem.nome}</span>
           <span aria-hidden>·</span>
@@ -406,8 +408,8 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
           </span>
         </p>
 
-        <main className="min-w-0 px-4 pt-8 pb-barra sm:px-6 sm:pb-8 lg:py-10">
-          <div className="mx-auto flex max-w-7xl flex-col gap-8">
+        <main className="min-w-0 px-4 pt-8 pb-barra sm:px-6 sm:pt-8 sm:pb-8 lg:py-10">
+          <div className="mx-auto flex max-w-7xl flex-col gap-6 sm:gap-8">
             <AnimatePresence>
               {aviso && (
                 <motion.p
@@ -434,7 +436,7 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
             <AnimatePresence mode="wait">
               <motion.div
                 key={pathname}
-                className="flex flex-col gap-8"
+                className="flex flex-col gap-6 sm:gap-8"
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
@@ -449,7 +451,7 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, ori
             </p>
           </div>
         </main>
-        <BarraDoCelular base={base} acao={acaoDaBarra} />
+        <BarraDoCelular base={base} secoes={base === '/admin' ? secoesDoAdmin : secoes} acao={acaoDaBarra} origem={origem} resumo={`${periodoDosMeses(dados.meses)} · ${dados.quantidade} transações`} />
       </div>
     </ContextoDoDashboard.Provider>
   )
@@ -460,31 +462,78 @@ const itemDaBarra = (ativo: boolean) =>
     ativo ? 'bg-primaria-suave text-primaria' : 'text-texto-suave hover:text-texto'
   }`
 
-const linksDaBarra: { caminho: string; rotulo: string; icone: LucideIcon }[] = [
-  { caminho: '', rotulo: 'Início', icone: LayoutDashboard },
-  { caminho: '/transacoes', rotulo: 'Transações', icone: ReceiptText },
-  { caminho: '/relatorio', rotulo: 'Relatório', icone: FileDown },
-]
+const itemDoMenu = (ativo: boolean) =>
+  `flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left font-medium transition-colors ${
+    ativo ? 'bg-primaria-suave text-primaria' : 'text-texto hover:bg-fundo'
+  }`
+
+// Como no app do banco: o que se usa todo dia fica na barra; o resto, no "Mais".
+const naBarra = ['', '/transacoes', '/categorias']
+
+type BarraProps = {
+  base: string
+  secoes: { caminho: string; rotulo: string; icone: LucideIcon }[]
+  acao: ReactNode
+  origem: { icone: LucideIcon; nome: string }
+  resumo: string
+}
 
 /** No celular, os destinos principais ficam numa barra flutuante embaixo, ao alcance do polegar. */
-function BarraDoCelular({ base, acao }: { base: string; acao: ReactNode }) {
-  const [inicio, ...resto] = linksDaBarra
-  const link = ({ caminho, rotulo, icone: Icone }: (typeof linksDaBarra)[number]) => (
-    <NavLink key={caminho} to={`${base}${caminho}`} end className={({ isActive }) => itemDaBarra(isActive)}>
-      <Icone aria-hidden className="size-5" />
-      {rotulo}
-    </NavLink>
-  )
+function BarraDoCelular({ base, secoes, acao, origem, resumo }: BarraProps) {
+  const { pathname } = useLocation()
+  const [aberto, setAberto] = useState(false)
+  const doMenu = [...secoes.filter((s) => !naBarra.includes(s.caminho)), { caminho: '/relatorio', rotulo: 'Relatório', icone: FileDown }]
+  const noMenu = doMenu.some((s) => pathname === `${base}${s.caminho}`)
+  const IconeDaOrigem = origem.icone
 
   return (
-    <nav
-      aria-label="Atalhos"
-      className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-around rounded-full border border-borda bg-superficie/90 p-1 backdrop-blur-xl sm:hidden"
-    >
-      {link(inicio)}
-      {link(resto[0])}
-      {acao}
-      {link(resto[1])}
-    </nav>
+    <>
+      <nav
+        aria-label="Atalhos"
+        className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-around rounded-full border border-borda bg-superficie/90 p-1 backdrop-blur-xl sm:hidden"
+      >
+        {naBarra.map((caminho) => {
+          const secao = secoes.find((s) => s.caminho === caminho)!
+          const Icone = secao.icone
+          return (
+            <NavLink key={caminho} to={`${base}${caminho}`} end className={({ isActive }) => itemDaBarra(isActive)}>
+              <Icone aria-hidden className="size-5" />
+              {caminho === '' ? 'Início' : secao.rotulo}
+            </NavLink>
+          )
+        })}
+        <button type="button" aria-haspopup="dialog" aria-expanded={aberto} onClick={() => setAberto(true)} className={itemDaBarra(noMenu)}>
+          <Menu aria-hidden className="size-5" />
+          Mais
+        </button>
+      </nav>
+      {aberto && (
+        <Dialogo
+          rotulo="Mais"
+          entrada="baixo"
+          aoFechar={() => setAberto(false)}
+          className={folhaNoCelular('sm:max-w-lg')}
+          cabecalho={<h2 className="text-xl font-semibold tracking-tight">Mais</h2>}
+        >
+          <ul className="flex flex-col gap-1">
+            {doMenu.map(({ caminho, rotulo, icone: Icone }) => (
+              <li key={caminho}>
+                <NavLink to={`${base}${caminho}`} end onClick={() => setAberto(false)} className={({ isActive }) => itemDoMenu(isActive)}>
+                  <Icone aria-hidden className="size-5 opacity-70" />
+                  {rotulo}
+                </NavLink>
+              </li>
+            ))}
+            <li className="mt-2 border-t border-borda pt-3">{acao}</li>
+          </ul>
+          <p className="flex items-center gap-2 text-sm text-texto-suave">
+            <IconeDaOrigem aria-hidden className="size-4 shrink-0 opacity-60" />
+            <span className="min-w-0 truncate">{origem.nome}</span>
+            <span aria-hidden>·</span>
+            <span className="shrink-0">{resumo}</span>
+          </p>
+        </Dialogo>
+      )}
+    </>
   )
 }

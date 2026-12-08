@@ -97,9 +97,9 @@ function Grupo({ grupo: g, cor, maior, aoEscolher }: GrupoProps) {
         type="button"
         aria-expanded={aberto}
         onClick={() => setAberto(!aberto)}
-        className="flex min-w-0 flex-1 items-center gap-4 px-4 py-4 text-left transition-colors hover:bg-fundo/50 sm:px-6"
+        className="flex min-w-0 flex-1 items-center gap-4 py-4 pl-6 text-left transition-colors hover:bg-fundo/50 sm:gap-4 sm:px-6"
       >
-        <ChevronDown aria-hidden className={`size-4 shrink-0 text-texto-suave transition-transform ${aberto ? '' : '-rotate-90'}`} />
+        <ChevronDown aria-hidden className={`hidden size-4 shrink-0 text-texto-suave transition-transform sm:block ${aberto ? '' : '-rotate-90'}`} />
         <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${tomDaCategoria(g.grupo, g.grupo)}`}>
           <IconeDaCategoria categoria={g.grupo} grupo={g.grupo} className="size-4 opacity-70" />
         </span>
@@ -116,7 +116,7 @@ function Grupo({ grupo: g, cor, maior, aoEscolher }: GrupoProps) {
           onClick={() => aoEscolher({ grupo: g.grupo })}
           aria-label={`Ver transações de ${g.grupo}`}
           title="Ver transações"
-          className="mr-2 grid size-9 shrink-0 place-items-center rounded-full text-texto-suave transition-colors hover:bg-fundo hover:text-texto sm:mr-4"
+          className="mr-1 grid size-9 shrink-0 place-items-center rounded-full text-texto-suave transition-colors hover:bg-fundo hover:text-texto sm:mr-4"
         >
           <ArrowRight aria-hidden className="size-4" />
         </button>
@@ -140,7 +140,7 @@ function Grupo({ grupo: g, cor, maior, aoEscolher }: GrupoProps) {
                   <Barra valor={c.valor} maior={maior} cor={cor} />
                 </>
               )
-              const linha = 'flex w-full items-center gap-4 py-3 pr-4 pl-12 text-left sm:pr-6 sm:pl-16'
+              const linha = 'flex w-full items-center gap-4 py-3 pr-6 pl-8 text-left sm:pr-6 sm:pl-16'
               return (
                 <li key={c.categoria}>
                   {aoEscolher ? (

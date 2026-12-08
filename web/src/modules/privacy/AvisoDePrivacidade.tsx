@@ -2,7 +2,7 @@ import { ShieldCheck } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Dialogo } from '../../shared'
+import { Dialogo, folhaNoCelular } from '../../shared'
 import { pontos } from './pontos'
 
 const ligacao = 'font-medium text-primaria underline underline-offset-4'
@@ -23,7 +23,8 @@ export function AvisoDePrivacidade() {
         <Dialogo
           rotulo="Como seus dados são tratados"
           aoFechar={() => setAberto(false)}
-          className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl rounded-2xl border"
+          entrada="baixo"
+          className={folhaNoCelular('sm:max-w-xl')}
           cabecalho={<h2 className="text-2xl leading-tight font-bold tracking-[-0.02em]">Seus dados, do começo ao fim</h2>}
         >
           <dl className="flex flex-col gap-4">

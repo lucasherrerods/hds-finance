@@ -40,10 +40,17 @@ export type Projecao = {
   gastoAteAgora: number
   gastoProjetado: number
   recorrentesPendentes: number
-  entradas: number
-  /** Aplicado menos resgatado no mês; já sai da sobra. */
+  /** O que já entrou ou o costume dos últimos meses, o que for maior. */
+  entradasPrevistas: number
+  /** Aplicado menos resgatado no mês. Não é gasto: não sai da sobra. */
   investidoNoMes: number
+  /** O resultado do mês: renda menos gasto previsto. O investido não entra. */
   sobraProjetada: number
+  /** Renda menos o investido, o já gasto e as recorrentes que faltam: o que ainda dá para gastar sem mexer no investimento. */
+  livre: number
+  livrePorDia: number
+  /** Renda menos o investido e o gasto previsto: negativo quando o ritmo de costume passa do livre. */
+  saldoProjetado: number
 }
 
 type Falha = { ok: false; mensagem: string }

@@ -70,34 +70,46 @@ describe('RecorrentesDoMes', () => {
 describe('ProjecaoDoMes', () => {
   const projecao = {
     ano: 2026,
-    mes: 11,
-    diasPassados: 10,
-    diasNoMes: 30,
-    gastoAteAgora: 112.9,
-    gastoProjetado: 462.9,
-    recorrentesPendentes: 150,
-    entradas: 4000,
-    investidoNoMes: 1500,
-    sobraProjetada: 2037.1,
+    mes: 12,
+    diasPassados: 8,
+    diasNoMes: 31,
+    gastoAteAgora: 1131.6,
+    gastoProjetado: 3092.69,
+    recorrentesPendentes: 103.21,
+    entradasPrevistas: 4703.06,
+    investidoNoMes: 2501.75,
+    sobraProjetada: 1610.37,
+    livre: 966.5,
+    livrePorDia: 42.02,
+    saldoProjetado: -891.38,
   }
 
-  it('diz com quanto o mês deve fechar', () => {
-    render(<ProjecaoDoMes projecao={projecao} />)
-
-    expect(screen.getByRole('region', { name: /projeção do mês/i })).toHaveTextContent(/sobrando R\$ 2\.037,10/)
-  })
-
-  it('mostra o investido no mês e diz que a sobra já desconta ele', () => {
+  it('destaca quanto ainda está livre até o fim do mês e quanto dá por dia', () => {
     render(<ProjecaoDoMes projecao={projecao} />)
 
     const secao = screen.getByRole('region', { name: /projeção do mês/i })
-    expect(secao).toHaveTextContent(/já descontando R\$ 1\.500,00 investidos/)
-    expect(screen.getByText('Investido no mês')).toBeInTheDocument()
+    expect(within(secao).getByRole('group', { name: 'Livre até o fim do mês' })).toHaveTextContent('R$ 966,50')
+    expect(secao).toHaveTextContent(/R\$ 42,02 por dia nos 23 dias que faltam/)
   })
 
-  it('avisa quando a projeção é de faltar', () => {
-    render(<ProjecaoDoMes projecao={{ ...projecao, sobraProjetada: -200 }} />)
+  it('avisa quando o ritmo de costume passa do livre', () => {
+    render(<ProjecaoDoMes projecao={projecao} />)
 
-    expect(screen.getByRole('region', { name: /projeção do mês/i })).toHaveTextContent(/faltando R\$ 200,00/)
+    expect(screen.getByRole('region', { name: /projeção do mês/i })).toHaveTextContent(
+      /no seu ritmo de costume, você gasta R\$ 3\.092,69 no mês e passa R\$ 891,38 do livre/i,
+    )
+  })
+
+  it('diz quanto sobra quando o ritmo cabe no livre', () => {
+    render(<ProjecaoDoMes projecao={{ ...projecao, saldoProjetado: 300 }} />)
+
+    expect(screen.getByRole('region', { name: /projeção do mês/i })).toHaveTextContent(/no seu ritmo de costume, sobram R\$ 300,00/i)
+  })
+
+  it('mostra o resultado do mês à parte, sem o investido', () => {
+    render(<ProjecaoDoMes projecao={projecao} />)
+
+    expect(screen.getByRole('group', { name: 'Resultado previsto' })).toHaveTextContent('R$ 1.610,37')
+    expect(screen.getByRole('group', { name: 'Investido no mês' })).toHaveTextContent('R$ 2.501,75')
   })
 })

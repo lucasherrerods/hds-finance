@@ -17,16 +17,19 @@ export function TransacoesRecentes({ transacoes }: Props) {
               {grupo.transacoes.map((t, i) => {
                 const entrada = t.valor > 0
                 return (
-                  <li key={`${t.descricao}-${i}`} className="flex items-center gap-4 py-2">
+                  <li key={`${t.descricao}-${i}`} className="flex items-center gap-4 py-3 sm:py-2">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-fundo">
                       <IconeDaCategoria categoria={t.categoria} grupo={t.grupo} className="size-5 opacity-70" />
                     </span>
-                    <span className="line-clamp-2 min-w-0 flex-1" title={t.descricao}>{t.descricao}</span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate font-medium sm:font-normal" title={t.descricao}>{t.descricao}</span>
+                      <span className="text-sm text-texto-suave sm:hidden">{t.categoria}</span>
+                    </span>
                     <span className="hidden shrink-0 rounded-md bg-fundo px-2 py-1 text-sm text-texto-suave sm:inline">
                       {t.categoria}
                     </span>
                     <span
-                      className={`w-28 shrink-0 text-right font-semibold tabular-nums ${entrada ? 'text-entrada' : 'text-texto'}`}
+                      className={`shrink-0 text-right whitespace-nowrap sm:w-28 font-semibold tabular-nums ${entrada ? 'text-entrada' : 'text-texto'}`}
                     >
                       {formatarMoedaComSinal(t.valor, entrada ? 'entrada' : 'saida')}
                     </span>

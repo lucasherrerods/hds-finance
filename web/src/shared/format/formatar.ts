@@ -34,6 +34,12 @@ export function formatarDiaCurto(dataIso: string): string {
   return `${semana}, ${String(dia).padStart(2, '0')} ${abreviacoes[mes - 1]}`
 }
 
+/** "26 nov": para listas onde o ano já está claro pelo período. */
+export function formatarDiaEMes(dataIso: string): string {
+  const [, mes, dia] = dataIso.split('-').map(Number)
+  return `${String(dia).padStart(2, '0')} ${abreviacoes[mes - 1]}`
+}
+
 export function formatarPercentual(valor: number): string {
   const inteiro = Math.round(Math.abs(valor))
   if (inteiro === 0) return '0%'

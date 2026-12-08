@@ -78,8 +78,9 @@ export function VisaoGeral() {
         </p>
       ) : null}
       {dados.projecao && <ProjecaoDoMes projecao={dados.projecao} />}
+      {/* minmax(0,1fr): sem ele, um valor longo estica a coluna para fora da tela no celular. */}
       {!arquivos && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
           <OrcamentoDoMes
             orcamento={dados.orcamento ?? []}
             grupos={(dados.grupos ?? []).map((g) => g.nome)}
@@ -114,7 +115,7 @@ export function Evolucao() {
       {comAbas && (
         <Abas rotulo="Período da evolução" abas={recortes} selecionada={recorte.chave} aoSelecionar={setChave} idDoPainel={idDoPainel} />
       )}
-      <div id={idDoPainel} role={comAbas ? 'tabpanel' : undefined} className="flex flex-col gap-8">
+      <div id={idDoPainel} role={comAbas ? 'tabpanel' : undefined} className="flex flex-col gap-6 sm:gap-8">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <CartaoDeNumero rotulo="Entrou no período" icone={ArrowDownLeft} valor={formatarMoedaComSinal(totais.entradas, 'entrada')} cor="text-entrada" />
           <CartaoDeNumero rotulo="Saiu no período" icone={ArrowUpRight} valor={formatarMoedaComSinal(totais.saidas, 'saida')} cor="text-saida" />

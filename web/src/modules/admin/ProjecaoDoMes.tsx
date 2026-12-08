@@ -1,12 +1,17 @@
 import { Telescope } from 'lucide-react'
 import { motion } from 'motion/react'
-import { formatarMes, formatarMoeda } from '../../shared'
+import type { ReactNode } from 'react'
+import { formatarMoeda } from '../../shared'
 import type { Projecao } from './api'
 
-/** Como o mês em andamento deve fechar no ritmo de hoje. O número vem pronto da api. */
+/**
+ * O destaque é o que ainda dá para gastar sem mexer no investimento; a projeção vem como aviso logo abaixo.
+ * Os números vêm prontos da api, que mistura o ritmo do mês com o costume dos anteriores.
+ */
 export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
-  const sobra = p.sobraProjetada >= 0
-  const mes = formatarMes(p.ano, p.mes).split(' ')[0]
+  const diasQueFaltam = p.diasNoMes - p.diasPassados
+  const livrePositivo = p.livre >= 0
+  const cabe = p.saldoProjetado >= 0
 
   return (
     <section aria-label="Projeção do mês" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6">
@@ -14,13 +19,30 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
         <Telescope aria-hidden className="size-4 opacity-70" />
         Projeção do mês
       </h3>
-      <p className="text-lg">
-        Nesse ritmo, você fecha {mes} {sobra ? 'sobrando' : 'faltando'}{' '}
-        <span className={`text-2xl font-bold tracking-tight tabular-nums ${sobra ? 'text-entrada' : 'text-saida'}`}>
-          {formatarMoeda(Math.abs(p.sobraProjetada))}
+
+      <div role="group" aria-label="Livre até o fim do mês" className="flex flex-col gap-1">
+        <span className="text-texto-suave">Livre até o fim do mês</span>
+        <span className={`text-3xl font-bold tracking-tight tabular-nums ${livrePositivo ? 'text-entrada' : 'text-saida'}`}>
+          {formatarMoeda(p.livre)}
         </span>
-        {p.investidoNoMes > 0 && <span className="text-texto-suave">, já descontando {formatarMoeda(p.investidoNoMes)} investidos</span>}
+        <span className="text-sm text-texto-suave">
+          {livrePositivo && diasQueFaltam > 0
+            ? `${formatarMoeda(p.livrePorDia)} por dia nos ${diasQueFaltam} dias que faltam, sem mexer no investido`
+            : 'O que este mês deixa gastar já acabou, sem mexer no investido'}
+        </span>
+      </div>
+
+      <p className={`rounded-xl p-4 ${cabe ? 'bg-fundo text-texto' : 'bg-calor-1 text-texto'}`}>
+        {cabe ? (
+          <>No seu ritmo de costume, sobram {formatarMoeda(p.saldoProjetado)} livres no fim do mês.</>
+        ) : (
+          <>
+            No seu ritmo de costume, você gasta {formatarMoeda(p.gastoProjetado)} no mês e passa{' '}
+            <span className="font-semibold text-saida">{formatarMoeda(-p.saldoProjetado)}</span> do livre.
+          </>
+        )}
       </p>
+
       <div className="flex flex-col gap-2">
         <span aria-hidden className="h-2 overflow-hidden rounded-full bg-fundo">
           <motion.span
@@ -34,21 +56,29 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
           Dia {p.diasPassados} de {p.diasNoMes}
         </span>
       </div>
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Numero rotulo="Gasto até agora" valor={p.gastoAteAgora} />
-        <Numero rotulo="Gasto previsto no mês" valor={p.gastoProjetado} />
-        <Numero rotulo="Recorrentes que faltam" valor={p.recorrentesPendentes} />
-        <Numero rotulo="Investido no mês" valor={p.investidoNoMes} />
+
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Numero rotulo="Entrada prevista" valor={p.entradasPrevistas} />
+        <Numero rotulo="Investido no mês" valor={p.investidoNoMes}>
+          Fica fora do livre
+        </Numero>
+        <Numero rotulo="Gasto até agora" valor={p.gastoAteAgora}>
+          {p.recorrentesPendentes > 0 && <>Faltam {formatarMoeda(p.recorrentesPendentes)} de recorrentes</>}
+        </Numero>
+        <Numero rotulo="Resultado previsto" valor={p.sobraProjetada}>
+          Renda menos gastos, sem o investido
+        </Numero>
       </dl>
     </section>
   )
 }
 
-function Numero({ rotulo, valor }: { rotulo: string; valor: number }) {
+function Numero({ rotulo, valor, children }: { rotulo: string; valor: number; children?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl bg-fundo p-4">
+    <div role="group" aria-label={rotulo} className="flex min-w-0 flex-col gap-1 rounded-xl bg-fundo p-4">
       <dt className="text-sm text-texto-suave">{rotulo}</dt>
       <dd className="font-semibold tabular-nums">{formatarMoeda(valor)}</dd>
+      {children && <dd className="text-sm text-texto-suave">{children}</dd>}
     </div>
   )
 }

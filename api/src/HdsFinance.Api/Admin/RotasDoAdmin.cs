@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Threading.RateLimiting;
 using HdsFinance.Api.Demonstracao;
 using HdsFinance.Application.Acesso;
@@ -79,8 +78,8 @@ public sealed record RespostaJson(string Resposta);
 /// <summary>O que o atalho do iPhone manda: o valor vem como texto, do jeito que a Carteira mostra.</summary>
 public sealed record CompraDoAtalhoJson(string? Valor, string? Estabelecimento, string? Cartao);
 
-/// <summary>A mensagem pronta para o atalho mostrar numa notificação, o que ele mandou e a compra como ficou guardada.</summary>
-public sealed record CompraDoAtalhoRegistradaJson(string Mensagem, CompraDoAtalhoJson Recebido, TransacaoJson Transacao);
+/// <summary>A compra como ficou guardada, curta para o atalho mostrar inteira numa notificação.</summary>
+public sealed record CompraDoAtalhoRegistradaJson(decimal Valor, string Estabelecimento, string? Cartao, string Categoria, int Status);
 
 public sealed record NovoTokenJson(string? Nome);
 
@@ -222,7 +221,9 @@ public static class RotasDoAdmin
         Results.Problem(title: titulo, detail: mensagem, statusCode: status, extensions: new Dictionary<string, object?>
         {
             ["mensagem"] = mensagem,
-            ["recebido"] = recebido,
+            ["valor"] = recebido?.Valor,
+            ["estabelecimento"] = recebido?.Estabelecimento,
+            ["cartao"] = recebido?.Cartao,
         });
 
     private static async ValueTask<object?> ExigirDonoAsync(EndpointFilterInvocationContext contexto, EndpointFilterDelegate proximo) =>
@@ -374,15 +375,12 @@ public static class RotasDoAdmin
     {
         return await registrar.ExecutarAsync(compra.Valor ?? string.Empty, compra.Estabelecimento ?? string.Empty, compra.Cartao, cancelamento) switch
         {
-            ResultadoDoLancamentoRapido.Registrado registrado => Results.Ok(new CompraDoAtalhoRegistradaJson(
-                MensagemDaCompra(registrado.Transacao), compra, JsonDoResumo.De(registrado.Transacao))),
+            ResultadoDoLancamentoRapido.Registrado { Transacao: var t } => Results.Ok(new CompraDoAtalhoRegistradaJson(
+                Math.Abs(t.Valor), t.Descricao, compra.Cartao, t.Categoria, StatusCodes.Status200OK)),
             ResultadoDoLancamentoRapido.Invalido invalido => ProblemaDoAtalho("Compra inválida", invalido.Motivo, StatusCodes.Status400BadRequest, compra),
             _ => throw new InvalidOperationException(),
         };
     }
-
-    private static string MensagemDaCompra(TransacaoCategorizada compra) =>
-        $"{Math.Abs(compra.Valor).ToString("C", CultureInfo.GetCultureInfo("pt-BR"))} em {compra.Descricao} · {compra.Categoria}";
 
     private static async Task<IResult> ListarTokensAsync(TokensDoAtalho tokens, CancellationToken cancelamento) =>
         Results.Ok((await tokens.ListarAsync(cancelamento)).Select(t => new TokenJson(t.Id, t.Nome, t.CriadoEm, t.UsadoEm)).ToList());

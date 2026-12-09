@@ -548,15 +548,12 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
             "/admin/atalho/lancamentos", new { valor = "R$ 12,34", estabelecimento = "Padaria Exemplo", cartao = "Inter" });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-        var resultado = await resposta.Content.ReadFromJsonAsync<JsonElement>();
-        resultado.GetProperty("mensagem").GetString().Should().StartWith("R$ 12,34 em Padaria Exemplo");
-        resultado.GetProperty("recebido").GetProperty("valor").GetString().Should().Be("R$ 12,34");
-        resultado.GetProperty("recebido").GetProperty("cartao").GetString().Should().Be("Inter");
-        var json = resultado.GetProperty("transacao");
-        json.GetProperty("valor").GetDecimal().Should().Be(-12.34m);
-        json.GetProperty("descricao").GetString().Should().Be("Padaria Exemplo");
-        json.GetProperty("provisoria").GetBoolean().Should().BeTrue();
+        var json = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        json.GetProperty("valor").GetDecimal().Should().Be(12.34m);
+        json.GetProperty("estabelecimento").GetString().Should().Be("Padaria Exemplo");
+        json.GetProperty("cartao").GetString().Should().Be("Inter");
         json.GetProperty("categoria").GetString().Should().NotBeNullOrEmpty();
+        json.GetProperty("status").GetInt32().Should().Be(200);
 
         var historico = await logado.GetFromJsonAsync<JsonElement>("/admin/historico");
         historico.GetProperty("transacoes").EnumerateArray().Should().ContainSingle(t => t.GetProperty("provisoria").GetBoolean());
@@ -659,7 +656,9 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         var problema = await resposta.Content.ReadFromJsonAsync<JsonElement>();
         problema.GetProperty("mensagem").GetString().Should().NotBeNullOrWhiteSpace();
-        problema.GetProperty("recebido").GetProperty("valor").GetString().Should().Be("abc");
+        problema.GetProperty("valor").GetString().Should().Be("abc");
+        problema.GetProperty("estabelecimento").GetString().Should().Be("Loja");
+        problema.GetProperty("status").GetInt32().Should().Be(400);
     }
 
     [Fact]

@@ -1,0 +1,165 @@
+using FluentAssertions;
+using HdsFinance.Application.Acesso;
+using HdsFinance.Domain;
+using HdsFinance.Infrastructure.Repositorios;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace HdsFinance.Infrastructure.Tests.Repositorios;
+
+public sealed class SeparacaoPorUsuarioTestes : IDisposable
+{
+    private readonly SqliteConnection _conexao = new("DataSource=:memory:");
+    private static readonly IdentidadeDoGoogle Ana = new("google-ana", "ana@exemplo.com", "Ana", "https://exemplo.com/ana.png");
+    private static readonly IdentidadeDoGoogle Beto = new("google-beto", "beto@exemplo.com", "Beto", null);
+    private static readonly Transacao Mercado = new(new DateOnly(2026, 10, 3), -80m, "Mercado", TipoDeTransacao.Comum);
+
+    public SeparacaoPorUsuarioTestes()
+    {
+        _conexao.Open();
+        using var banco = NovoBanco(null);
+        banco.Database.EnsureCreated();
+    }
+
+    public void Dispose() => _conexao.Dispose();
+
+    private BancoDoAdmin NovoBanco(Guid? usuario)
+    {
+        var atual = new UsuarioAtual();
+        if (usuario is { } id)
+        {
+            atual.Definir(id);
+        }
+
+        return new BancoDoAdmin(new DbContextOptionsBuilder<BancoDoAdmin>().UseSqlite(_conexao).Options, atual);
+    }
+
+    private async Task<Guid> EntrarAsync(IdentidadeDoGoogle identidade)
+    {
+        await using var banco = NovoBanco(null);
+        return (await new UsuariosPostgres(banco).EntrarAsync(identidade)).Usuario.Id;
+    }
+
+    [Fact]
+    public async Task Cada_usuario_ve_so_as_proprias_transacoes_e_a_mesma_chave_vale_para_os_dois()
+    {
+        var ana = await EntrarAsync(Ana);
+        var beto = await EntrarAsync(Beto);
+        await using (var banco = NovoBanco(ana))
+        {
+            await new RepositorioPostgres(banco).AdicionarAsync([Mercado]);
+        }
+
+        await using (var banco = NovoBanco(beto))
+        {
+            var repositorio = new RepositorioPostgres(banco);
+            (await repositorio.ListarAsync()).Should().BeEmpty();
+            (await repositorio.ChavesExistentesAsync([Mercado.ChaveDeDeduplicacao])).Should().BeEmpty();
+            await repositorio.AdicionarAsync([Mercado]);
+            (await repositorio.RemoverMesAsync(new MesDeReferencia(2026, 10))).Should().Be(1);
+        }
+
+        await using var daAna = NovoBanco(ana);
+        (await new RepositorioPostgres(daAna).ListarAsync()).Should().Equal(Mercado);
+    }
+
+    [Fact]
+    public async Task Orcamentos_e_meses_enviados_sao_de_cada_um()
+    {
+        var ana = await EntrarAsync(Ana);
+        var beto = await EntrarAsync(Beto);
+        await using (var banco = NovoBanco(ana))
+        {
+            await new OrcamentosPostgres(banco).DefinirAsync("Casa", 500m);
+            await new RegistroPostgres(banco).MarcarEnviadoAsync(new MesDeReferencia(2026, 10), DateTimeOffset.UnixEpoch);
+        }
+
+        await using (var banco = NovoBanco(beto))
+        {
+            await new OrcamentosPostgres(banco).DefinirAsync("Casa", 900m);
+            (await new RegistroPostgres(banco).JaEnviadoAsync(new MesDeReferencia(2026, 10))).Should().BeFalse();
+        }
+
+        await using var daAna = NovoBanco(ana);
+        (await new OrcamentosPostgres(daAna).ListarAsync()).Should().Equal(new Dictionary<string, decimal> { ["Casa"] = 500m });
+    }
+
+    [Fact]
+    public async Task Entrar_de_novo_atualiza_nome_e_foto_sem_criar_outro_usuario()
+    {
+        var primeira = await EntrarAsync(Ana);
+        await using var banco = NovoBanco(null);
+        var segunda = await new UsuariosPostgres(banco).EntrarAsync(Ana with { Nome = "Ana Souza", Foto = null });
+
+        segunda.Novo.Should().BeFalse();
+        segunda.Usuario.Should().Be(new Usuario(primeira, "ana@exemplo.com", "Ana Souza", null));
+        (await new UsuariosPostgres(banco).ObterAsync(primeira)).Should().Be(segunda.Usuario);
+        (await new UsuariosPostgres(banco).PorEmailAsync("ANA@exemplo.com ")).Should().Be(segunda.Usuario);
+    }
+
+    [Fact]
+    public async Task Adota_os_dados_de_antes_dos_usuarios()
+    {
+        await using (var semDono = NovoBanco(null))
+        {
+            await new RepositorioPostgres(semDono).AdicionarAsync([Mercado]);
+            await new OrcamentosPostgres(semDono).DefinirAsync("Casa", 500m);
+        }
+
+        var ana = await EntrarAsync(Ana);
+        await using (var banco = NovoBanco(null))
+        {
+            await new UsuariosPostgres(banco).AdotarDadosSemDonoAsync(ana);
+        }
+
+        await using var daAna = NovoBanco(ana);
+        (await new RepositorioPostgres(daAna).ListarAsync()).Should().Equal(Mercado);
+        (await new OrcamentosPostgres(daAna).ListarAsync()).Should().ContainKey("Casa");
+    }
+
+    [Fact]
+    public async Task Apagar_a_conta_leva_todos_os_dados_dela_e_so_dela()
+    {
+        var ana = await EntrarAsync(Ana);
+        var beto = await EntrarAsync(Beto);
+        foreach (var id in new[] { ana, beto })
+        {
+            await using var banco = NovoBanco(id);
+            await new RepositorioPostgres(banco).AdicionarAsync([Mercado]);
+            await new OrcamentosPostgres(banco).DefinirAsync("Casa", 500m);
+            await new RegistroPostgres(banco).RegistrarExtratoAsync(new DateOnly(2026, 10, 31), 10m);
+            await new TokensDoAtalhoPostgres(banco).CriarAsync("Atalho", $"resumo-{id}", DateTimeOffset.UnixEpoch);
+        }
+
+        await using (var banco = NovoBanco(null))
+        {
+            await new UsuariosPostgres(banco).ApagarAsync(ana);
+            (await new UsuariosPostgres(banco).ObterAsync(ana)).Should().BeNull();
+        }
+
+        await using (var daAna = NovoBanco(ana))
+        {
+            (await new RepositorioPostgres(daAna).ListarAsync()).Should().BeEmpty();
+            (await new OrcamentosPostgres(daAna).ListarAsync()).Should().BeEmpty();
+            (await new RegistroPostgres(daAna).CoberturaAsync()).CobertoAte.Should().BeNull();
+        }
+
+        await using var doBeto = NovoBanco(beto);
+        (await new RepositorioPostgres(doBeto).ListarAsync()).Should().Equal(Mercado);
+        (await new TokensDoAtalhoPostgres(doBeto).ListarAsync()).Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task O_token_do_atalho_diz_de_quem_ele_e()
+    {
+        var ana = await EntrarAsync(Ana);
+        await using (var banco = NovoBanco(ana))
+        {
+            await new TokensDoAtalhoPostgres(banco).CriarAsync("Atalho", "resumo-da-ana", DateTimeOffset.UnixEpoch);
+        }
+
+        await using var semUsuario = NovoBanco(null);
+        (await new TokensDoAtalhoPostgres(semUsuario).UsarAsync("resumo-da-ana", DateTimeOffset.UnixEpoch)).Should().Be(ana);
+        (await new TokensDoAtalhoPostgres(semUsuario).UsarAsync("outro", DateTimeOffset.UnixEpoch)).Should().BeNull();
+    }
+}

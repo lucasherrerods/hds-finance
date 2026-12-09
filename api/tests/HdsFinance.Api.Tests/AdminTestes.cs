@@ -22,11 +22,10 @@ namespace HdsFinance.Api.Tests;
 public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClassFixture<WebApplicationFactory<Program>>, IDisposable
 {
     private const string EmailDoAdmin = "admin@exemplo.com";
-    private const string Codigo = "123456";
 
     private readonly SqliteConnection _conexao = AbrirConexao();
     private readonly NotificadorFalso _notificador = new();
-    private readonly EnvioFalso _envio = new();
+    private readonly GoogleFalso _google = new();
 
     public void Dispose() => _conexao.Dispose();
 
@@ -48,11 +47,15 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         }
     }
 
-    private sealed class EnvioFalso : IEnvioEmSegundoPlano
+    /// <summary>O código do retorno é "codigo-" mais o e-mail da conta: cada e-mail é uma conta do Google.</summary>
+    private sealed class GoogleFalso : IProvedorDeIdentidade
     {
-        public List<string> Enviados { get; } = [];
+        public string EnderecoDeEntrada(string estado) => $"https://google.exemplo/entrar?state={estado}";
 
-        public void EnviarCodigo(string para, string codigo) => Enviados.Add(para);
+        public Task<IdentidadeDoGoogle?> ConfirmarAsync(string codigo, CancellationToken cancelamento = default) =>
+            Task.FromResult(codigo.StartsWith("codigo-", StringComparison.Ordinal)
+                ? new IdentidadeDoGoogle($"google-{codigo[7..]}", codigo[7..], "Pessoa", null)
+                : null);
     }
 
     private sealed class IndicesFixos : IFonteDeIndices
@@ -75,11 +78,6 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
     private readonly IndicesFixos _indices = new();
     private readonly NotificadorSemanalFalso _notificadorSemanal = new();
 
-    private sealed class CodigoFixo : IGeradorDeCodigo
-    {
-        public string NovoCodigo() => Codigo;
-    }
-
     private sealed record ImportacaoJson(int TransacoesNovas, int Duplicadas, string Fechamento);
 
     private sealed record MensagemJson(string Mensagem);
@@ -94,6 +92,9 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
 
         b.UseSetting("Admin:Email", EmailDoAdmin);
         b.UseSetting("ConnectionStrings:Banco", "Host=nao-usado");
+        b.UseSetting("Google:ClientId", "cliente-ficticio");
+        b.UseSetting("Google:ClientSecret", "segredo-ficticio");
+        b.UseSetting("Google:EnderecoDeRetorno", "http://localhost/admin/google/retorno");
         b.ConfigureTestServices(s =>
         {
             s.RemoveAll<DbContextOptions<BancoDoAdmin>>();
@@ -102,24 +103,34 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
             s.AddSingleton<INotificador>(_notificador);
             s.AddSingleton<INotificadorSemanal>(_notificadorSemanal);
             s.AddSingleton<IFonteDeIndices>(_indices);
-            s.AddSingleton<IEnvioEmSegundoPlano>(_envio);
-            s.AddSingleton<IGeradorDeCodigo, CodigoFixo>();
+            s.AddSingleton<IProvedorDeIdentidade>(_google);
         });
     });
 
-    /// <summary>Cliente do front: manda o cabeçalho do admin e guarda os cookies.</summary>
+    private WebApplicationFactory<Program>? _fabrica;
+
+    /// <summary>Cliente do front: manda o cabeçalho do admin, guarda os cookies e não segue redirecionamentos.</summary>
     private HttpClient Cliente(bool comAdmin = true, int limite = 1000)
     {
-        var cliente = Fabrica(comAdmin, limite).CreateClient();
+        _fabrica ??= Fabrica(comAdmin, limite);
+        var cliente = (comAdmin ? _fabrica : Fabrica(false, limite)).CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         cliente.DefaultRequestHeaders.Add(RotasDoAdmin.CabecalhoDoAdmin, "1");
         return cliente;
     }
 
-    private async Task<HttpClient> ClienteLogadoAsync(int limite = 1000)
+    /// <summary>Vai ao Google e volta, como o navegador: o estado sai no cookie e volta na URL.</summary>
+    private static async Task<HttpResponseMessage> EntrarAsync(HttpClient cliente, string email, string? destino = null)
+    {
+        var ida = await cliente.GetAsync(destino is null ? "/admin/google/entrar" : $"/admin/google/entrar?destino={destino}");
+        ida.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        var estado = ida.Headers.Location!.Query.Split("state=")[1];
+        return await cliente.GetAsync($"/admin/google/retorno?code=codigo-{Uri.EscapeDataString(email)}&state={estado}");
+    }
+
+    private async Task<HttpClient> ClienteLogadoAsync(int limite = 1000, string email = EmailDoAdmin)
     {
         var cliente = Cliente(limite: limite);
-        (await cliente.PostAsJsonAsync("/admin/acesso/codigo", new { email = EmailDoAdmin })).EnsureSuccessStatusCode();
-        (await cliente.PostAsJsonAsync("/admin/acesso/confirmar", new { codigo = Codigo })).EnsureSuccessStatusCode();
+        (await EntrarAsync(cliente, email)).StatusCode.Should().Be(HttpStatusCode.Redirect);
         return cliente;
     }
 
@@ -139,39 +150,114 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
     }
 
     [Fact]
-    public async Task O_login_guarda_a_sessao_num_cookie_httponly()
+    public async Task Entrar_com_o_google_guarda_a_sessao_num_cookie_httponly_e_volta_ao_painel()
     {
         var cliente = Cliente();
-        await cliente.PostAsJsonAsync("/admin/acesso/codigo", new { email = EmailDoAdmin });
 
-        var resposta = await cliente.PostAsJsonAsync("/admin/acesso/confirmar", new { codigo = Codigo });
+        var resposta = await EntrarAsync(cliente, "ana@exemplo.com");
 
-        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        resposta.Headers.Location!.OriginalString.Should().Be("/admin");
         resposta.Headers.GetValues("Set-Cookie").Should().Contain(c =>
             c.StartsWith(RotasDoAdmin.CookieDaSessao + "=", StringComparison.Ordinal) && c.Contains("httponly", StringComparison.OrdinalIgnoreCase)
             && c.Contains("samesite=strict", StringComparison.OrdinalIgnoreCase)
             && c.Contains("path=/;", StringComparison.OrdinalIgnoreCase));
-        (await resposta.Content.ReadAsStringAsync()).Should().BeEmpty();
-        (await cliente.GetAsync("/admin/acesso/sessao")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var sessao = JsonDocument.Parse(await cliente.GetStringAsync("/admin/acesso/sessao"));
+        sessao.RootElement.GetProperty("email").GetString().Should().Be("ana@exemplo.com");
+        sessao.RootElement.GetProperty("nome").GetString().Should().Be("Pessoa");
     }
 
     [Fact]
-    public async Task Outro_email_recebe_a_mesma_resposta_e_nenhum_codigo()
-    {
-        var resposta = await Cliente().PostAsJsonAsync("/admin/acesso/codigo", new { email = "curioso@exemplo.com" });
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        _envio.Enviados.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task Codigo_errado_nao_abre_sessao()
+    public async Task O_estado_do_google_vai_num_cookie_lax_e_o_destino_salvar_volta_para_o_painel_pronto()
     {
         var cliente = Cliente();
-        await cliente.PostAsJsonAsync("/admin/acesso/codigo", new { email = EmailDoAdmin });
 
-        (await cliente.PostAsJsonAsync("/admin/acesso/confirmar", new { codigo = "000000" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var ida = await cliente.GetAsync("/admin/google/entrar?destino=salvar");
+        ida.Headers.GetValues("Set-Cookie").Should().Contain(c =>
+            c.StartsWith(RotasDoAdmin.CookieDoEstado + "=", StringComparison.Ordinal) && c.Contains("samesite=lax", StringComparison.OrdinalIgnoreCase));
+        var estado = ida.Headers.Location!.Query.Split("state=")[1];
+        var volta = await cliente.GetAsync($"/admin/google/retorno?code=codigo-ana%40exemplo.com&state={estado}");
+
+        volta.Headers.Location!.OriginalString.Should().Be("/admin?salvar=1");
+    }
+
+    [Fact]
+    public async Task Volta_sem_o_estado_certo_ou_com_codigo_recusado_nao_abre_sessao()
+    {
+        var cliente = Cliente();
+        await cliente.GetAsync("/admin/google/entrar");
+
+        var forjada = await cliente.GetAsync("/admin/google/retorno?code=codigo-ana%40exemplo.com&state=inventado");
+        forjada.Headers.Location!.OriginalString.Should().Be("/admin/entrar?erro=1");
         (await cliente.GetAsync("/admin/historico")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var ida = await cliente.GetAsync("/admin/google/entrar");
+        var estado = ida.Headers.Location!.Query.Split("state=")[1];
+        (await cliente.GetAsync($"/admin/google/retorno?code=recusado&state={estado}")).Headers.Location!.OriginalString.Should().Be("/admin/entrar?erro=1");
+        (await cliente.GetAsync("/admin/historico")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Cada_conta_ve_so_o_proprio_historico()
+    {
+        var ana = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        var beto = await ClienteLogadoAsync(email: "beto@exemplo.com");
+
+        (await ana.PostAsync("/admin/extratos", Amostra())).EnsureSuccessStatusCode();
+
+        using var daAna = JsonDocument.Parse(await ana.GetStringAsync("/admin/historico"));
+        using var doBeto = JsonDocument.Parse(await beto.GetStringAsync("/admin/historico"));
+        daAna.RootElement.GetProperty("transacoes").GetArrayLength().Should().BeGreaterThan(0);
+        doBeto.RootElement.GetProperty("transacoes").GetArrayLength().Should().Be(0);
+        (await beto.PostAsync("/admin/extratos", Amostra())).EnsureSuccessStatusCode();
+        (await beto.DeleteAsync("/admin/conta")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var daAnaDepois = JsonDocument.Parse(await ana.GetStringAsync("/admin/historico"));
+        daAnaDepois.RootElement.GetProperty("transacoes").GetArrayLength().Should().Be(daAna.RootElement.GetProperty("transacoes").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Baixa_os_proprios_dados_em_json()
+    {
+        var cliente = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        (await cliente.PostAsync("/admin/extratos?fechar=false", Amostra())).EnsureSuccessStatusCode();
+
+        using var dados = JsonDocument.Parse(await cliente.GetStringAsync("/admin/conta/dados"));
+
+        dados.RootElement.GetProperty("usuario").GetProperty("email").GetString().Should().Be("ana@exemplo.com");
+        dados.RootElement.GetProperty("transacoes").GetArrayLength().Should().BeGreaterThan(0);
+        dados.RootElement.GetProperty("transacoes")[0].TryGetProperty("descricao", out _).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Apagar_a_conta_leva_os_dados_e_encerra_a_sessao()
+    {
+        var cliente = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        (await cliente.PostAsync("/admin/extratos?fechar=false", Amostra())).EnsureSuccessStatusCode();
+
+        (await cliente.DeleteAsync("/admin/conta")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await cliente.GetAsync("/admin/historico")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var deNovo = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        using var json = JsonDocument.Parse(await deNovo.GetStringAsync("/admin/historico"));
+        json.RootElement.GetProperty("transacoes").GetArrayLength().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task O_dono_herda_os_dados_de_antes_das_contas_ao_entrar_pela_primeira_vez()
+    {
+        Cliente();
+        await using (var escopo = _fabrica!.Services.CreateAsyncScope())
+        {
+            await new RepositorioPostgres(escopo.ServiceProvider.GetRequiredService<BancoDoAdmin>())
+                .AdicionarAsync([new Transacao(new DateOnly(2026, 10, 3), -80m, "Mercado antigo", TipoDeTransacao.Comum)]);
+        }
+
+        var outro = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        var dono = await ClienteLogadoAsync();
+
+        using var doOutro = JsonDocument.Parse(await outro.GetStringAsync("/admin/historico"));
+        using var doDono = JsonDocument.Parse(await dono.GetStringAsync("/admin/historico"));
+        doOutro.RootElement.GetProperty("transacoes").GetArrayLength().Should().Be(0);
+        doDono.RootElement.GetProperty("transacoes").EnumerateArray().Select(t => t.GetProperty("descricao").GetString()).Should().Contain("Mercado antigo");
     }
 
     [Fact]
@@ -347,22 +433,7 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
             (await cliente.GetAsync("/admin/historico")).StatusCode.Should().Be(HttpStatusCode.OK);
         }
 
-        var anonimo = Cliente(limite: 1);
-        await anonimo.PostAsJsonAsync("/admin/acesso/codigo", new { email = "a@exemplo.com" });
-        (await anonimo.PostAsJsonAsync("/admin/acesso/codigo", new { email = "a@exemplo.com" }))
-            .StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
-    }
-
-    [Fact]
-    public async Task Navegador_que_ja_entrou_nao_e_barrado_pelo_limite_por_ip()
-    {
-        var cliente = await ClienteLogadoAsync(limite: 2);
-        await cliente.PostAsync("/admin/acesso/sair", null);
-
-        for (var i = 0; i < 3; i++)
-        {
-            (await cliente.PostAsJsonAsync("/admin/acesso/codigo", new { email = EmailDoAdmin })).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        }
+        (await cliente.GetAsync("/admin/google/entrar")).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
     }
 
     [Fact]

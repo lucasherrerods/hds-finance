@@ -58,7 +58,11 @@ describe('área admin', () => {
   }
 
   function respostaPara(url: string, dados: unknown, logado: boolean) {
-    if (url.endsWith('/admin/acesso/sessao')) return new Response(null, { status: logado ? 204 : 401 })
+    if (url.endsWith('/admin/acesso/sessao')) {
+      return logado ? new Response(JSON.stringify({ email: 'ana@exemplo.com', nome: 'Ana Souza', foto: null })) : new Response(null, { status: 401 })
+    }
+    if (url.endsWith('/admin/conta')) return new Response(null, { status: 204 })
+    if (url.endsWith('/admin/conta/dados')) return new Response('{"transacoes":[]}')
     if (url.includes('/admin/acesso/')) return new Response(null, { status: 204 })
     if (url.endsWith('/admin/extratos')) {
       return new Response(JSON.stringify({ transacoesNovas: 3, duplicadas: 0, fechamento: 'Nenhum mês completo para fechar.' }))
@@ -89,32 +93,28 @@ describe('área admin', () => {
   beforeEach(() => vi.stubGlobal('confirm', () => true))
   afterEach(() => vi.unstubAllGlobals())
 
-  it('o site não tem link para a área admin', () => {
+  it('o cabeçalho do site leva à entrada, ao lado do teste', () => {
     abrir('/')
 
-    expect(screen.queryByRole('link', { name: /admin|entrar/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/admin/entrar')
     expect(screen.getByRole('link', { name: 'Testar agora' })).toHaveAttribute('href', '/testar')
   })
 
-  it('sem sessão, a área admin manda para a entrada', async () => {
+  it('sem sessão, a área da conta manda para a entrada', async () => {
     apiDoAdmin({ logado: false })
 
     abrir('/admin')
 
-    expect(await screen.findByRole('heading', { level: 1, name: /área restrita/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /entre na sua conta/i })).toBeInTheDocument()
   })
 
-  it('a entrada pede o código e, confirmado, abre o histórico', async () => {
-    const fetchFalso = apiDoAdmin()
-    abrir('/admin/entrar')
+  it('a entrada leva ao google pela api e avisa quando a volta falhou', () => {
+    vi.stubEnv('VITE_URL_DA_API', 'http://api.test')
+    abrir('/admin/entrar?erro=1')
 
-    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'eu@exemplo.com' } })
-    fireEvent.click(screen.getByRole('button', { name: /receber código/i }))
-    fireEvent.change(await screen.findByLabelText('Código'), { target: { value: '123456' } })
-    fireEvent.click(screen.getByRole('button', { name: /entrar/i }))
-
-    expect(await screen.findByRole('heading', { level: 1, name: /outubro de 2026/i }, { timeout: 5000 })).toBeInTheDocument()
-    expect(chamadas(fetchFalso, '/admin/acesso/confirmar')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: /entrar com o google/i })).toHaveAttribute('href', 'http://api.test/admin/google/entrar')
+    expect(screen.getByRole('alert')).toHaveTextContent(/não foi possível entrar/i)
+    vi.unstubAllEnvs()
   })
 
   it('logado, abre com o histórico guardado e o botão de incluir extrato', async () => {
@@ -291,8 +291,28 @@ describe('área admin', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mais opções' }))
     fireEvent.click(screen.getByRole('button', { name: /^sair$/i }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: /área restrita/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /entre na sua conta/i })).toBeInTheDocument()
     expect(chamadas(fetchFalso, '/admin/acesso/sair')).toHaveLength(1)
+  })
+
+  it('o menu mostra a conta, baixa os dados e apaga a conta depois de confirmar', async () => {
+    const fetchFalso = apiDoAdmin()
+    URL.createObjectURL = vi.fn(() => 'blob:dados')
+    URL.revokeObjectURL = vi.fn()
+    abrir('/admin')
+    await screen.findByRole('heading', { level: 1, name: /outubro de 2026/i }, { timeout: 5000 })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mais opções' }))
+    expect(screen.getByText('Ana Souza')).toBeInTheDocument()
+    expect(screen.getByText('ana@exemplo.com')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /baixar meus dados/i }))
+    await vi.waitFor(() => expect(chamadas(fetchFalso, '/admin/conta/dados')).toHaveLength(1))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mais opções' }))
+    fireEvent.click(screen.getByRole('button', { name: /apagar minha conta/i }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: /entre na sua conta/i })).toBeInTheDocument()
+    expect(chamadas(fetchFalso, '/admin/conta').filter(([, opcoes]) => opcoes?.method === 'DELETE')).toHaveLength(1)
   })
 })
 
@@ -321,6 +341,19 @@ describe('dashboard', () => {
     expect(mais.getByRole('link', { name: 'Investimentos' })).toHaveAttribute('href', '/dashboard/investimentos')
     expect(mais.getByRole('link', { name: 'Relatório' })).toHaveAttribute('href', '/dashboard/relatorio')
     expect(mais.getByRole('button', { name: 'Trocar extrato' })).toBeInTheDocument()
+  })
+
+  it('a demonstração oferece salvar na conta, indo ao login com o destino de salvar', async () => {
+    vi.stubEnv('VITE_URL_DA_API', 'http://api.test')
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
+    await verResumo()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mais opções' }))
+    fireEvent.click(screen.getByRole('button', { name: /salvar na minha conta/i }))
+
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('http://api.test/admin/google/entrar?destino=salvar'))
+    vi.unstubAllEnvs()
   })
 
   it('esconde os valores da tela pelo olho do topo', async () => {

@@ -1,8 +1,10 @@
 import {
   CreditCard,
+  Download,
   Ellipsis,
   Database,
   FileDown,
+  LogIn,
   LogOut,
   FileText,
   LayoutDashboard,
@@ -12,14 +14,16 @@ import {
   RotateCcw,
   ShieldCheck,
   Tags,
+  Trash2,
   TrendingUp,
   Upload,
+  UserRound,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
   AssistenteDoMes,
   definirRecorrente,
@@ -31,12 +35,27 @@ import {
   esquecerAnalises,
   mudarCategoria,
   ocultarTransacao,
+  adicionarExtrato,
+  apagarConta,
+  baixarMeusDados,
+  buscarConta,
+  enderecoDeEntrar,
   sair,
-  sessaoAberta,
+  salvarDaDemonstracao,
+  type Conta,
   type Historico,
 } from '../../modules/admin'
 import { periodoDosMeses, type EdicaoDoHistorico } from '../../modules/dashboard'
-import { comAjuste, enviarExtrato, esquecerArquivos, iguaisA, type Ajuste, type TransacaoCategorizada } from '../../modules/import'
+import {
+  comAjuste,
+  enviarExtrato,
+  esquecerArquivos,
+  iguaisA,
+  lerArquivosSalvos,
+  salvarArquivos,
+  type Ajuste,
+  type TransacaoCategorizada,
+} from '../../modules/import'
 import { BotaoDeOcultarValores, BotaoDeTema, Dialogo, EsqueletoDoPainel, folhaNoCelular, formatarMesCurto } from '../../shared'
 import { useResultado } from '../contextoDoResultado'
 import { AvisoFlutuante, type Aviso } from './AvisoFlutuante'
@@ -124,6 +143,19 @@ function DashboardDaDemonstracao() {
     setAviso({ texto: 'O arquivo saiu deste navegador. O resumo continua aberto até você fechar a aba.' })
   }
 
+  // O login sai da página: o arquivo espera neste navegador e vai para a conta na volta, porque a pessoa pediu.
+  async function salvarNaConta() {
+    await salvarArquivos(arquivos)
+    window.location.assign(enderecoDeEntrar('salvar'))
+  }
+
+  const botaoDeSalvar = (className: string) => (
+    <button type="button" onClick={() => void salvarNaConta()} className={`flex items-center gap-2 ${className}`}>
+      <LogIn aria-hidden className="size-4" />
+      <span>Salvar na minha conta</span>
+    </button>
+  )
+
   return (
     <Moldura
       base="/dashboard"
@@ -141,14 +173,18 @@ function DashboardDaDemonstracao() {
         </button>
       }
       acaoDaBarra={
-        <button type="button" onClick={trocarExtrato} className={itemDoMenu(false)}>
-          <Upload aria-hidden className="size-5 opacity-70" />
-          Trocar extrato
-        </button>
+        <>
+          <button type="button" onClick={trocarExtrato} className={itemDoMenu(false)}>
+            <Upload aria-hidden className="size-5 opacity-70" />
+            Trocar extrato
+          </button>
+          {botaoDeSalvar(itemDoMenu(false))}
+        </>
       }
+      sair={botaoDeSalvar(itemDoMenuDoTopo)}
       rodape={
         <>
-          O servidor não guarda nada. O arquivo fica só neste navegador por 7 dias.
+          O servidor não guarda nada. O arquivo fica só neste navegador por 7 dias. Para guardar o histórico, entre e salve na sua conta.
           <button type="button" onClick={() => void esquecerDoNavegador()} className="font-medium text-primaria underline underline-offset-4">
             Esquecer arquivo
           </button>
@@ -163,29 +199,39 @@ type Estado =
   | { tipo: 'carregando' }
   | { tipo: 'sem-sessao' }
   | { tipo: 'erro'; mensagem: string }
-  | { tipo: 'pronto'; historico: Historico }
+  | { tipo: 'pronto'; historico: Historico; conta: Conta }
 
-/** Área admin: o histórico vem do Postgres, e cada extrato incluído soma ao que já existe. Sem sessão, volta para a entrada. */
+/** A conta: o histórico vem do Postgres, só o dela, e cada extrato incluído soma ao que já existe. Sem sessão, volta para a entrada. */
 function DashboardDoAdmin() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' })
   const [aviso, setAviso] = useState<Aviso | null>(null)
   // Cada mudança no histórico muda a versão, e o efeito busca o histórico de novo.
   const [versao, setVersao] = useState(0)
   const navegar = useNavigate()
+  const [parametros] = useSearchParams()
+  const salvarAoEntrar = useRef(parametros.has('salvar'))
 
   useEffect(() => {
     let ativo = true
-    sessaoAberta().then(async (aberta) => {
+    buscarConta().then(async (conta) => {
       if (!ativo) return
-      if (!aberta) return setEstado({ tipo: 'sem-sessao' })
+      if (!conta) return setEstado({ tipo: 'sem-sessao' })
+      // Voltou do login pelo "Salvar na minha conta" da demonstração: uma vez só, antes de ler o histórico.
+      if (salvarAoEntrar.current) {
+        salvarAoEntrar.current = false
+        navegar('/admin', { replace: true })
+        const mensagem = await salvarDaDemonstracao({ ler: lerArquivosSalvos, enviar: adicionarExtrato, esquecer: esquecerArquivos })
+        if (!ativo) return
+        setAviso({ texto: mensagem })
+      }
       const resultado = await buscarHistorico()
       if (!ativo) return
-      setEstado(resultado.ok ? { tipo: 'pronto', historico: resultado.historico } : { tipo: 'erro', mensagem: resultado.mensagem })
+      setEstado(resultado.ok ? { tipo: 'pronto', historico: resultado.historico, conta } : { tipo: 'erro', mensagem: resultado.mensagem })
     })
     return () => {
       ativo = false
     }
-  }, [versao])
+  }, [versao, navegar])
 
   const mostrar = (texto: string) => setAviso({ texto })
 
@@ -257,6 +303,24 @@ function DashboardDoAdmin() {
     navegar('/admin/entrar', { replace: true })
   }
 
+  async function baixarDados() {
+    const resultado = await baixarMeusDados()
+    if (!resultado.ok) return mostrar(resultado.mensagem)
+    const endereco = URL.createObjectURL(resultado.arquivo)
+    const link = document.createElement('a')
+    link.href = endereco
+    link.download = 'meus-dados-hds-finance.json'
+    link.click()
+    URL.revokeObjectURL(endereco)
+  }
+
+  async function apagarATodaAConta() {
+    if (!window.confirm('Apagar a sua conta e todo o histórico guardado? Não dá para desfazer.')) return
+    const resultado = await apagarConta()
+    if (!resultado.ok) return mostrar(resultado.mensagem)
+    navegar('/admin/entrar', { replace: true })
+  }
+
   if (estado.tipo === 'sem-sessao') return <Navigate to="/admin/entrar" replace />
   if (estado.tipo === 'carregando') return <EsqueletoDoPainel rotulo="Lendo o histórico…" />
   if (estado.tipo === 'erro') {
@@ -278,7 +342,7 @@ function DashboardDoAdmin() {
     )
   }
 
-  const { historico } = estado
+  const { historico, conta } = estado
   const botaoDeIncluir = (rotulo?: string, className = acaoDoTopo) => (
     <AdicionarExtrato aoImportar={(mensagem) => mudou(mensagem)} rotulo={rotulo} className={className} />
   )
@@ -287,7 +351,7 @@ function DashboardDoAdmin() {
     return (
       <TelaCheia>
         <h1 className="text-4xl font-bold tracking-[-0.03em] text-texto">Nenhum extrato ainda</h1>
-        <span>O histórico fica guardado só para você, no banco da área admin.</span>
+        <span>O histórico fica guardado só para você, na sua conta.</span>
         {botaoDeIncluir('Incluir o primeiro extrato', 'rounded-full bg-primaria px-6 py-3 font-semibold text-primaria-texto')}
         {aviso && <span role="status">{aviso.texto}</span>}
       </TelaCheia>
@@ -314,21 +378,44 @@ function DashboardDoAdmin() {
       acao={botaoDeIncluir()}
       acaoDaBarra={botaoDeIncluir('Incluir extrato', itemDoMenu(false))}
       sair={
-        <button
-          type="button"
-          onClick={() => void sairDaConta()}
-          className="flex w-full items-center gap-3 rounded-xl p-2 px-3 text-texto-suave transition-colors hover:bg-fundo hover:text-saida"
-        >
-          <LogOut aria-hidden className="size-5" />
-          Sair
-        </button>
+        <>
+          <div className="flex items-center gap-3 px-3 py-2">
+            {conta.foto ? (
+              <img src={conta.foto} alt="" referrerPolicy="no-referrer" className="size-8 rounded-full" />
+            ) : (
+              <UserRound aria-hidden className="size-8 rounded-full bg-fundo p-1.5 text-texto-suave" />
+            )}
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate font-medium text-texto">{conta.nome}</span>
+              <span className="truncate text-sm text-texto-suave">{conta.email}</span>
+            </span>
+          </div>
+          <button type="button" onClick={() => void baixarDados()} className={itemDoMenuDoTopo}>
+            <Download aria-hidden className="size-5" />
+            Baixar meus dados
+          </button>
+          <button
+            type="button"
+            onClick={() => void apagarATodaAConta()}
+            className={`${itemDoMenuDoTopo} hover:text-saida`}
+          >
+            <Trash2 aria-hidden className="size-5" />
+            Apagar minha conta
+          </button>
+          <button type="button" onClick={() => void sairDaConta()} className={`${itemDoMenuDoTopo} hover:text-saida`}>
+            <LogOut aria-hidden className="size-5" />
+            Sair
+          </button>
+        </>
       }
-      rodape={`© ${new Date().getFullYear()} hds finance · admin`}
+      rodape={`© ${new Date().getFullYear()} hds finance`}
       aviso={aviso}
       fecharAviso={() => setAviso(null)}
     />
   )
 }
+
+const itemDoMenuDoTopo = 'flex w-full items-center gap-3 rounded-xl p-2 px-3 text-texto-suave transition-colors hover:bg-fundo hover:text-texto'
 
 function TelaCheia({ children }: { children: ReactNode }) {
   return (
@@ -355,7 +442,7 @@ type MolduraProps = {
   fecharAviso?: () => void
 }
 
-/** As preferências que não precisam ficar à mostra: tema e sair. Fecha com Esc ou clique fora. */
+/** O que não precisa ficar à mostra: tema e, conforme o modo, a conta ou o salvar na conta. Fecha com Esc ou clique fora. */
 function MenuDoTopo({ sair }: { sair?: ReactNode }) {
   const [aberto, setAberto] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
@@ -391,7 +478,7 @@ function MenuDoTopo({ sair }: { sair?: ReactNode }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 mt-2 flex w-48 origin-top-right flex-col gap-1 rounded-2xl border border-borda bg-superficie p-2"
+            className="absolute right-0 mt-2 flex w-64 origin-top-right flex-col gap-1 rounded-2xl border border-borda bg-superficie p-2"
           >
             <BotaoDeTema comRotulo className="w-full rounded-xl px-3" />
             {sair}

@@ -6,7 +6,7 @@ import { mesDeExemplo } from './exemplo'
 
 const SUAVE = [0.22, 1, 0.36, 1] as const
 
-const garantias = ['Grátis, sem cadastro e sem a senha do banco.', 'O arquivo é lido na hora e descartado.']
+const garantias = ['Grátis, sem cadastro para testar e sem a senha do banco.', 'O arquivo é lido na hora e descartado.']
 
 const maioresCategorias = [...mesDeExemplo.gastosPorCategoria].sort((a, b) => b.valor - a.valor).slice(0, 3)
 

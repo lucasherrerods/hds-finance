@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using HdsFinance.Application.Acesso;
@@ -57,37 +56,5 @@ public sealed class AssinadorHmac : IAssinador
 
         bytes = bytes[..escritos];
         return true;
-    }
-}
-
-public sealed class GeradorDeCodigoAleatorio : IGeradorDeCodigo
-{
-    public string NovoCodigo() => RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("000000", System.Globalization.CultureInfo.InvariantCulture);
-}
-
-/// <summary>Janela deslizante só em memória: some quando a api reinicia e nunca guarda o endereço, só a chave resumida.</summary>
-public sealed class LimiteDeEnviosEmMemoria(TimeProvider tempo) : ILimiteDeEnvios
-{
-    private readonly ConcurrentDictionary<string, Queue<DateTimeOffset>> _envios = new();
-
-    public bool Permitir(string chave, int maximo, TimeSpan janela)
-    {
-        var agora = tempo.GetUtcNow();
-        var fila = _envios.GetOrAdd(chave, _ => new Queue<DateTimeOffset>());
-        lock (fila)
-        {
-            while (fila.Count > 0 && fila.Peek() <= agora - janela)
-            {
-                fila.Dequeue();
-            }
-
-            if (fila.Count >= maximo)
-            {
-                return false;
-            }
-
-            fila.Enqueue(agora);
-            return true;
-        }
     }
 }

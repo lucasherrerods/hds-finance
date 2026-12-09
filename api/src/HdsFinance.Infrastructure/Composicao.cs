@@ -62,14 +62,20 @@ public static class Composicao
         return services;
     }
 
-    /// <summary>A área admin só liga com o e-mail do admin e a conexão do banco configurados.</summary>
-    public static bool AdminConfigurado(IConfiguration configuracao) =>
-        !string.IsNullOrWhiteSpace(configuracao["Admin:Email"]) && !string.IsNullOrWhiteSpace(configuracao.GetConnectionString(ConexaoDoBanco));
+    /// <summary>As contas só ligam com a conexão do banco e o cliente do Google configurados.</summary>
+    public static bool ContasConfiguradas(IConfiguration configuracao) =>
+        !string.IsNullOrWhiteSpace(configuracao.GetConnectionString(ConexaoDoBanco))
+        && (configuracao.GetSection(OpcoesDoGoogle.Secao).Get<OpcoesDoGoogle>()?.Configurado ?? false);
 
-    /// <summary>Admin: histórico no Postgres, login por código no e-mail do admin e fechamento enviado para ele.</summary>
+    /// <summary>
+    /// Contas: login com o Google, histórico de cada um no Postgres e fechamento enviado para o e-mail da conta.
+    /// Tudo o que é gravado ou lido passa pelo <see cref="UsuarioAtual"/> da requisição.
+    /// </summary>
     public static IServiceCollection AdicionarAdmin(this IServiceCollection services, IConfiguration configuracao)
     {
+        services.AddScoped<UsuarioAtual>();
         services.AddDbContext<BancoDoAdmin>(o => o.UseNpgsql(configuracao.GetConnectionString(ConexaoDoBanco)));
+        services.AddScoped<IRepositorioDeUsuarios, UsuariosPostgres>();
         services.AddScoped<IRepositorioDeTransacoes, RepositorioPostgres>();
         // Só o admin lê o Nubank; a demonstração continua com os leitores do Inter.
         services.AddScoped(provedor => new ImportarExtrato(
@@ -128,22 +134,25 @@ public static class Composicao
 
         services.Configure<OpcoesDoTelegram>(configuracao.GetSection(OpcoesDoTelegram.Secao));
         // O token vai na URL da Bot API: sem os loggers do HttpClient, ele nunca chega ao log.
-        services.AddHttpClient<IMensageiro, MensageiroTelegram>(cliente =>
+        services.AddHttpClient<MensageiroTelegram>(cliente =>
         {
             cliente.BaseAddress = new Uri(configuracao[$"{OpcoesDoTelegram.Secao}:Endereco"] ?? OpcoesDoTelegram.EnderecoPadrao);
             cliente.Timeout = TimeSpan.FromSeconds(30);
         }).RemoveAllLoggers();
+        services.AddScoped<IMensageiro>(provedor =>
+            new MensageiroDoDono(provedor.GetRequiredService<MensageiroTelegram>(), provedor.GetRequiredService<UsuarioAtual>()));
 
-        // Sem chave configurada, uma aleatória vale até a api reiniciar: o admin entra de novo depois disso.
+        // Sem chave configurada, uma aleatória vale até a api reiniciar: quem entrou precisa entrar de novo depois disso.
         var chave = configuracao["Admin:ChaveDeAssinatura"] is { Length: > 0 } definida
             ? definida
             : Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
         services.AddSingleton<IAssinador>(new AssinadorHmac(chave));
-        services.AddSingleton<IGeradorDeCodigo, GeradorDeCodigoAleatorio>();
-        services.AddSingleton<ILimiteDeEnvios, LimiteDeEnviosEmMemoria>();
-        services.AddSingleton(new ConfiguracaoDoAdmin(configuracao["Admin:Email"]!));
-        services.AddSingleton<IEnvioEmSegundoPlano, EnvioEmSegundoPlano>();
-        services.AddSingleton<AcessoDoAdmin>();
+        services.AddSingleton(new ConfiguracaoDoDono(configuracao["Admin:Email"]));
+        services.Configure<OpcoesDoGoogle>(configuracao.GetSection(OpcoesDoGoogle.Secao));
+        // O código e o token do Google não podem chegar ao log.
+        services.AddHttpClient<IProvedorDeIdentidade, ProvedorGoogle>(cliente => cliente.Timeout = TimeSpan.FromSeconds(10)).RemoveAllLoggers();
+        services.AddScoped<AcessoComGoogle>();
+        services.AddScoped<MinhaConta>();
         return services;
     }
 

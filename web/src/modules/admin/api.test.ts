@@ -5,13 +5,14 @@ import {
   apagarMes,
   apagarTransacao,
   buscarHistorico,
-  confirmarCodigo,
+  apagarConta,
+  baixarMeusDados,
+  buscarConta,
   corrigirCategoria,
   criarToken,
+  enderecoDeEntrar,
   enviarFechamento,
-  pedirCodigo,
   revogarToken,
-  sessaoAberta,
 } from './api'
 
 afterEach(() => {
@@ -93,33 +94,45 @@ describe('corrigirCategoria', () => {
 })
 
 describe('acesso', () => {
-  it('pede o código e confirma, sempre com o cookie e o cabeçalho do admin', async () => {
+  it('entra pelo endereço do google na api, levando o destino quando é para salvar a demonstração', () => {
     vi.stubEnv('VITE_URL_DA_API', 'http://api.test')
-    const fetchFalso = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+
+    expect(enderecoDeEntrar()).toBe('http://api.test/admin/google/entrar')
+    expect(enderecoDeEntrar('salvar')).toBe('http://api.test/admin/google/entrar?destino=salvar')
+  })
+
+  it('lê a conta da sessão, sempre com o cookie e o cabeçalho do admin', async () => {
+    vi.stubEnv('VITE_URL_DA_API', 'http://api.test')
+    const conta = { email: 'ana@exemplo.com', nome: 'Ana', foto: null }
+    const fetchFalso = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(conta), { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
     vi.stubGlobal('fetch', fetchFalso)
 
-    expect(await pedirCodigo('eu@exemplo.com')).toEqual({ ok: true })
-    expect(await confirmarCodigo('123456')).toEqual({ ok: true })
-
-    const [[urlDoCodigo, codigo], [urlDaConfirmacao, confirmacao]] = fetchFalso.mock.calls
-    expect(urlDoCodigo).toBe('http://api.test/admin/acesso/codigo')
-    expect(JSON.parse(codigo.body)).toEqual({ email: 'eu@exemplo.com' })
-    expect(codigo.credentials).toBe('include')
-    expect(urlDaConfirmacao).toBe('http://api.test/admin/acesso/confirmar')
-    expect(JSON.parse(confirmacao.body)).toEqual({ codigo: '123456' })
+    expect(await buscarConta()).toEqual(conta)
+    expect(await buscarConta()).toBeNull()
+    const [url, opcoes] = fetchFalso.mock.calls[0]
+    expect(url).toBe('http://api.test/admin/acesso/sessao')
+    expect(opcoes.credentials).toBe('include')
+    expect(opcoes.headers['X-Hds-Admin']).toBe('1')
   })
 
-  it('mostra a mensagem do código errado', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: 'O código não confere.' }), { status: 400 })))
+  it('apaga a conta pelo DELETE e baixa os dados como arquivo', async () => {
+    vi.stubEnv('VITE_URL_DA_API', 'http://api.test')
+    const fetchFalso = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response('{"transacoes":[]}', { status: 200 }))
+    vi.stubGlobal('fetch', fetchFalso)
 
-    expect(await confirmarCodigo('000000')).toEqual({ ok: false, mensagem: 'O código não confere.' })
-  })
+    expect(await apagarConta()).toEqual({ ok: true })
+    const dados = await baixarMeusDados()
 
-  it('sabe se a sessão está aberta', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(null, { status: 204 })).mockResolvedValueOnce(new Response(null, { status: 401 })))
-
-    expect(await sessaoAberta()).toBe(true)
-    expect(await sessaoAberta()).toBe(false)
+    expect(fetchFalso.mock.calls[0][0]).toBe('http://api.test/admin/conta')
+    expect(fetchFalso.mock.calls[0][1].method).toBe('DELETE')
+    expect(fetchFalso.mock.calls[1][0]).toBe('http://api.test/admin/conta/dados')
+    expect(dados.ok && (await dados.arquivo.text())).toBe('{"transacoes":[]}')
   })
 })
 

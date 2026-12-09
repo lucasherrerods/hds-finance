@@ -24,6 +24,9 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
 
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.CategoriaAprendidaSalva", b =>
                 {
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Chave")
                         .HasColumnType("text");
 
@@ -35,7 +38,7 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.HasKey("Chave");
+                    b.HasKey("UsuarioId", "Chave");
 
                     b.ToTable("CategoriasAprendidas");
                 });
@@ -54,13 +57,21 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.Property<string>("SaldoFinal")
                         .HasColumnType("character varying(64)");
 
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
 
                     b.ToTable("Extratos");
                 });
 
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.MesEnviado", b =>
                 {
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Ano")
                         .HasColumnType("integer");
 
@@ -70,13 +81,16 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.Property<long>("EnviadoEm")
                         .HasColumnType("bigint");
 
-                    b.HasKey("Ano", "Mes");
+                    b.HasKey("UsuarioId", "Ano", "Mes");
 
                     b.ToTable("MesesEnviados");
                 });
 
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.OrcamentoSalvo", b =>
                 {
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Grupo")
                         .HasColumnType("text");
 
@@ -84,13 +98,16 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                         .IsRequired()
                         .HasColumnType("character varying(64)");
 
-                    b.HasKey("Grupo");
+                    b.HasKey("UsuarioId", "Grupo");
 
                     b.ToTable("Orcamentos");
                 });
 
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.RecorrenteSalvo", b =>
                 {
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Chave")
                         .HasColumnType("text");
 
@@ -107,7 +124,7 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.Property<string>("Valor")
                         .HasColumnType("character varying(64)");
 
-                    b.HasKey("Chave");
+                    b.HasKey("UsuarioId", "Chave");
 
                     b.ToTable("Recorrentes");
                 });
@@ -134,10 +151,15 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.Property<long?>("UsadoEm")
                         .HasColumnType("bigint");
 
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Resumo")
                         .IsUnique();
+
+                    b.HasIndex("UsuarioId");
 
                     b.ToTable("TokensDoAtalho");
                 });
@@ -185,16 +207,53 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Valor")
                         .IsRequired()
                         .HasColumnType("character varying(64)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Chave")
+                    b.HasIndex("UsuarioId", "Chave")
                         .IsUnique();
 
                     b.ToTable("Transacoes");
+                });
+
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.UsuarioSalvo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("CriadoEm")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Foto")
+                        .HasColumnType("text");
+
+                    b.Property<string>("GoogleId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email");
+
+                    b.HasIndex("GoogleId")
+                        .IsUnique();
+
+                    b.ToTable("Usuarios");
                 });
 #pragma warning restore 612, 618
         }

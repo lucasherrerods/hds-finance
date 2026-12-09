@@ -27,6 +27,9 @@ export function Cabecalho() {
 
         <div className="flex items-center gap-2">
           <BotaoDeTema />
+          <Link to="/admin/entrar" className="rounded-full px-4 py-2 font-medium text-texto-suave transition-colors hover:text-texto">
+            Entrar
+          </Link>
           <Link
             to="/testar"
             className="rounded-full bg-primaria px-4 py-2 font-semibold text-primaria-texto transition-transform hover:-translate-y-0.5"

@@ -20,7 +20,7 @@ public sealed class OpcoesDeEmail
 
     public string? Remetente { get; set; }
 
-    /// <summary>Só na área admin: o e-mail que recebe o fechamento.</summary>
+    /// <summary>Só para a Cli, sem conta: com alguém logado, o fechamento vai para o e-mail da conta.</summary>
     public string? Destinatario { get; set; }
 
     public string Endereco { get; set; } = EnderecoPadrao;
@@ -76,10 +76,12 @@ public sealed class EnvioDeEmailResend(HttpClient cliente, IOptions<OpcoesDeEmai
 }
 
 /// <summary>
-/// Área admin: manda o fechamento e o resumo semanal para o admin. O fechamento não traz valores no corpo, tudo fica no PDF anexo;
-/// o resumo semanal é curto e vai no próprio corpo, só para o e-mail do admin.
+/// Manda o fechamento e o resumo semanal para o e-mail da conta logada. O fechamento não traz valores no corpo, tudo fica no PDF anexo;
+/// o resumo semanal é curto e vai no próprio corpo, só para o dono dos dados.
 /// </summary>
-public sealed class NotificadorEmail(IEnvioDeEmail envio, IOptions<OpcoesDeEmail> opcoes) : INotificador, INotificadorSemanal
+public sealed class NotificadorEmail(
+    IEnvioDeEmail envio, IOptions<OpcoesDeEmail> opcoes, UsuarioAtual? usuario = null, IRepositorioDeUsuarios? usuarios = null)
+    : INotificador, INotificadorSemanal
 {
     public Task<ResultadoDoEnvio> EnviarAsync(MesDeReferencia mes, byte[] pdf, CancellationToken cancelamento = default)
     {
@@ -94,8 +96,13 @@ public sealed class NotificadorEmail(IEnvioDeEmail envio, IOptions<OpcoesDeEmail
             null,
             cancelamento);
 
-    private Task<ResultadoDoEnvio> Enviar(string assunto, string html, AnexoDoEmail? anexo, CancellationToken cancelamento) =>
-        opcoes.Value.Destinatario is { Length: > 0 } destinatario
-            ? envio.EnviarAsync(new EmailParaEnviar(destinatario, assunto, html, anexo), cancelamento)
-            : Task.FromResult<ResultadoDoEnvio>(new ResultadoDoEnvio.Falha("E-mail não configurado: defina Email:Destinatario."));
+    private async Task<ResultadoDoEnvio> Enviar(string assunto, string html, AnexoDoEmail? anexo, CancellationToken cancelamento) =>
+        await DestinatarioAsync(cancelamento) is { Length: > 0 } destinatario
+            ? await envio.EnviarAsync(new EmailParaEnviar(destinatario, assunto, html, anexo), cancelamento)
+            : new ResultadoDoEnvio.Falha("Sem destinatário: entre com uma conta ou defina Email:Destinatario.");
+
+    private async Task<string?> DestinatarioAsync(CancellationToken cancelamento) =>
+        usuario is { Definido: true } && usuarios is not null && await usuarios.ObterAsync(usuario.Id, cancelamento) is { } conta
+            ? conta.Email
+            : usuario is null or { Definido: false } or { Dono: true } ? opcoes.Value.Destinatario : null;
 }

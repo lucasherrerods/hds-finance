@@ -6,7 +6,9 @@ using HdsFinance.Application.Assistente;
 using HdsFinance.Application.Categorias;
 using HdsFinance.Application.Extratos;
 using HdsFinance.Domain;
+using HdsFinance.Infrastructure.Acesso;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace HdsFinance.Api.Admin;
 
@@ -46,9 +48,14 @@ public sealed record CorrecaoJson(string Descricao, string Categoria);
 
 public sealed record ImportacaoJson(int TransacoesNovas, int Duplicadas, string Fechamento);
 
-public sealed record PedidoDeCodigoJson(string Email);
+public sealed record UsuarioJson(string Email, string Nome, string? Foto);
 
-public sealed record ConfirmacaoJson(string Codigo);
+/// <summary>A transação como está guardada, sem as contas do painel.</summary>
+public sealed record TransacaoExportadaJson(DateOnly Data, string Descricao, decimal Valor, string Tipo, string? Categoria, bool Oculta, string Banco);
+
+public sealed record DadosDaContaJson(
+    UsuarioJson Usuario, IReadOnlyList<TransacaoExportadaJson> Transacoes, IReadOnlyDictionary<string, decimal> Orcamentos,
+    IReadOnlyList<RecorrenteDefinida> Recorrentes, IReadOnlyList<CategoriaAprendida> CategoriasAprendidas);
 
 public sealed record CategoriaDaTransacaoJson(string Chave, string? Categoria);
 
@@ -77,13 +84,18 @@ public sealed record TokenCriadoJson(int Id, string Nome, DateTimeOffset CriadoE
 
 public sealed record TransacaoParaApagarJson(DateOnly Data, decimal Valor, string Descricao);
 
-/// <summary>Rotas da área admin: só o e-mail do admin entra, e os dados ficam no Postgres.</summary>
+/// <summary>Rotas das contas: quem entra com o Google vê e muda só os próprios dados, guardados no Postgres.</summary>
 public static class RotasDoAdmin
 {
     public const string CookieDaSessao = "hds_admin_sessao";
-    public const string CookieDoDesafio = "hds_admin_desafio";
-    public const string CookieDoDispositivo = "hds_admin_dispositivo";
+    public const string CookieDoEstado = "hds_google_estado";
+    public const string CookieDoDestino = "hds_google_destino";
     public const string PoliticaDoLogin = "login";
+    public const string DestinoSalvar = "salvar";
+
+    /// <summary>As rotas que o atalho do iPhone chama com o token dele; o resto do /admin só abre com a sessão.</summary>
+    private static readonly HashSet<string> RotasDoToken =
+        ["/admin/atalho/lancamentos", "/admin/atalho/resumo", "/admin/atalho/resumo-semanal"];
 
     /// <summary>
     /// Toda rota do admin exige este cabeçalho. Um site de fora não consegue mandá-lo sem passar pelo CORS,
@@ -91,27 +103,70 @@ public static class RotasDoAdmin
     /// </summary>
     public const string CabecalhoDoAdmin = "X-Hds-Admin";
 
+    /// <summary>
+    /// Descobre de quem é a requisição antes de qualquer serviço ser montado: os repositórios e as regras
+    /// aprendidas já nascem filtrados pela conta. As rotas do atalho aceitam só o token; as outras, só a sessão.
+    /// </summary>
+    public static IApplicationBuilder UsarContas(this IApplicationBuilder app) => app.Use(async (contexto, proximo) =>
+    {
+        if (contexto.Request.Path.StartsWithSegments("/admin"))
+        {
+            await IdentificarAsync(contexto);
+        }
+
+        await proximo(contexto);
+    });
+
+    private static async Task IdentificarAsync(HttpContext contexto)
+    {
+        var servicos = contexto.RequestServices;
+        var cancelamento = contexto.RequestAborted;
+        Guid? id;
+        if (RotasDoToken.Contains(contexto.Request.Path.Value?.TrimEnd('/') ?? string.Empty))
+        {
+            var autorizacao = contexto.Request.Headers.Authorization.ToString();
+            var token = autorizacao.StartsWith("Bearer ", StringComparison.Ordinal) ? autorizacao["Bearer ".Length..].Trim() : string.Empty;
+            id = await servicos.GetRequiredService<TokensDoAtalho>().DonoAsync(token, cancelamento);
+        }
+        else
+        {
+            id = servicos.GetRequiredService<AcessoComGoogle>().AbrirSessao(contexto.Request.Cookies[CookieDaSessao]);
+        }
+
+        // A conta pode ter sido apagada com a sessão ainda no navegador.
+        if (id is { } conta && await servicos.GetRequiredService<IRepositorioDeUsuarios>().ObterAsync(conta, cancelamento) is { } usuario)
+        {
+            var dono = servicos.GetRequiredService<ConfiguracaoDoDono>().Email is { Length: > 0 } email
+                && string.Equals(email.Trim(), usuario.Email, StringComparison.OrdinalIgnoreCase);
+            servicos.GetRequiredService<UsuarioAtual>().Definir(usuario.Id, dono);
+        }
+    }
+
     public static void MapearAdmin(this IEndpointRouteBuilder app)
     {
+        // O navegador vai e volta do Google numa navegação comum, sem o cabeçalho do admin.
+        var google = app.MapGroup("/admin/google").RequireRateLimiting(PoliticaDoLogin);
+        google.MapGet("/entrar", EntrarComGoogle);
+        google.MapGet("/retorno", RetornoDoGoogleAsync);
+
         var admin = app.MapGroup("/admin")
             .DisableAntiforgery()
             .AddEndpointFilter(ExigirCabecalhoAsync);
 
         var acesso = admin.MapGroup("/acesso");
-        acesso.MapPost("/codigo", PedirCodigo).RequireRateLimiting(PoliticaDoLogin);
-        acesso.MapPost("/confirmar", Confirmar).RequireRateLimiting(PoliticaDoLogin);
         acesso.MapPost("/sair", Sair);
-        acesso.MapGet("/sessao", (HttpContext contexto, AcessoDoAdmin acessoDoAdmin) =>
-            SessaoAberta(contexto, acessoDoAdmin) ? Results.NoContent() : NaoAutenticado());
+        acesso.MapGet("/sessao", SessaoAsync);
 
         // O atalho do iPhone não tem a sessão: entra com o próprio token, que só serve para estas rotas.
-        var atalho = admin.MapGroup("/atalho").AddEndpointFilter(ExigirTokenDoAtalhoAsync);
+        var atalho = admin.MapGroup("/atalho").AddEndpointFilter(ExigirUsuarioAsync);
         atalho.MapPost("/lancamentos", RegistrarCompraDoAtalhoAsync);
         atalho.MapGet("/resumo", ResumoDoWidgetAsync);
         // Chamado toda segunda por um agendador de fora: a api pode estar dormindo e não tem relógio próprio.
         atalho.MapPost("/resumo-semanal", EnviarResumoSemanalAsync);
 
-        var protegidas = admin.MapGroup(string.Empty).AddEndpointFilter(ExigirSessaoAsync);
+        var protegidas = admin.MapGroup(string.Empty).AddEndpointFilter(ExigirUsuarioAsync);
+        protegidas.MapGet("/conta/dados", ExportarAsync);
+        protegidas.MapDelete("/conta", ApagarContaAsync);
         protegidas.MapGet("/atalho/tokens", ListarTokensAsync);
         protegidas.MapPost("/atalho/tokens", CriarTokenAsync);
         protegidas.MapDelete("/atalho/tokens/{id:int}", RevogarTokenAsync);
@@ -145,63 +200,65 @@ public static class RotasDoAdmin
             ? await proximo(contexto)
             : Results.Problem(title: "Requisição recusada", statusCode: StatusCodes.Status400BadRequest);
 
-    private static async ValueTask<object?> ExigirTokenDoAtalhoAsync(EndpointFilterInvocationContext contexto, EndpointFilterDelegate proximo)
-    {
-        var autorizacao = contexto.HttpContext.Request.Headers.Authorization.ToString();
-        var token = autorizacao.StartsWith("Bearer ", StringComparison.Ordinal) ? autorizacao["Bearer ".Length..].Trim() : string.Empty;
-        var tokens = contexto.HttpContext.RequestServices.GetRequiredService<TokensDoAtalho>();
-        return await tokens.ValidoAsync(token, contexto.HttpContext.RequestAborted)
-            ? await proximo(contexto)
-            : Results.Problem(title: "Não autenticado", statusCode: StatusCodes.Status401Unauthorized);
-    }
-
-    private static async ValueTask<object?> ExigirSessaoAsync(EndpointFilterInvocationContext contexto, EndpointFilterDelegate proximo) =>
-        SessaoAberta(contexto.HttpContext, contexto.HttpContext.RequestServices.GetRequiredService<AcessoDoAdmin>())
+    private static async ValueTask<object?> ExigirUsuarioAsync(EndpointFilterInvocationContext contexto, EndpointFilterDelegate proximo) =>
+        contexto.HttpContext.RequestServices.GetRequiredService<UsuarioAtual>().Definido
             ? await proximo(contexto)
             : NaoAutenticado();
 
-    private static bool SessaoAberta(HttpContext contexto, AcessoDoAdmin acesso) =>
-        contexto.Request.Cookies[CookieDaSessao] is { } sessao && acesso.SessaoValida(sessao);
-
     private static IResult NaoAutenticado() =>
-        Results.Problem(title: "Não autenticado", detail: "Entre com o código enviado ao seu e-mail.", statusCode: StatusCodes.Status401Unauthorized);
-
-    private static IResult PedirCodigo(PedidoDeCodigoJson pedido, AcessoDoAdmin acesso, HttpContext contexto)
-    {
-        var resultado = acesso.PedirCodigo(pedido.Email ?? string.Empty, Origem(contexto), contexto.Request.Cookies[CookieDoDispositivo]);
-        if (resultado is ResultadoDoPedidoDeCodigo.CodigoEnviado enviado)
-        {
-            Gravar(contexto, CookieDoDesafio, enviado.Desafio, AcessoDoAdmin.ValidadeDoCodigo);
-        }
-
-        return RespostasHttp.De(resultado);
-    }
+        Results.Problem(title: "Não autenticado", detail: "Entre com a sua conta do Google.", statusCode: StatusCodes.Status401Unauthorized);
 
     private static string Origem(HttpContext contexto) => contexto.Connection.RemoteIpAddress?.ToString() ?? "desconhecido";
 
-    /// <summary>Por IP, menos para o navegador que já entrou: ele tem o limite próprio do caso de uso.</summary>
     public static RateLimitPartition<string> LimiteDoLogin(HttpContext contexto, int porMinuto) =>
-        contexto.RequestServices.GetService<AcessoDoAdmin>()?.DispositivoConhecido(contexto.Request.Cookies[CookieDoDispositivo]) == true
-            ? RateLimitPartition.GetNoLimiter("dispositivo")
-            : RateLimitPartition.GetFixedWindowLimiter(Origem(contexto), _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = porMinuto,
-                Window = TimeSpan.FromMinutes(1),
-            });
-
-    private static IResult Confirmar(ConfirmacaoJson confirmacao, AcessoDoAdmin acesso, HttpContext contexto)
-    {
-        var desafio = contexto.Request.Cookies[CookieDoDesafio] ?? string.Empty;
-        var resultado = acesso.Confirmar(confirmacao.Codigo ?? string.Empty, desafio);
-        if (resultado is ResultadoDaConfirmacao.Confirmado confirmado)
+        RateLimitPartition.GetFixedWindowLimiter(Origem(contexto), _ => new FixedWindowRateLimiterOptions
         {
-            Apagar(contexto, CookieDoDesafio);
-            Gravar(contexto, CookieDoDispositivo, confirmado.Dispositivo, AcessoDoAdmin.ValidadeDoDispositivo);
-            Gravar(contexto, CookieDaSessao, confirmado.Sessao, AcessoDoAdmin.ValidadeDaSessao);
+            PermitLimit = porMinuto,
+            Window = TimeSpan.FromMinutes(1),
+        });
+
+    /// <summary>Com destino "salvar", a volta abre o painel pronto para guardar o que foi processado na demonstração.</summary>
+    private static IResult EntrarComGoogle(AcessoComGoogle acesso, HttpContext contexto, string? destino)
+    {
+        var inicio = acesso.Iniciar();
+        Gravar(contexto, CookieDoEstado, inicio.Estado, AcessoComGoogle.ValidadeDoEstado, SameSiteMode.Lax);
+        if (destino == DestinoSalvar)
+        {
+            Gravar(contexto, CookieDoDestino, DestinoSalvar, AcessoComGoogle.ValidadeDoEstado, SameSiteMode.Lax);
+        }
+        else
+        {
+            Apagar(contexto, CookieDoDestino);
         }
 
-        return RespostasHttp.De(resultado);
+        return Results.Redirect(inicio.Endereco);
     }
+
+    /// <summary>
+    /// Em produção o navegador vê /api/admin/google/retorno no domínio do site, então o redirecionamento relativo
+    /// para /admin cai no front. O motivo de uma recusa nunca vai na URL.
+    /// </summary>
+    private static async Task<IResult> RetornoDoGoogleAsync(
+        AcessoComGoogle acesso, IOptions<OpcoesDoGoogle> google, HttpContext contexto, string? code, string? state, CancellationToken cancelamento)
+    {
+        var site = google.Value.EnderecoDoSite.TrimEnd('/');
+        var estado = contexto.Request.Cookies[CookieDoEstado];
+        var destino = contexto.Request.Cookies[CookieDoDestino];
+        Apagar(contexto, CookieDoEstado);
+        Apagar(contexto, CookieDoDestino);
+        if (await acesso.ConcluirAsync(code, state, estado, cancelamento) is not ResultadoDoLogin.Entrou entrou)
+        {
+            return Results.Redirect($"{site}/admin/entrar?erro=1");
+        }
+
+        Gravar(contexto, CookieDaSessao, entrou.Sessao, AcessoComGoogle.ValidadeDaSessao);
+        return Results.Redirect(destino == DestinoSalvar ? $"{site}/admin?salvar=1" : $"{site}/admin");
+    }
+
+    private static async Task<IResult> SessaoAsync(MinhaConta conta, CancellationToken cancelamento) =>
+        await conta.UsuarioAsync(cancelamento) is { } usuario ? Results.Ok(UsuarioJsonDe(usuario)) : NaoAutenticado();
+
+    private static UsuarioJson UsuarioJsonDe(Usuario usuario) => new(usuario.Email, usuario.Nome, usuario.Foto);
 
     private static IResult Sair(HttpContext contexto)
     {
@@ -209,21 +266,43 @@ public static class RotasDoAdmin
         return Results.NoContent();
     }
 
-    private static void Gravar(HttpContext contexto, string nome, string valor, TimeSpan validade) =>
-        contexto.Response.Cookies.Append(nome, valor, OpcoesDoCookie(contexto, validade));
+    private static async Task<IResult> ExportarAsync(MinhaConta conta, CancellationToken cancelamento) =>
+        await conta.ExportarAsync(cancelamento) is { } dados
+            ? Results.Json(
+                new DadosDaContaJson(UsuarioJsonDe(dados.Usuario), dados.Transacoes
+                    .Select(t => new TransacaoExportadaJson(t.Data, t.Descricao, t.Valor, t.Tipo.ToString(), t.Categoria, t.Oculta, t.Banco.ToString())).ToList(), dados.Orcamentos,
+                    dados.Recorrentes, dados.CategoriasAprendidas),
+                contentType: "application/json",
+                statusCode: StatusCodes.Status200OK)
+            : NaoAutenticado();
+
+    private static async Task<IResult> ApagarContaAsync(MinhaConta conta, HttpContext contexto, CancellationToken cancelamento)
+    {
+        if (!await conta.ApagarAsync(cancelamento))
+        {
+            return NaoAutenticado();
+        }
+
+        Apagar(contexto, CookieDaSessao);
+        return Results.NoContent();
+    }
+
+    private static void Gravar(HttpContext contexto, string nome, string valor, TimeSpan validade, SameSiteMode mesmoSite = SameSiteMode.Strict) =>
+        contexto.Response.Cookies.Append(nome, valor, OpcoesDoCookie(contexto, validade, mesmoSite));
 
     private static void Apagar(HttpContext contexto, string nome) =>
         contexto.Response.Cookies.Delete(nome, OpcoesDoCookie(contexto, TimeSpan.Zero));
 
     /// <summary>
     /// HttpOnly: o JavaScript da página nunca lê o token. Em produção a Vercel repassa /api para cá,
-    /// então o cookie é do próprio site e pode ser Strict. Path "/" porque o navegador vê /api/admin.
+    /// então a sessão é do próprio site e pode ser Strict. O estado do Google é Lax: ele precisa voltar
+    /// na navegação que vem do Google. Path "/" porque o navegador vê /api/admin.
     /// </summary>
-    private static CookieOptions OpcoesDoCookie(HttpContext contexto, TimeSpan validade) => new()
+    private static CookieOptions OpcoesDoCookie(HttpContext contexto, TimeSpan validade, SameSiteMode mesmoSite = SameSiteMode.Strict) => new()
     {
         HttpOnly = true,
         Secure = contexto.Request.IsHttps,
-        SameSite = SameSiteMode.Strict,
+        SameSite = mesmoSite,
         Path = "/",
         MaxAge = validade,
         IsEssential = true,

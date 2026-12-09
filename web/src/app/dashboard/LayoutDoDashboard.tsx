@@ -19,10 +19,18 @@ import {
   Upload,
   Wallet,
   type LucideIcon,
-} from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
+} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Link,
+  Navigate,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router";
 import {
   AssistenteDoMes,
   definirRecorrente,
@@ -43,8 +51,11 @@ import {
   salvarDaDemonstracao,
   type Conta,
   type Historico,
-} from '../../modules/admin'
-import { periodoDosMeses, type EdicaoDoHistorico } from '../../modules/dashboard'
+} from "../../modules/admin";
+import {
+  periodoDosMeses,
+  type EdicaoDoHistorico,
+} from "../../modules/dashboard";
 import {
   comAjuste,
   enviarExtrato,
@@ -54,107 +65,161 @@ import {
   salvarArquivos,
   type Ajuste,
   type TransacaoCategorizada,
-} from '../../modules/import'
-import { BotaoDeOcultarValores, BotaoDeTema, Dialogo, EsqueletoDoPainel, folhaNoCelular, formatarMesCurto } from '../../shared'
-import { useResultado } from '../contextoDoResultado'
-import { AvisoFlutuante, type Aviso } from './AvisoFlutuante'
-import { Avatar } from './partes'
-import { ContextoDoDashboard, type ContaNoPainel, type DadosDoDashboard } from './contextoDoDashboard'
+} from "../../modules/import";
+import {
+  BotaoDeOcultarValores,
+  BotaoDeTema,
+  Dialogo,
+  EsqueletoDoPainel,
+  folhaNoCelular,
+  formatarMesCurto,
+} from "../../shared";
+import { useResultado } from "../contextoDoResultado";
+import { AvisoFlutuante, type Aviso } from "./AvisoFlutuante";
+import { Avatar } from "./partes";
+import {
+  ContextoDoDashboard,
+  type ContaNoPainel,
+  type DadosDoDashboard,
+} from "./contextoDoDashboard";
 
 const secoes: { caminho: string; rotulo: string; icone: LucideIcon }[] = [
-  { caminho: '', rotulo: 'Visão geral', icone: LayoutDashboard },
-  { caminho: '/evolucao', rotulo: 'Evolução', icone: TrendingUp },
-  { caminho: '/transacoes', rotulo: 'Transações', icone: ReceiptText },
-  { caminho: '/categorias', rotulo: 'Categorias', icone: Tags },
-  { caminho: '/investimentos', rotulo: 'Investimentos', icone: PiggyBank },
-]
+  { caminho: "", rotulo: "Visão geral", icone: LayoutDashboard },
+  { caminho: "/evolucao", rotulo: "Evolução", icone: TrendingUp },
+  { caminho: "/transacoes", rotulo: "Transações", icone: ReceiptText },
+  { caminho: "/categorias", rotulo: "Categorias", icone: Tags },
+  { caminho: "/investimentos", rotulo: "Investimentos", icone: PiggyBank },
+];
 
 // A demonstração não lê fatura.
-const secoesDoAdmin = [...secoes, { caminho: '/cartao', rotulo: 'Cartões', icone: CreditCard }]
+const secoesDoAdmin = [
+  ...secoes,
+  { caminho: "/cartao", rotulo: "Cartões", icone: CreditCard },
+];
 
-const SUAVE = [0.22, 1, 0.36, 1] as const
-const acaoDoTopo = 'h-10 rounded-full bg-primaria px-4 font-semibold text-primaria-texto transition-transform hover:-translate-y-0.5'
-const iconeDoTopo = 'grid size-10 place-items-center rounded-full text-texto-suave transition-colors hover:bg-superficie hover:text-texto'
+const SUAVE = [0.22, 1, 0.36, 1] as const;
+const acaoDoTopo =
+  "h-10 rounded-full bg-primaria px-4 font-semibold text-primaria-texto transition-transform hover:-translate-y-0.5";
+const iconeDoTopo =
+  "grid size-10 place-items-center rounded-full text-texto-suave transition-colors hover:bg-superficie hover:text-texto";
 
 /** A demonstração mora em /dashboard; a conta, em /painel. As seções são as mesmas. */
-export function LayoutDoDashboard({ modo }: { modo: 'demonstracao' | 'admin' }) {
-  return modo === 'admin' ? <DashboardDoAdmin /> : <DashboardDaDemonstracao />
+export function LayoutDoDashboard({
+  modo,
+}: {
+  modo: "demonstracao" | "admin";
+}) {
+  return modo === "admin" ? <DashboardDoAdmin /> : <DashboardDaDemonstracao />;
 }
 
 /** Demonstração: o resumo vive só na memória da aba. O arquivo também fica no IndexedDB por 7 dias (ver arquivosSalvos). */
 function DashboardDaDemonstracao() {
-  const { resultado, definir, esquecer } = useResultado()
-  const navegar = useNavigate()
-  const [aviso, setAviso] = useState<Aviso | null>(null)
+  const { resultado, definir, esquecer } = useResultado();
+  const navegar = useNavigate();
+  const [aviso, setAviso] = useState<Aviso | null>(null);
   // Clicar rápido em duas transações não pode perder a primeira mudança nem mostrar a resposta atrasada.
-  const ajustesAtuais = useRef<Ajuste[]>(resultado?.ajustes ?? [])
-  const confirmados = useRef<Ajuste[]>(resultado?.ajustes ?? [])
-  const pedido = useRef(0)
-  if (!resultado) return <Navigate to="/testar" replace />
+  const ajustesAtuais = useRef<Ajuste[]>(resultado?.ajustes ?? []);
+  const confirmados = useRef<Ajuste[]>(resultado?.ajustes ?? []);
+  const pedido = useRef(0);
+  if (!resultado) return <Navigate to="/testar" replace />;
 
-  const { resumo, arquivos, ajustes } = resultado
+  const { resumo, arquivos, ajustes } = resultado;
 
-  async function ajustar(transacoes: TransacaoCategorizada[], mudanca: Omit<Ajuste, 'chave'>, depois: Aviso) {
-    const novos = comAjuste(ajustesAtuais.current, transacoes.map((t) => t.chave ?? ''), mudanca)
-    ajustesAtuais.current = novos
-    const meu = ++pedido.current
-    setAviso({ texto: 'Refazendo as contas…' })
-    const resposta = await enviarExtrato(arquivos, novos)
-    if (meu !== pedido.current) return
+  async function ajustar(
+    transacoes: TransacaoCategorizada[],
+    mudanca: Omit<Ajuste, "chave">,
+    depois: Aviso,
+  ) {
+    const novos = comAjuste(
+      ajustesAtuais.current,
+      transacoes.map((t) => t.chave ?? ""),
+      mudanca,
+    );
+    ajustesAtuais.current = novos;
+    const meu = ++pedido.current;
+    setAviso({ texto: "Refazendo as contas…" });
+    const resposta = await enviarExtrato(arquivos, novos);
+    if (meu !== pedido.current) return;
     if (!resposta.ok) {
-      ajustesAtuais.current = confirmados.current
-      return setAviso({ texto: resposta.mensagem })
+      ajustesAtuais.current = confirmados.current;
+      return setAviso({ texto: resposta.mensagem });
     }
-    confirmados.current = novos
-    definir({ resumo: resposta.resumo, arquivos, ajustes: novos })
-    setAviso(depois)
+    confirmados.current = novos;
+    definir({ resumo: resposta.resumo, arquivos, ajustes: novos });
+    setAviso(depois);
   }
 
   function aoMudar(transacao: TransacaoCategorizada, categoria: string) {
-    const iguais = iguaisA(transacao, resumo.transacoes)
-    void ajustar([transacao], { categoria }, {
-      texto: `"${transacao.descricao}" agora é ${categoria}.`,
-      pergunta:
-        iguais.length > 1
-          ? {
-              titulo: 'Aplicar às iguais?',
-              texto: `Há ${iguais.length} transações iguais a "${transacao.descricao}". Quer que todas virem ${categoria}?`,
-              confirmar: `Aplicar às ${iguais.length} iguais`,
-              aoConfirmar: () => void ajustar(iguais, { categoria }, { texto: `"${transacao.descricao}" agora é ${categoria} em todas.` }),
-            }
-          : undefined,
-    })
+    const iguais = iguaisA(transacao, resumo.transacoes);
+    void ajustar(
+      [transacao],
+      { categoria },
+      {
+        texto: `"${transacao.descricao}" agora é ${categoria}.`,
+        pergunta:
+          iguais.length > 1
+            ? {
+                titulo: "Aplicar às iguais?",
+                texto: `Há ${iguais.length} transações iguais a "${transacao.descricao}". Quer que todas virem ${categoria}?`,
+                confirmar: `Aplicar às ${iguais.length} iguais`,
+                aoConfirmar: () =>
+                  void ajustar(
+                    iguais,
+                    { categoria },
+                    {
+                      texto: `"${transacao.descricao}" agora é ${categoria} em todas.`,
+                    },
+                  ),
+              }
+            : undefined,
+      },
+    );
   }
 
   function aoOcultar(transacao: TransacaoCategorizada, oculta: boolean) {
-    void ajustar([transacao], { oculta }, {
-      texto: oculta ? `"${transacao.descricao}" não entra mais nas somas.` : `"${transacao.descricao}" voltou para as somas.`,
-      acao: oculta ? { rotulo: 'Desfazer', aoClicar: () => aoOcultar(transacao, false) } : undefined,
-    })
+    void ajustar(
+      [transacao],
+      { oculta },
+      {
+        texto: oculta
+          ? `"${transacao.descricao}" não entra mais nas somas.`
+          : `"${transacao.descricao}" voltou para as somas.`,
+        acao: oculta
+          ? { rotulo: "Desfazer", aoClicar: () => aoOcultar(transacao, false) }
+          : undefined,
+      },
+    );
   }
 
   function trocarExtrato() {
-    esquecer()
-    navegar('/testar')
+    esquecer();
+    navegar("/testar");
   }
 
   async function esquecerDoNavegador() {
-    await esquecerArquivos()
-    setAviso({ texto: 'O arquivo saiu deste navegador. O resumo continua aberto até você fechar a aba.' })
+    await esquecerArquivos();
+    setAviso({
+      texto:
+        "O arquivo saiu deste navegador. O resumo continua aberto até você fechar a aba.",
+    });
   }
 
   // O login sai da página: o arquivo espera neste navegador e vai para a conta na volta, porque a pessoa pediu.
   async function salvarNaConta() {
-    await salvarArquivos(arquivos)
-    window.location.assign(enderecoDeEntrar('salvar'))
+    await salvarArquivos(arquivos);
+    window.location.assign(enderecoDeEntrar("salvar"));
   }
 
   const botaoDeSalvar = (className: string) => (
-    <button type="button" onClick={() => void salvarNaConta()} className={`flex items-center gap-2 ${className}`}>
+    <button
+      type="button"
+      onClick={() => void salvarNaConta()}
+      className={`flex items-center gap-2 ${className}`}
+    >
       <LogIn aria-hidden className="size-4" />
       <span>Salvar na minha conta</span>
     </button>
-  )
+  );
 
   return (
     <Moldura
@@ -162,19 +227,32 @@ function DashboardDaDemonstracao() {
       dados={{ ...resumo, quantidade: resumo.transacoesNovas }}
       arquivos={arquivos}
       ajustes={ajustes}
-      edicao={{ categorias: resumo.categorias ?? [], grupos: resumo.grupos, aoMudar, aoOcultar }}
+      edicao={{
+        categorias: resumo.categorias ?? [],
+        grupos: resumo.grupos,
+        aoMudar,
+        aoOcultar,
+      }}
       aviso={aviso}
       fecharAviso={() => setAviso(null)}
-      origem={{ icone: FileText, nome: arquivos.map((a) => a.name).join(', ') }}
+      origem={{ icone: FileText, nome: arquivos.map((a) => a.name).join(", ") }}
       acao={
-        <button type="button" onClick={trocarExtrato} className={`flex items-center gap-2 ${acaoDoTopo}`}>
+        <button
+          type="button"
+          onClick={trocarExtrato}
+          className={`flex items-center gap-2 ${acaoDoTopo}`}
+        >
           <Upload aria-hidden className="size-4" />
           <span className="sr-only sm:not-sr-only">Trocar extrato</span>
         </button>
       }
       acaoDaBarra={
         <>
-          <button type="button" onClick={trocarExtrato} className={itemDoMenu(false)}>
+          <button
+            type="button"
+            onClick={trocarExtrato}
+            className={itemDoMenu(false)}
+          >
             <Upload aria-hidden className="size-5 opacity-70" />
             Trocar extrato
           </button>
@@ -184,154 +262,204 @@ function DashboardDaDemonstracao() {
       sair={botaoDeSalvar(itemDoMenuDoTopo)}
       rodape={
         <>
-          O servidor não guarda nada. O arquivo fica só neste navegador por 7 dias. Para guardar o histórico, entre e salve na sua conta.
-          <button type="button" onClick={() => void esquecerDoNavegador()} className="font-medium text-primaria underline underline-offset-4">
+          O servidor não guarda nada. O arquivo fica só neste navegador por 7
+          dias. Para guardar o histórico, entre e salve na sua conta.
+          <button
+            type="button"
+            onClick={() => void esquecerDoNavegador()}
+            className="font-medium text-primaria underline underline-offset-4"
+          >
             Esquecer arquivo
           </button>
         </>
       }
     />
-  )
+  );
 }
 
-
 type Estado =
-  | { tipo: 'carregando' }
-  | { tipo: 'sem-sessao' }
-  | { tipo: 'erro'; mensagem: string }
-  | { tipo: 'pronto'; historico: Historico; conta: Conta }
+  | { tipo: "carregando" }
+  | { tipo: "sem-sessao" }
+  | { tipo: "erro"; mensagem: string }
+  | { tipo: "pronto"; historico: Historico; conta: Conta };
 
 /** A conta: o histórico vem do Postgres, só o dela, e cada extrato incluído soma ao que já existe. Sem sessão, volta para a entrada. */
 function DashboardDoAdmin() {
-  const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' })
-  const [aviso, setAviso] = useState<Aviso | null>(null)
+  const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
+  const [aviso, setAviso] = useState<Aviso | null>(null);
   // Cada mudança no histórico muda a versão, e o efeito busca o histórico de novo.
-  const [versao, setVersao] = useState(0)
-  const navegar = useNavigate()
-  const [parametros] = useSearchParams()
-  const salvarAoEntrar = useRef(parametros.has('salvar'))
+  const [versao, setVersao] = useState(0);
+  const navegar = useNavigate();
+  const [parametros] = useSearchParams();
+  const salvarAoEntrar = useRef(parametros.has("salvar"));
 
   useEffect(() => {
-    let ativo = true
+    let ativo = true;
     buscarConta().then(async (conta) => {
-      if (!ativo) return
-      if (!conta) return setEstado({ tipo: 'sem-sessao' })
+      if (!ativo) return;
+      if (!conta) return setEstado({ tipo: "sem-sessao" });
       // Voltou do login pelo "Salvar na minha conta" da demonstração: uma vez só, antes de ler o histórico.
       if (salvarAoEntrar.current) {
-        salvarAoEntrar.current = false
-        navegar('/painel', { replace: true })
-        const mensagem = await salvarDaDemonstracao({ ler: lerArquivosSalvos, enviar: adicionarExtrato, esquecer: esquecerArquivos })
-        if (!ativo) return
-        setAviso({ texto: mensagem })
+        salvarAoEntrar.current = false;
+        navegar("/painel", { replace: true });
+        const mensagem = await salvarDaDemonstracao({
+          ler: lerArquivosSalvos,
+          enviar: adicionarExtrato,
+          esquecer: esquecerArquivos,
+        });
+        if (!ativo) return;
+        setAviso({ texto: mensagem });
       }
-      const resultado = await buscarHistorico()
-      if (!ativo) return
-      setEstado(resultado.ok ? { tipo: 'pronto', historico: resultado.historico, conta } : { tipo: 'erro', mensagem: resultado.mensagem })
-    })
+      const resultado = await buscarHistorico();
+      if (!ativo) return;
+      setEstado(
+        resultado.ok
+          ? { tipo: "pronto", historico: resultado.historico, conta }
+          : { tipo: "erro", mensagem: resultado.mensagem },
+      );
+    });
     return () => {
-      ativo = false
-    }
-  }, [versao, navegar])
+      ativo = false;
+    };
+  }, [versao, navegar]);
 
-  const mostrar = (texto: string) => setAviso({ texto })
+  const mostrar = (texto: string) => setAviso({ texto });
 
-  function mudou(mensagem: string, extra?: Omit<Aviso, 'texto'>) {
-    setAviso({ texto: mensagem, ...extra })
-    esquecerAnalises()
-    setVersao((v) => v + 1)
+  function mudou(mensagem: string, extra?: Omit<Aviso, "texto">) {
+    setAviso({ texto: mensagem, ...extra });
+    esquecerAnalises();
+    setVersao((v) => v + 1);
   }
 
-  async function aoMudarCategoria(transacao: TransacaoCategorizada, categoria: string) {
-    const resultado = await mudarCategoria(transacao.chave ?? '', categoria)
-    if (!resultado.ok) return mostrar(resultado.mensagem)
-    const podeAplicar = transacao.valor < 0 || transacao.noCartao
+  async function aoMudarCategoria(
+    transacao: TransacaoCategorizada,
+    categoria: string,
+  ) {
+    const resultado = await mudarCategoria(transacao.chave ?? "", categoria);
+    if (!resultado.ok) return mostrar(resultado.mensagem);
+    const podeAplicar = transacao.valor < 0 || transacao.noCartao;
     mudou(
       `"${transacao.descricao}" agora é ${categoria}.`,
       podeAplicar
         ? {
             pergunta: {
-              titulo: 'Aplicar às iguais?',
+              titulo: "Aplicar às iguais?",
               texto: `Quer que todas as transações "${transacao.descricao}" virem ${categoria}, aqui e nas próximas importações?`,
-              confirmar: 'Aplicar a todas as iguais',
+              confirmar: "Aplicar a todas as iguais",
               aoConfirmar: () => void aplicarAsIguais(transacao, categoria),
             },
           }
         : undefined,
-    )
+    );
   }
 
-  async function aplicarAsIguais(transacao: TransacaoCategorizada, categoria: string) {
-    const resultado = await corrigirCategoria(transacao.descricao, categoria)
-    if (!resultado.ok) return mostrar(resultado.mensagem)
+  async function aplicarAsIguais(
+    transacao: TransacaoCategorizada,
+    categoria: string,
+  ) {
+    const resultado = await corrigirCategoria(transacao.descricao, categoria);
+    if (!resultado.ok) return mostrar(resultado.mensagem);
     // Sem a escolha própria, ela segue a regra da descrição como as outras.
-    await mudarCategoria(transacao.chave ?? '', null)
-    mudou(`"${transacao.descricao}" agora é ${categoria} em todas, aqui e nas próximas importações.`)
+    await mudarCategoria(transacao.chave ?? "", null);
+    mudou(
+      `"${transacao.descricao}" agora é ${categoria} em todas, aqui e nas próximas importações.`,
+    );
   }
 
   async function aoOcultar(transacao: TransacaoCategorizada, oculta: boolean) {
-    const resultado = await ocultarTransacao(transacao.chave ?? '', oculta)
-    if (!resultado.ok) return mostrar(resultado.mensagem)
+    const resultado = await ocultarTransacao(transacao.chave ?? "", oculta);
+    if (!resultado.ok) return mostrar(resultado.mensagem);
     mudou(
-      oculta ? `"${transacao.descricao}" não entra mais nas somas.` : `"${transacao.descricao}" voltou para as somas.`,
-      oculta ? { acao: { rotulo: 'Desfazer', aoClicar: () => void aoOcultar(transacao, false) } } : undefined,
-    )
+      oculta
+        ? `"${transacao.descricao}" não entra mais nas somas.`
+        : `"${transacao.descricao}" voltou para as somas.`,
+      oculta
+        ? {
+            acao: {
+              rotulo: "Desfazer",
+              aoClicar: () => void aoOcultar(transacao, false),
+            },
+          }
+        : undefined,
+    );
   }
 
-  async function aoApagar(transacao: { data: string; valor: number; descricao: string }) {
-    if (!window.confirm(`Apagar "${transacao.descricao}" do histórico?`)) return
-    const resultado = await apagarTransacao(transacao)
-    if (resultado.ok) mudou(`"${transacao.descricao}" saiu do histórico.`)
-    else mostrar(resultado.mensagem)
+  async function aoApagar(transacao: {
+    data: string;
+    valor: number;
+    descricao: string;
+  }) {
+    if (!window.confirm(`Apagar "${transacao.descricao}" do histórico?`))
+      return;
+    const resultado = await apagarTransacao(transacao);
+    if (resultado.ok) mudou(`"${transacao.descricao}" saiu do histórico.`);
+    else mostrar(resultado.mensagem);
   }
 
   async function aoMarcarRecorrente(transacao: TransacaoCategorizada) {
-    const resultado = await definirRecorrente({ descricao: transacao.descricao, valor: -transacao.valor, dia: Number(transacao.data.slice(8, 10)) })
-    if (resultado.ok) mudou(`"${transacao.descricao}" entrou nos recorrentes.`)
-    else mostrar(resultado.mensagem)
+    const resultado = await definirRecorrente({
+      descricao: transacao.descricao,
+      valor: -transacao.valor,
+      dia: Number(transacao.data.slice(8, 10)),
+    });
+    if (resultado.ok) mudou(`"${transacao.descricao}" entrou nos recorrentes.`);
+    else mostrar(resultado.mensagem);
   }
 
   async function aoApagarMes(mes: { ano: number; mes: number }) {
-    const nome = formatarMesCurto(mes.ano, mes.mes)
-    if (!window.confirm(`Apagar todas as transações de ${nome}? Não dá para desfazer.`)) return
-    const resultado = await apagarMes(mes)
-    if (resultado.ok) mudou(`${nome} saiu do histórico (${resultado.apagadas} transações).`)
-    else mostrar(resultado.mensagem)
+    const nome = formatarMesCurto(mes.ano, mes.mes);
+    if (
+      !window.confirm(
+        `Apagar todas as transações de ${nome}? Não dá para desfazer.`,
+      )
+    )
+      return;
+    const resultado = await apagarMes(mes);
+    if (resultado.ok)
+      mudou(`${nome} saiu do histórico (${resultado.apagadas} transações).`);
+    else mostrar(resultado.mensagem);
   }
 
   async function sairDaConta() {
-    await sair()
-    navegar('/entrar', { replace: true })
+    await sair();
+    navegar("/entrar", { replace: true });
   }
 
   async function baixarDados() {
-    const resultado = await baixarMeusDados()
-    if (!resultado.ok) return mostrar(resultado.mensagem)
-    const endereco = URL.createObjectURL(resultado.arquivo)
-    const link = document.createElement('a')
-    link.href = endereco
-    link.download = 'meus-dados-hds-finance.json'
-    link.click()
-    URL.revokeObjectURL(endereco)
+    const resultado = await baixarMeusDados();
+    if (!resultado.ok) return mostrar(resultado.mensagem);
+    const endereco = URL.createObjectURL(resultado.arquivo);
+    const link = document.createElement("a");
+    link.href = endereco;
+    link.download = "meus-dados-hds-finance.json";
+    link.click();
+    URL.revokeObjectURL(endereco);
   }
 
   async function apagarATodaAConta() {
-    if (!window.confirm('Apagar a sua conta e todo o histórico guardado? Não dá para desfazer.')) return
-    const resultado = await apagarConta()
-    if (!resultado.ok) return mostrar(resultado.mensagem)
-    navegar('/entrar', { replace: true })
+    if (
+      !window.confirm(
+        "Apagar a sua conta e todo o histórico guardado? Não dá para desfazer.",
+      )
+    )
+      return;
+    const resultado = await apagarConta();
+    if (!resultado.ok) return mostrar(resultado.mensagem);
+    navegar("/entrar", { replace: true });
   }
 
-  if (estado.tipo === 'sem-sessao') return <Navigate to="/entrar" replace />
-  if (estado.tipo === 'carregando') return <EsqueletoDoPainel rotulo="Lendo o histórico…" />
-  if (estado.tipo === 'erro') {
+  if (estado.tipo === "sem-sessao") return <Navigate to="/entrar" replace />;
+  if (estado.tipo === "carregando")
+    return <EsqueletoDoPainel rotulo="Lendo o histórico…" />;
+  if (estado.tipo === "erro") {
     return (
       <TelaCheia>
         <span role="alert">{estado.mensagem}</span>
         <button
           type="button"
           onClick={() => {
-            setEstado({ tipo: 'carregando' })
-            setVersao((v) => v + 1)
+            setEstado({ tipo: "carregando" });
+            setVersao((v) => v + 1);
           }}
           className="flex items-center gap-2 rounded-full bg-primaria px-6 py-3 font-semibold text-primaria-texto"
         >
@@ -339,23 +467,32 @@ function DashboardDoAdmin() {
           Tentar de novo
         </button>
       </TelaCheia>
-    )
+    );
   }
 
-  const { historico, conta } = estado
+  const { historico, conta } = estado;
   const botaoDeIncluir = (rotulo?: string, className = acaoDoTopo) => (
-    <AdicionarExtrato aoImportar={(mensagem) => mudou(mensagem)} rotulo={rotulo} className={className} />
-  )
+    <AdicionarExtrato
+      aoImportar={(mensagem) => mudou(mensagem)}
+      rotulo={rotulo}
+      className={className}
+    />
+  );
 
   if (historico.meses.length === 0) {
     return (
       <TelaCheia>
-        <h1 className="text-4xl font-bold tracking-[-0.03em] text-texto">Nenhum extrato ainda</h1>
+        <h1 className="text-4xl font-bold tracking-[-0.03em] text-texto">
+          Nenhum extrato ainda
+        </h1>
         <span>O histórico fica guardado só para você, na sua conta.</span>
-        {botaoDeIncluir('Incluir o primeiro extrato', 'rounded-full bg-primaria px-6 py-3 font-semibold text-primaria-texto')}
+        {botaoDeIncluir(
+          "Incluir o primeiro extrato",
+          "rounded-full bg-primaria px-6 py-3 font-semibold text-primaria-texto",
+        )}
         {aviso && <span role="status">{aviso.texto}</span>}
       </TelaCheia>
-    )
+    );
   }
 
   return (
@@ -368,20 +505,33 @@ function DashboardDoAdmin() {
       edicao={{
         categorias: historico.categorias,
         grupos: historico.grupos,
-        aoMudar: (transacao, categoria) => void aoMudarCategoria(transacao, categoria),
+        aoMudar: (transacao, categoria) =>
+          void aoMudarCategoria(transacao, categoria),
         aoOcultar: (transacao, oculta) => void aoOcultar(transacao, oculta),
         aoApagar: (transacao) => void aoApagar(transacao),
         aoApagarMes: (mes) => void aoApagarMes(mes),
         aoMarcarRecorrente: (transacao) => void aoMarcarRecorrente(transacao),
       }}
-      origem={{ icone: Database, nome: 'Seu histórico' }}
-      assistente={historico.meses.length > 0 ? <AssistenteDoMes mes={historico.meses.at(-1)!} /> : undefined}
+      origem={{ icone: Database, nome: "Seu histórico" }}
+      assistente={
+        historico.meses.length > 0 ? (
+          <AssistenteDoMes mes={historico.meses.at(-1)!} />
+        ) : undefined
+      }
       acao={botaoDeIncluir()}
-      acaoDaBarra={botaoDeIncluir('Incluir extrato', itemDoMenu(false))}
-      conta={{ ...conta, baixarDados: () => void baixarDados(), apagarConta: () => void apagarATodaAConta() }}
+      acaoDaBarra={botaoDeIncluir("Incluir extrato", itemDoMenu(false))}
+      conta={{
+        ...conta,
+        baixarDados: () => void baixarDados(),
+        apagarConta: () => void apagarATodaAConta(),
+      }}
       sair={
         <>
-          <button type="button" onClick={() => void sairDaConta()} className={`${itemDoMenuDoTopo} hover:text-saida`}>
+          <button
+            type="button"
+            onClick={() => void sairDaConta()}
+            className={`${itemDoMenuDoTopo} hover:text-saida`}
+          >
             <LogOut aria-hidden className="size-5" />
             Sair
           </button>
@@ -391,63 +541,71 @@ function DashboardDoAdmin() {
       aviso={aviso}
       fecharAviso={() => setAviso(null)}
     />
-  )
+  );
 }
 
-const itemDoMenuDoTopo = 'flex w-full items-center gap-3 rounded-xl p-2 px-3 text-texto-suave transition-colors hover:bg-fundo hover:text-texto'
+const itemDoMenuDoTopo =
+  "flex w-full items-center gap-3 rounded-xl p-2 px-3 text-texto-suave transition-colors hover:bg-fundo hover:text-texto";
 
 function TelaCheia({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-4 px-6 text-center text-lg text-texto-suave">{children}</div>
-  )
+    <div className="flex min-h-svh flex-col items-center justify-center gap-4 px-6 text-center text-lg text-texto-suave">
+      {children}
+    </div>
+  );
 }
 
 type MolduraProps = {
-  base: '/dashboard' | '/painel'
-  dados: DadosDoDashboard
-  arquivos: File[] | null
-  ajustes?: Ajuste[]
-  edicao?: EdicaoDoHistorico
-  aoHistoricoMudar?: (mensagem: string) => void
-  envioPorEmail?: boolean
-  origem: { icone: LucideIcon; nome: string }
-  acao: ReactNode
+  base: "/dashboard" | "/painel";
+  dados: DadosDoDashboard;
+  arquivos: File[] | null;
+  ajustes?: Ajuste[];
+  edicao?: EdicaoDoHistorico;
+  aoHistoricoMudar?: (mensagem: string) => void;
+  envioPorEmail?: boolean;
+  origem: { icone: LucideIcon; nome: string };
+  acao: ReactNode;
   /** O mesmo que `acao`, no formato do menu "Mais" do celular. */
-  acaoDaBarra: ReactNode
-  sair?: ReactNode
+  acaoDaBarra: ReactNode;
+  sair?: ReactNode;
   /** Só na conta: a foto vira o botão do menu, que leva ao perfil. */
-  conta?: ContaNoPainel
+  conta?: ContaNoPainel;
   /** Só na área admin: o ícone que abre a análise e as perguntas. */
-  assistente?: ReactNode
-  rodape: ReactNode
-  aviso?: Aviso | null
-  fecharAviso?: () => void
-}
+  assistente?: ReactNode;
+  rodape: ReactNode;
+  aviso?: Aviso | null;
+  fecharAviso?: () => void;
+};
 
-type MenuDoTopoProps = { sair?: ReactNode; pessoa?: ContaNoPainel; base: string }
+type MenuDoTopoProps = {
+  sair?: ReactNode;
+  pessoa?: ContaNoPainel;
+  base: string;
+};
 
 /**
  * O que não precisa ficar à mostra: relatório, tema e, conforme o modo, a conta ou o salvar na conta.
  * Na conta, o botão é a foto da pessoa. Fecha com Esc, clique fora ou ao escolher um item.
  */
 function MenuDoTopo({ sair, pessoa, base }: MenuDoTopoProps) {
-  const [aberto, setAberto] = useState(false)
-  const caixa = useRef<HTMLDivElement>(null)
-  const { pathname } = useLocation()
+  const [aberto, setAberto] = useState(false);
+  const caixa = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
 
-  useEffect(() => setAberto(false), [pathname])
+  useEffect(() => setAberto(false), [pathname]);
 
   useEffect(() => {
-    if (!aberto) return
-    const fora = (e: MouseEvent) => !caixa.current?.contains(e.target as Node) && setAberto(false)
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setAberto(false)
-    document.addEventListener('mousedown', fora)
-    document.addEventListener('keydown', esc)
+    if (!aberto) return;
+    const fora = (e: MouseEvent) =>
+      !caixa.current?.contains(e.target as Node) && setAberto(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAberto(false);
+    document.addEventListener("mousedown", fora);
+    document.addEventListener("keydown", esc);
     return () => {
-      document.removeEventListener('mousedown', fora)
-      document.removeEventListener('keydown', esc)
-    }
-  }, [aberto])
+      document.removeEventListener("mousedown", fora);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [aberto]);
 
   return (
     <div ref={caixa} className="relative">
@@ -458,10 +616,13 @@ function MenuDoTopo({ sair, pessoa, base }: MenuDoTopoProps) {
           aria-expanded={aberto}
           title={pessoa.nome}
           onClick={() => setAberto((a) => !a)}
-          className={`flex cursor-pointer items-center gap-1 rounded-full p-0.5 pr-2 transition-colors hover:bg-superficie ${aberto ? 'bg-superficie' : ''}`}
+          className={`flex cursor-pointer items-center gap-1 rounded-full p-0.5 sm:pr-2 transition-colors hover:bg-superficie ${aberto ? "bg-superficie" : ""}`}
         >
           <Avatar pessoa={pessoa} tamanho="size-8" />
-          <ChevronDown aria-hidden className={`size-4 text-texto-suave transition-transform ${aberto ? 'rotate-180' : ''}`} />
+          <ChevronDown
+            aria-hidden
+            className={`hidden size-4 text-texto-suave transition-transform sm:block ${aberto ? "rotate-180" : ""}`}
+          />
         </button>
       ) : (
         <button
@@ -470,7 +631,7 @@ function MenuDoTopo({ sair, pessoa, base }: MenuDoTopoProps) {
           aria-expanded={aberto}
           title="Mais opções"
           onClick={() => setAberto((a) => !a)}
-          className={`${iconeDoTopo} ${aberto ? 'bg-superficie text-texto' : ''}`}
+          className={`${iconeDoTopo} ${aberto ? "bg-superficie text-texto" : ""}`}
         >
           <Ellipsis aria-hidden className="size-5" />
         </button>
@@ -488,55 +649,106 @@ function MenuDoTopo({ sair, pessoa, base }: MenuDoTopoProps) {
               <div className="flex items-center gap-3 border-b border-borda bg-fundo/50 p-4">
                 <Avatar pessoa={pessoa} tamanho="size-11" />
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-semibold text-texto">{pessoa.nome}</span>
-                  <span className="truncate text-sm text-texto-suave">{pessoa.email}</span>
+                  <span className="truncate font-semibold text-texto">
+                    {pessoa.nome}
+                  </span>
+                  <span className="truncate text-sm text-texto-suave">
+                    {pessoa.email}
+                  </span>
                 </span>
               </div>
             )}
             <div className="flex flex-col gap-1 p-2">
               {pessoa && (
-                <NavLink to={`${base}/perfil`} className={({ isActive }) => `${itemDoMenuDoTopo} ${isActive ? 'bg-primaria-suave text-primaria' : ''}`}>
+                <NavLink
+                  to={`${base}/perfil`}
+                  className={({ isActive }) =>
+                    `${itemDoMenuDoTopo} ${isActive ? "bg-primaria-suave text-primaria" : ""}`
+                  }
+                >
                   <UserRound aria-hidden className="size-5" />
                   Ver perfil
                 </NavLink>
               )}
-              <NavLink to={`${base}/relatorio`} className={({ isActive }) => `${itemDoMenuDoTopo} ${isActive ? 'bg-primaria-suave text-primaria' : ''}`}>
+              <NavLink
+                to={`${base}/relatorio`}
+                className={({ isActive }) =>
+                  `${itemDoMenuDoTopo} ${isActive ? "bg-primaria-suave text-primaria" : ""}`
+                }
+              >
                 <FileDown aria-hidden className="size-5" />
                 Relatório do mês
               </NavLink>
               <BotaoDeTema comRotulo className="w-full rounded-xl px-3" />
             </div>
-            {sair && <div className="flex flex-col gap-1 border-t border-borda p-2">{sair}</div>}
+            {sair && (
+              <div className="flex flex-col gap-1 border-t border-borda p-2">
+                {sair}
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
     </div>
-  )
+  );
 }
 
 /** Cabeçalho fixo com as seções embutidas, para continuarem à mão ao rolar; a seção da rota vem abaixo. */
-function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, envioPorEmail, origem, acao, acaoDaBarra, sair, conta, assistente, rodape, aviso, fecharAviso }: MolduraProps) {
-  const { pathname } = useLocation()
-  const IconeDaOrigem = origem.icone
+function Moldura({
+  base,
+  dados,
+  arquivos,
+  ajustes,
+  edicao,
+  aoHistoricoMudar,
+  envioPorEmail,
+  origem,
+  acao,
+  acaoDaBarra,
+  sair,
+  conta,
+  assistente,
+  rodape,
+  aviso,
+  fecharAviso,
+}: MolduraProps) {
+  const { pathname } = useLocation();
+  const IconeDaOrigem = origem.icone;
 
   return (
-    <ContextoDoDashboard.Provider value={{ dados, arquivos, ajustes, edicao, aoHistoricoMudar, envioPorEmail, conta }}>
+    <ContextoDoDashboard.Provider
+      value={{
+        dados,
+        arquivos,
+        ajustes,
+        edicao,
+        aoHistoricoMudar,
+        envioPorEmail,
+        conta,
+      }}
+    >
       <div className="relative isolate min-h-svh overflow-x-clip">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 -top-64 -z-10 mx-auto h-[28rem] max-w-4xl rounded-full bg-brilho opacity-60 blur-[120px]"
         />
         <header className="sticky top-0 z-20 border-b border-borda bg-fundo/85 backdrop-blur-xl">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-            <Link to="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-              <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-primaria text-primaria-texto">
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
+            <Link
+              to="/"
+              className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight whitespace-nowrap"
+            >
+              <span
+                aria-hidden
+                className="grid size-8 place-items-center rounded-lg bg-primaria text-primaria-texto"
+              >
                 <Wallet className="size-4" />
               </span>
               hds finance
             </Link>
             <div className="flex items-center gap-3 text-sm">
               <div className="hidden sm:block">{acao}</div>
-              <div className="flex items-center gap-2 rounded-full border border-borda bg-superficie/60 p-1 pr-1.5">
+              <div className="flex items-center gap-0.5 rounded-full sm:gap-2 border border-borda bg-superficie/60 p-1 pr-1.5">
                 {assistente}
                 <BotaoDeOcultarValores />
                 <MenuDoTopo sair={sair} pessoa={conta} base={base} />
@@ -546,39 +758,56 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, env
 
           {/* No celular, as seções ficam na barra de baixo e no menu "Mais". */}
           <div className="mx-auto hidden max-w-7xl items-center justify-between gap-6 px-4 sm:flex sm:px-6">
-            <nav aria-label="Seções do dashboard" className="-mb-px min-w-0 overflow-x-auto [scrollbar-width:none]">
+            <nav
+              aria-label="Seções do dashboard"
+              className="-mb-px min-w-0 overflow-x-auto [scrollbar-width:none]"
+            >
               <ul className="flex w-max gap-1">
-                {(base === '/painel' ? secoesDoAdmin : secoes).map(({ caminho, rotulo, icone: Icone }) => (
-                  <li key={caminho}>
-                    <NavLink
-                      to={`${base}${caminho}`}
-                      end
-                      className={({ isActive }) =>
-                        `relative flex items-center gap-2 px-3 py-3 text-sm whitespace-nowrap transition-colors ${
-                          isActive ? 'font-medium text-texto' : 'text-texto-suave hover:text-texto'
-                        }`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          <Icone aria-hidden className={`size-4 ${isActive ? 'text-primaria' : 'opacity-70'}`} />
-                          {rotulo}
-                          {isActive && (
-                            <motion.span
-                              layoutId="aba-ativa"
-                              className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primaria"
-                              transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+                {(base === "/painel" ? secoesDoAdmin : secoes).map(
+                  ({ caminho, rotulo, icone: Icone }) => (
+                    <li key={caminho}>
+                      <NavLink
+                        to={`${base}${caminho}`}
+                        end
+                        className={({ isActive }) =>
+                          `relative flex items-center gap-2 px-3 py-3 text-sm whitespace-nowrap transition-colors ${
+                            isActive
+                              ? "font-medium text-texto"
+                              : "text-texto-suave hover:text-texto"
+                          }`
+                        }
+                      >
+                        {({ isActive }) => (
+                          <>
+                            <Icone
+                              aria-hidden
+                              className={`size-4 ${isActive ? "text-primaria" : "opacity-70"}`}
                             />
-                          )}
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
-                ))}
+                            {rotulo}
+                            {isActive && (
+                              <motion.span
+                                layoutId="aba-ativa"
+                                className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primaria"
+                                transition={{
+                                  type: "spring",
+                                  stiffness: 500,
+                                  damping: 40,
+                                }}
+                              />
+                            )}
+                          </>
+                        )}
+                      </NavLink>
+                    </li>
+                  ),
+                )}
               </ul>
             </nav>
             <p className="hidden shrink-0 items-center gap-2 text-sm text-texto-suave xl:flex">
-              <IconeDaOrigem aria-hidden className="size-4 shrink-0 opacity-60" />
+              <IconeDaOrigem
+                aria-hidden
+                className="size-4 shrink-0 opacity-60"
+              />
               <span className="max-w-[16rem] truncate">{origem.nome}</span>
               <span aria-hidden>·</span>
               <span>
@@ -590,7 +819,10 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, env
 
         <main className="min-w-0 px-4 pt-8 pb-barra sm:px-6 sm:pt-8 sm:pb-8 lg:py-10">
           <div className="mx-auto flex max-w-7xl flex-col gap-6 sm:gap-8">
-            <AvisoFlutuante aviso={aviso ?? null} aoFechar={fecharAviso ?? (() => {})} />
+            <AvisoFlutuante
+              aviso={aviso ?? null}
+              aoFechar={fecharAviso ?? (() => {})}
+            />
             <AnimatePresence mode="wait">
               <motion.div
                 key={pathname}
@@ -609,40 +841,51 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, env
             </p>
           </div>
         </main>
-        <BarraDoCelular base={base} secoes={base === '/painel' ? secoesDoAdmin : secoes} acao={acaoDaBarra} origem={origem} resumo={`${periodoDosMeses(dados.meses)} · ${dados.quantidade} transações`} />
+        <BarraDoCelular
+          base={base}
+          secoes={base === "/painel" ? secoesDoAdmin : secoes}
+          acao={acaoDaBarra}
+          origem={origem}
+          resumo={`${periodoDosMeses(dados.meses)} · ${dados.quantidade} transações`}
+        />
       </div>
     </ContextoDoDashboard.Provider>
-  )
+  );
 }
 
 const itemDaBarra = (ativo: boolean) =>
   `flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 rounded-full px-3 text-xs font-medium transition-colors ${
-    ativo ? 'bg-primaria-suave text-primaria' : 'text-texto-suave hover:text-texto'
-  }`
+    ativo
+      ? "bg-primaria-suave text-primaria"
+      : "text-texto-suave hover:text-texto"
+  }`;
 
 const itemDoMenu = (ativo: boolean) =>
   `flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left font-medium transition-colors ${
-    ativo ? 'bg-primaria-suave text-primaria' : 'text-texto hover:bg-fundo'
-  }`
+    ativo ? "bg-primaria-suave text-primaria" : "text-texto hover:bg-fundo"
+  }`;
 
 // Como no app do banco: o que se usa todo dia fica na barra; o resto, no "Mais".
-const naBarra = ['', '/transacoes', '/categorias']
+const naBarra = ["", "/transacoes", "/categorias"];
 
 type BarraProps = {
-  base: string
-  secoes: { caminho: string; rotulo: string; icone: LucideIcon }[]
-  acao: ReactNode
-  origem: { icone: LucideIcon; nome: string }
-  resumo: string
-}
+  base: string;
+  secoes: { caminho: string; rotulo: string; icone: LucideIcon }[];
+  acao: ReactNode;
+  origem: { icone: LucideIcon; nome: string };
+  resumo: string;
+};
 
 /** No celular, os destinos principais ficam numa barra flutuante embaixo, ao alcance do polegar. */
 function BarraDoCelular({ base, secoes, acao, origem, resumo }: BarraProps) {
-  const { pathname } = useLocation()
-  const [aberto, setAberto] = useState(false)
-  const doMenu = [...secoes.filter((s) => !naBarra.includes(s.caminho)), { caminho: '/relatorio', rotulo: 'Relatório', icone: FileDown }]
-  const noMenu = doMenu.some((s) => pathname === `${base}${s.caminho}`)
-  const IconeDaOrigem = origem.icone
+  const { pathname } = useLocation();
+  const [aberto, setAberto] = useState(false);
+  const doMenu = [
+    ...secoes.filter((s) => !naBarra.includes(s.caminho)),
+    { caminho: "/relatorio", rotulo: "Relatório", icone: FileDown },
+  ];
+  const noMenu = doMenu.some((s) => pathname === `${base}${s.caminho}`);
+  const IconeDaOrigem = origem.icone;
 
   return (
     <>
@@ -651,16 +894,27 @@ function BarraDoCelular({ base, secoes, acao, origem, resumo }: BarraProps) {
         className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-around rounded-full border border-borda bg-superficie/90 p-1 backdrop-blur-xl sm:hidden"
       >
         {naBarra.map((caminho) => {
-          const secao = secoes.find((s) => s.caminho === caminho)!
-          const Icone = secao.icone
+          const secao = secoes.find((s) => s.caminho === caminho)!;
+          const Icone = secao.icone;
           return (
-            <NavLink key={caminho} to={`${base}${caminho}`} end className={({ isActive }) => itemDaBarra(isActive)}>
+            <NavLink
+              key={caminho}
+              to={`${base}${caminho}`}
+              end
+              className={({ isActive }) => itemDaBarra(isActive)}
+            >
               <Icone aria-hidden className="size-5" />
-              {caminho === '' ? 'Início' : secao.rotulo}
+              {caminho === "" ? "Início" : secao.rotulo}
             </NavLink>
-          )
+          );
         })}
-        <button type="button" aria-haspopup="dialog" aria-expanded={aberto} onClick={() => setAberto(true)} className={itemDaBarra(noMenu)}>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={aberto}
+          onClick={() => setAberto(true)}
+          className={itemDaBarra(noMenu)}
+        >
           <Menu aria-hidden className="size-5" />
           Mais
         </button>
@@ -670,13 +924,20 @@ function BarraDoCelular({ base, secoes, acao, origem, resumo }: BarraProps) {
           rotulo="Mais"
           entrada="baixo"
           aoFechar={() => setAberto(false)}
-          className={folhaNoCelular('sm:max-w-lg')}
-          cabecalho={<h2 className="text-xl font-semibold tracking-tight">Mais</h2>}
+          className={folhaNoCelular("sm:max-w-lg")}
+          cabecalho={
+            <h2 className="text-xl font-semibold tracking-tight">Mais</h2>
+          }
         >
           <ul className="flex flex-col gap-1">
             {doMenu.map(({ caminho, rotulo, icone: Icone }) => (
               <li key={caminho}>
-                <NavLink to={`${base}${caminho}`} end onClick={() => setAberto(false)} className={({ isActive }) => itemDoMenu(isActive)}>
+                <NavLink
+                  to={`${base}${caminho}`}
+                  end
+                  onClick={() => setAberto(false)}
+                  className={({ isActive }) => itemDoMenu(isActive)}
+                >
                   <Icone aria-hidden className="size-5 opacity-70" />
                   {rotulo}
                 </NavLink>
@@ -693,5 +954,5 @@ function BarraDoCelular({ base, secoes, acao, origem, resumo }: BarraProps) {
         </Dialogo>
       )}
     </>
-  )
+  );
 }

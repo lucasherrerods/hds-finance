@@ -37,9 +37,10 @@ export function Cabecalho() {
           <BotaoDeTema />
           <Link
             to="/testar"
+            aria-label="Testar agora"
             className="rounded-full bg-primaria px-3 py-2 font-semibold sm:px-4 text-primaria-texto transition-transform hover:-translate-y-0.5"
           >
-            Testar agora
+            Testar<span className="hidden sm:inline"> agora</span>
           </Link>
           <Link
             to="/entrar"

@@ -48,32 +48,3 @@ public class AssinadorHmacTestes
         criar.Should().Throw<ArgumentException>();
     }
 }
-
-public class GeradorDeCodigoAleatorioTestes
-{
-    [Fact]
-    public void Gera_seis_digitos()
-    {
-        var codigos = Enumerable.Range(0, 50).Select(_ => new GeradorDeCodigoAleatorio().NovoCodigo()).ToList();
-
-        codigos.Should().OnlyContain(c => c.Length == 6 && c.All(char.IsDigit));
-        codigos.Distinct().Should().HaveCountGreaterThan(1);
-    }
-}
-
-public class LimiteDeEnviosEmMemoriaTestes
-{
-    [Fact]
-    public void Permite_ate_o_maximo_dentro_da_janela_e_libera_depois()
-    {
-        var tempo = new FakeTimeProvider();
-        var limite = new LimiteDeEnviosEmMemoria(tempo);
-
-        Enumerable.Range(0, 3).Select(_ => limite.Permitir("k", 3, TimeSpan.FromHours(1))).ToList().Should().AllBeEquivalentTo(true);
-        limite.Permitir("k", 3, TimeSpan.FromHours(1)).Should().BeFalse();
-        limite.Permitir("outra", 3, TimeSpan.FromHours(1)).Should().BeTrue();
-
-        tempo.Advance(TimeSpan.FromHours(1) + TimeSpan.FromSeconds(1));
-        limite.Permitir("k", 3, TimeSpan.FromHours(1)).Should().BeTrue();
-    }
-}

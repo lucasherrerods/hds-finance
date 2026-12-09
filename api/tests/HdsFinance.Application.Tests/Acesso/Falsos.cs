@@ -27,29 +27,52 @@ internal sealed class EnvioFalso : IEnvioDeEmail
     }
 }
 
-internal sealed class EnvioEmSegundoPlanoFalso : IEnvioEmSegundoPlano
+internal sealed class GoogleFalso : IProvedorDeIdentidade
 {
-    public List<(string Para, string Codigo)> Enviados { get; } = [];
+    public Dictionary<string, IdentidadeDoGoogle> Codigos { get; } = [];
 
-    public void EnviarCodigo(string para, string codigo) => Enviados.Add((para, codigo));
+    public string EnderecoDeEntrada(string estado) => $"https://google.exemplo/entrar?state={estado}";
+
+    public Task<IdentidadeDoGoogle?> ConfirmarAsync(string codigo, CancellationToken cancelamento = default) =>
+        Task.FromResult(Codigos.GetValueOrDefault(codigo));
 }
 
-internal sealed class CodigoFixo(string codigo) : IGeradorDeCodigo
+internal sealed class UsuariosFalsos : IRepositorioDeUsuarios
 {
-    public string NovoCodigo() => codigo;
-}
+    public Dictionary<string, Usuario> PorGoogle { get; } = [];
 
-internal sealed class LimiteFalso : ILimiteDeEnvios
-{
-    public bool Liberado { get; set; } = true;
+    public List<Guid> Adotaram { get; } = [];
 
-    public List<string> Chaves { get; } = [];
+    public List<Guid> Apagados { get; } = [];
 
-    public HashSet<string> Esgotadas { get; } = [];
-
-    public bool Permitir(string chave, int maximo, TimeSpan janela)
+    public Task<Entrada> EntrarAsync(IdentidadeDoGoogle identidade, CancellationToken cancelamento = default)
     {
-        Chaves.Add(chave);
-        return Liberado && !Esgotadas.Contains(chave);
+        var novo = !PorGoogle.TryGetValue(identidade.Sub, out var existente);
+        var usuario = new Usuario(existente?.Id ?? Guid.NewGuid(), identidade.Email.Trim().ToLowerInvariant(), identidade.Nome, identidade.Foto);
+        PorGoogle[identidade.Sub] = usuario;
+        return Task.FromResult(new Entrada(usuario, novo));
+    }
+
+    public Task<Usuario?> ObterAsync(Guid id, CancellationToken cancelamento = default) =>
+        Task.FromResult(PorGoogle.Values.FirstOrDefault(u => u.Id == id));
+
+    public Task<Usuario?> PorEmailAsync(string email, CancellationToken cancelamento = default) =>
+        Task.FromResult(PorGoogle.Values.FirstOrDefault(u => u.Email == email.Trim().ToLowerInvariant()));
+
+    public Task AdotarDadosSemDonoAsync(Guid id, CancellationToken cancelamento = default)
+    {
+        Adotaram.Add(id);
+        return Task.CompletedTask;
+    }
+
+    public Task ApagarAsync(Guid id, CancellationToken cancelamento = default)
+    {
+        Apagados.Add(id);
+        foreach (var chave in PorGoogle.Where(p => p.Value.Id == id).Select(p => p.Key).ToList())
+        {
+            PorGoogle.Remove(chave);
+        }
+
+        return Task.CompletedTask;
     }
 }

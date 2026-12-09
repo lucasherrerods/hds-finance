@@ -37,26 +37,6 @@ public static class RespostasHttp
         _ => Results.Problem(statusCode: StatusCodes.Status500InternalServerError),
     };
 
-    /// <summary>A mesma resposta para qualquer e-mail: a tela não revela qual é o do admin.</summary>
-    public static IResult De(ResultadoDoPedidoDeCodigo resultado) => resultado switch
-    {
-        ResultadoDoPedidoDeCodigo.CodigoEnviado => Results.NoContent(),
-        ResultadoDoPedidoDeCodigo.LimiteAtingido => Results.Problem(
-            title: "Limite de códigos", detail: "Muitos pedidos de código. Tente mais tarde.", statusCode: StatusCodes.Status429TooManyRequests),
-        _ => Results.Problem(statusCode: StatusCodes.Status500InternalServerError),
-    };
-
-    public static IResult De(ResultadoDaConfirmacao resultado) => resultado switch
-    {
-        ResultadoDaConfirmacao.Confirmado => Results.NoContent(),
-        ResultadoDaConfirmacao.Expirado => Results.Problem(
-            title: "Código vencido", detail: "O código vale por 10 minutos. Peça um novo.", statusCode: StatusCodes.Status400BadRequest),
-        ResultadoDaConfirmacao.TentativasEsgotadas => Results.Problem(
-            title: "Tentativas esgotadas", detail: "Peça um código novo.", statusCode: StatusCodes.Status429TooManyRequests),
-        _ => Results.Problem(
-            title: "Código inválido", detail: "O código não confere. Confira o e-mail recebido.", statusCode: StatusCodes.Status400BadRequest),
-    };
-
     public static IResult De(ResultadoDoAjuste resultado) => resultado switch
     {
         ResultadoDoAjuste.Ajustada => Results.NoContent(),

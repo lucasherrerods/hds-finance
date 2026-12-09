@@ -115,6 +115,21 @@ public class NotificadorEmailTestes
     }
 
     [Fact]
+    public async Task Com_alguem_logado_manda_para_o_email_da_conta_e_nao_para_o_da_configuracao()
+    {
+        var envio = new EnvioFalso();
+        var usuarios = new UsuariosEmMemoria();
+        var conta = await usuarios.EntrarAsync(new IdentidadeDoGoogle("g1", "ana@exemplo.com", "Ana", null));
+        var atual = new UsuarioAtual();
+        atual.Definir(conta.Usuario.Id);
+        var notificador = new NotificadorEmail(envio, Options.Create(new OpcoesDeEmail { Destinatario = "dono@exemplo.com" }), atual, usuarios);
+
+        await notificador.EnviarAsync(new MesDeReferencia(2026, 10), [1]);
+
+        envio.Enviado!.Para.Should().Be("ana@exemplo.com");
+    }
+
+    [Fact]
     public async Task Manda_o_resumo_semanal_no_corpo_sem_anexo_e_com_o_texto_escapado()
     {
         var envio = new EnvioFalso();
@@ -137,4 +152,24 @@ public class NotificadorEmailTestes
         (await notificador.EnviarAsync(new MesDeReferencia(2026, 10), [1])).Should().BeOfType<ResultadoDoEnvio.Falha>();
         envio.Enviado.Should().BeNull();
     }
+}
+
+internal sealed class UsuariosEmMemoria : IRepositorioDeUsuarios
+{
+    private readonly List<Usuario> _usuarios = [];
+
+    public Task<Entrada> EntrarAsync(IdentidadeDoGoogle identidade, CancellationToken cancelamento = default)
+    {
+        var usuario = new Usuario(Guid.NewGuid(), identidade.Email, identidade.Nome, identidade.Foto);
+        _usuarios.Add(usuario);
+        return Task.FromResult(new Entrada(usuario, true));
+    }
+
+    public Task<Usuario?> ObterAsync(Guid id, CancellationToken cancelamento = default) => Task.FromResult(_usuarios.FirstOrDefault(u => u.Id == id));
+
+    public Task<Usuario?> PorEmailAsync(string email, CancellationToken cancelamento = default) => Task.FromResult(_usuarios.FirstOrDefault(u => u.Email == email));
+
+    public Task AdotarDadosSemDonoAsync(Guid id, CancellationToken cancelamento = default) => Task.CompletedTask;
+
+    public Task ApagarAsync(Guid id, CancellationToken cancelamento = default) => Task.CompletedTask;
 }

@@ -10,7 +10,7 @@ public sealed class OrcamentosPostgres(BancoDoAdmin banco) : IRepositorioDeOrcam
 
     public async Task DefinirAsync(string grupo, decimal? limite, CancellationToken cancelamento = default)
     {
-        var existente = await banco.Orcamentos.FindAsync([grupo], cancelamento);
+        var existente = await banco.Orcamentos.FirstOrDefaultAsync(o => o.Grupo == grupo, cancelamento);
         switch (existente, limite)
         {
             case (null, { } novo):

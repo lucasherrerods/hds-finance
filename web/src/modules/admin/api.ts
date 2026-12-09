@@ -1,4 +1,4 @@
-import { chamarAdmin, MENSAGEM_SEM_SERVIDOR, mensagemDoProblema } from '../../shared'
+import { chamarAdmin, enderecoAbsolutoDoAdmin, MENSAGEM_SEM_SERVIDOR, mensagemDoProblema } from '../../shared'
 import type { Fatura, Saldo } from '../dashboard'
 import type { Carteira, GrupoDeCategoria, Painel, ResumoMensal, TransacaoCategorizada } from '../import'
 
@@ -67,22 +67,36 @@ const json = (corpo: unknown): RequestInit => ({
   body: JSON.stringify(corpo),
 })
 
-/** Manda o código só se o e-mail for o do admin, mas a resposta é sempre a mesma. */
-export async function pedirCodigo(email: string): Promise<{ ok: true } | Falha> {
-  const resposta = await chamarAdmin('/acesso/codigo', { method: 'POST', ...json({ email }) })
-  if (!resposta) return falhaSemServidor
-  return resposta.ok ? { ok: true } : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível mandar o código.') }
+/** Dono: só a conta do dono recebe e-mail (o Resend, sem domínio verificado, só entrega para ele). */
+export type Conta = { email: string; nome: string; foto: string | null; dono: boolean }
+
+/**
+ * O login é uma navegação, não um fetch: o navegador vai até a api, que manda para o Google e volta ao painel
+ * com o cookie de sessão. Com "salvar", o painel abre pronto para guardar o que foi processado na demonstração.
+ */
+export const enderecoDeEntrar = (destino?: 'salvar') =>
+  `${enderecoAbsolutoDoAdmin()}/google/entrar${destino ? `?destino=${destino}` : ''}`
+
+/** A conta da sessão, ou null sem sessão (ou sem servidor). */
+export async function buscarConta(): Promise<Conta | null> {
+  const resposta = await chamarAdmin('/acesso/sessao')
+  return resposta?.ok ? ((await resposta.json()) as Conta) : null
 }
 
-/** A api responde com o cookie de sessão; o front nunca vê o token. */
-export async function confirmarCodigo(codigo: string): Promise<{ ok: true } | Falha> {
-  const resposta = await chamarAdmin('/acesso/confirmar', { method: 'POST', ...json({ codigo }) })
+/** Apaga a conta e tudo o que ela guardou. Não dá para desfazer. */
+export async function apagarConta(): Promise<{ ok: true } | Falha> {
+  const resposta = await chamarAdmin('/conta', { method: 'DELETE' })
   if (!resposta) return falhaSemServidor
-  return resposta.ok ? { ok: true } : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível confirmar o código.') }
+  return resposta.ok ? { ok: true } : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível apagar a conta.') }
 }
 
-export async function sessaoAberta(): Promise<boolean> {
-  return (await chamarAdmin('/acesso/sessao'))?.ok ?? false
+/** Tudo o que a conta guardou, num JSON para baixar. */
+export async function baixarMeusDados(): Promise<{ ok: true; arquivo: Blob } | Falha> {
+  const resposta = await chamarAdmin('/conta/dados')
+  if (!resposta) return falhaSemServidor
+  return resposta.ok
+    ? { ok: true, arquivo: await resposta.blob() }
+    : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível juntar os seus dados.') }
 }
 
 export async function sair(): Promise<void> {

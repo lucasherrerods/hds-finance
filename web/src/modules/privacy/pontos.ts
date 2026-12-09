@@ -10,10 +10,14 @@ export const pontos = [
   },
   {
     titulo: 'Cookies e rastreamento',
-    texto: 'Quem testa não recebe nenhum cookie. Não há anúncios, ferramentas de análise nem fontes carregadas de outros sites.',
+    texto: 'Quem testa não recebe nenhum cookie. Quem entra na conta recebe só o cookie da sessão, que o JavaScript da página não lê. Não há anúncios, ferramentas de análise nem fontes carregadas de outros sites.',
+  },
+  {
+    titulo: 'Se você criar uma conta',
+    texto: 'A conta é opcional e entra com o Google, de quem usamos só nome, e-mail e foto. Aí, sim, o que você incluir fica guardado para o histórico crescer, só para você. Você baixa tudo ou apaga a conta com tudo dentro pelo menu do painel.',
   },
   {
     titulo: 'O que nunca pedimos',
-    texto: 'Senha do banco, CPF, e-mail ou cadastro. O site não se conecta à sua conta: ele só lê o arquivo que você escolheu.',
+    texto: 'Senha do banco, CPF ou número de conta. O site não se conecta ao seu banco: ele só lê o arquivo que você escolheu.',
   },
 ]

@@ -14,7 +14,7 @@ public sealed class CategoriasAprendidasPostgres(BancoDoAdmin banco) : ICategori
     public async Task SalvarAsync(CategoriaAprendida aprendida, CancellationToken cancelamento = default)
     {
         var chave = Categorizador.ChaveDaDescricao(aprendida.Descricao);
-        var existente = await banco.CategoriasAprendidas.FindAsync([chave], cancelamento);
+        var existente = await banco.CategoriasAprendidas.FirstOrDefaultAsync(c => c.Chave == chave, cancelamento);
         if (existente is null)
         {
             banco.CategoriasAprendidas.Add(new CategoriaAprendidaSalva { Chave = chave, Descricao = aprendida.Descricao, Categoria = aprendida.Categoria });

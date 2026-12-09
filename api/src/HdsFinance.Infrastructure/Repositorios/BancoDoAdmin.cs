@@ -1,11 +1,35 @@
+using HdsFinance.Application.Acesso;
 using HdsFinance.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace HdsFinance.Infrastructure.Repositorios;
 
-// Entidades do EF Core ficam aqui: o domínio continua com os próprios tipos.
-public sealed class TransacaoSalva
+/// <summary>Linha que pertence a um usuário. Guid.Empty é o dado de antes das contas, até o dono entrar.</summary>
+public interface IDoUsuario
 {
+    Guid UsuarioId { get; set; }
+}
+
+public sealed class UsuarioSalvo
+{
+    public Guid Id { get; set; }
+
+    public required string GoogleId { get; set; }
+
+    public required string Email { get; set; }
+
+    public required string Nome { get; set; }
+
+    public string? Foto { get; set; }
+
+    public DateTimeOffset CriadoEm { get; set; }
+}
+
+// Entidades do EF Core ficam aqui: o domínio continua com os próprios tipos.
+public sealed class TransacaoSalva : IDoUsuario
+{
+    public Guid UsuarioId { get; set; }
+
     public int Id { get; set; }
 
     public required string Chave { get; set; }
@@ -29,8 +53,10 @@ public sealed class TransacaoSalva
     public Banco Banco { get; set; }
 }
 
-public sealed class ExtratoImportado
+public sealed class ExtratoImportado : IDoUsuario
 {
+    public Guid UsuarioId { get; set; }
+
     public int Id { get; set; }
 
     public DateOnly? CobertoAte { get; set; }
@@ -38,8 +64,10 @@ public sealed class ExtratoImportado
     public decimal? SaldoFinal { get; set; }
 }
 
-public sealed class MesEnviado
+public sealed class MesEnviado : IDoUsuario
 {
+    public Guid UsuarioId { get; set; }
+
     public int Ano { get; set; }
 
     public int Mes { get; set; }
@@ -48,16 +76,20 @@ public sealed class MesEnviado
 }
 
 /// <summary>A chave é a descrição limpa (<see cref="Categorizador.ChaveDaDescricao"/>), então cada descrição tem uma correção só.</summary>
-public sealed class OrcamentoSalvo
+public sealed class OrcamentoSalvo : IDoUsuario
 {
+    public Guid UsuarioId { get; set; }
+
     public required string Grupo { get; set; }
 
     public decimal Limite { get; set; }
 }
 
 /// <summary>A decisão do admin sobre um recorrente, pela descrição normalizada.</summary>
-public sealed class RecorrenteSalvo
+public sealed class RecorrenteSalvo : IDoUsuario
 {
+    public Guid UsuarioId { get; set; }
+
     public required string Chave { get; set; }
 
     public required string Descricao { get; set; }
@@ -69,8 +101,10 @@ public sealed class RecorrenteSalvo
     public int? Dia { get; set; }
 }
 
-public sealed class CategoriaAprendidaSalva
+public sealed class CategoriaAprendidaSalva : IDoUsuario
 {
+    public Guid UsuarioId { get; set; }
+
     public required string Chave { get; set; }
 
     public required string Descricao { get; set; }
@@ -79,8 +113,10 @@ public sealed class CategoriaAprendidaSalva
 }
 
 /// <summary>Só o SHA-256 do token do atalho; o token em si nunca chega ao banco.</summary>
-public sealed class TokenDoAtalhoSalvo
+public sealed class TokenDoAtalhoSalvo : IDoUsuario
 {
+    public Guid UsuarioId { get; set; }
+
     public int Id { get; set; }
 
     public required string Nome { get; set; }
@@ -92,9 +128,18 @@ public sealed class TokenDoAtalhoSalvo
     public DateTimeOffset? UsadoEm { get; set; }
 }
 
-/// <summary>O banco Postgres da área admin. Guarda só os dados do admin, nunca os de quem usa a demonstração.</summary>
-public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes) : DbContext(opcoes)
+/// <summary>
+/// O banco Postgres das contas. Guarda só o que quem entrou escolheu salvar, nunca o que passa pela demonstração.
+/// Toda consulta enxerga só as linhas do <see cref="UsuarioAtual"/>, e toda linha nova ganha o id dele.
+/// </summary>
+public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioAtual? usuario = null) : DbContext(opcoes)
 {
+    private readonly UsuarioAtual _usuario = usuario ?? new UsuarioAtual();
+
+    private Guid Dono => _usuario.Id;
+
+    public DbSet<UsuarioSalvo> Usuarios => Set<UsuarioSalvo>();
+
     public DbSet<TransacaoSalva> Transacoes => Set<TransacaoSalva>();
 
     public DbSet<ExtratoImportado> Extratos => Set<ExtratoImportado>();
@@ -113,16 +158,56 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes) : DbCont
     {
         modelo.Entity<TransacaoSalva>(t =>
         {
-            t.HasIndex(x => x.Chave).IsUnique();
+            t.HasIndex(x => new { x.UsuarioId, x.Chave }).IsUnique();
             t.Property(x => x.Tipo).HasConversion<string>();
             t.Property(x => x.Banco).HasConversion<string>().HasDefaultValue(Banco.Inter).HasSentinel(Banco.Inter);
             t.Property(x => x.Ocorrencia).HasDefaultValue(1).HasSentinel(1);
         });
-        modelo.Entity<MesEnviado>().HasKey(m => new { m.Ano, m.Mes });
-        modelo.Entity<CategoriaAprendidaSalva>().HasKey(c => c.Chave);
-        modelo.Entity<OrcamentoSalvo>().HasKey(o => o.Grupo);
-        modelo.Entity<RecorrenteSalvo>().HasKey(r => r.Chave);
+        modelo.Entity<MesEnviado>().HasKey(m => new { m.UsuarioId, m.Ano, m.Mes });
+        modelo.Entity<CategoriaAprendidaSalva>().HasKey(c => new { c.UsuarioId, c.Chave });
+        modelo.Entity<OrcamentoSalvo>().HasKey(o => new { o.UsuarioId, o.Grupo });
+        modelo.Entity<RecorrenteSalvo>().HasKey(r => new { r.UsuarioId, r.Chave });
         modelo.Entity<TokenDoAtalhoSalvo>().HasIndex(t => t.Resumo).IsUnique();
+        modelo.Entity<ExtratoImportado>().HasIndex(e => e.UsuarioId);
+        modelo.Entity<TokenDoAtalhoSalvo>().HasIndex(t => t.UsuarioId);
+        modelo.Entity<UsuarioSalvo>(u =>
+        {
+            u.HasIndex(x => x.GoogleId).IsUnique();
+            u.HasIndex(x => x.Email);
+        });
+
+        Filtrar<TransacaoSalva>(modelo);
+        Filtrar<ExtratoImportado>(modelo);
+        Filtrar<MesEnviado>(modelo);
+        Filtrar<CategoriaAprendidaSalva>(modelo);
+        Filtrar<OrcamentoSalvo>(modelo);
+        Filtrar<TokenDoAtalhoSalvo>(modelo);
+        Filtrar<RecorrenteSalvo>(modelo);
+    }
+
+    // O filtro lê o usuário desta instância a cada consulta, inclusive em ExecuteUpdate e ExecuteDelete.
+    private void Filtrar<T>(ModelBuilder modelo)
+        where T : class, IDoUsuario =>
+        modelo.Entity<T>().HasQueryFilter(x => x.UsuarioId == Dono);
+
+    public override Task<int> SaveChangesAsync(bool aceitarTudo, CancellationToken cancelamento = default)
+    {
+        MarcarDono();
+        return base.SaveChangesAsync(aceitarTudo, cancelamento);
+    }
+
+    public override int SaveChanges(bool aceitarTudo)
+    {
+        MarcarDono();
+        return base.SaveChanges(aceitarTudo);
+    }
+
+    private void MarcarDono()
+    {
+        foreach (var novo in ChangeTracker.Entries<IDoUsuario>().Where(e => e.State == EntityState.Added))
+        {
+            novo.Entity.UsuarioId = Dono;
+        }
     }
 
     // Texto e número guardam o valor exato no Postgres e no SQLite em memória dos testes, com o mesmo modelo.

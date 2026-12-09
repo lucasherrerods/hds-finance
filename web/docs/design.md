@@ -75,6 +75,7 @@ As regras 1, 2, 4, 6, 7, 9 e 11 são conferidas por `src/shared/styles/tokens.te
 - **14px** (`text-sm`) em rótulo, legenda, data e etiqueta: são apoio, e o corpo continua em 16px. **12px** só nos números do mapa de calor, que não cabem maiores.
 - **Saturação até 7%** nos neutros perto do preto: nessa faixa, um único passo de cor já vale mais de 5%.
 - **Laranja do Inter e roxo do Nubank** são quentes e frios ao mesmo tempo: identificam o banco e ficam iguais nos dois temas.
+- **As quatro cores do "G" do Google** só no botão "Entrar com o Google": a marca pede o logo nas cores oficiais.
 - **Mancha de luz no fundo** (`bg-brilho`) no topo das páginas: é decoração, atrás de tudo, e não indica profundidade.
 
 ---

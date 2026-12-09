@@ -13,7 +13,7 @@ public sealed class RecorrentesPostgres(BancoDoAdmin banco) : IRepositorioDeReco
 
     public async Task DefinirAsync(RecorrenteDefinida definida, CancellationToken cancelamento = default)
     {
-        var salvo = await banco.Recorrentes.FindAsync([definida.Chave], cancelamento);
+        var salvo = await banco.Recorrentes.FirstOrDefaultAsync(r => r.Chave == definida.Chave, cancelamento);
         if (salvo is null)
         {
             salvo = new RecorrenteSalvo { Chave = definida.Chave, Descricao = definida.Descricao };

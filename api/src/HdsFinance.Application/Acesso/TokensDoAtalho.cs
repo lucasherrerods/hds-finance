@@ -17,13 +17,13 @@ public interface IRepositorioDeTokens
 
     Task<bool> RevogarAsync(int id, CancellationToken cancelamento = default);
 
-    /// <summary>Anota o uso e diz se o resumo existe.</summary>
-    Task<bool> UsarAsync(string resumo, DateTimeOffset em, CancellationToken cancelamento = default);
+    /// <summary>Anota o uso e diz de quem é o token; nulo se o resumo não existe.</summary>
+    Task<Guid?> UsarAsync(string resumo, DateTimeOffset em, CancellationToken cancelamento = default);
 }
 
 /// <summary>
 /// Acesso do atalho do iPhone, que não consegue usar o login por código nem o cookie da sessão.
-/// Cada token só registra compras e pode ser revogado no painel. O banco guarda só o SHA-256:
+/// Cada token é de uma conta, só registra compras e lê o resumo dela, e pode ser revogado no painel. O banco guarda só o SHA-256:
 /// com 256 bits aleatórios, o resumo não serve para descobrir o token.
 /// </summary>
 public sealed class TokensDoAtalho(IRepositorioDeTokens repositorio, TimeProvider tempo)
@@ -51,8 +51,9 @@ public sealed class TokensDoAtalho(IRepositorioDeTokens repositorio, TimeProvide
 
     public Task<bool> RevogarAsync(int id, CancellationToken cancelamento = default) => repositorio.RevogarAsync(id, cancelamento);
 
-    public async Task<bool> ValidoAsync(string token, CancellationToken cancelamento = default) =>
-        token.StartsWith(Prefixo, StringComparison.Ordinal) && await repositorio.UsarAsync(Resumo(token), tempo.GetUtcNow(), cancelamento);
+    /// <summary>De quem é o token, ou nulo se ele não vale.</summary>
+    public async Task<Guid?> DonoAsync(string token, CancellationToken cancelamento = default) =>
+        token.StartsWith(Prefixo, StringComparison.Ordinal) ? await repositorio.UsarAsync(Resumo(token), tempo.GetUtcNow(), cancelamento) : null;
 
     private static string Resumo(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 }

@@ -1,3 +1,4 @@
+using HdsFinance.Application.Acesso;
 using System.Globalization;
 using HdsFinance.Application.Extratos;
 using HdsFinance.Application.Admin;
@@ -33,6 +34,12 @@ using var host = builder.Build();
 await host.Services.PrepararBancoAsync();
 await using var escopo = host.Services.CreateAsyncScope();
 var servicos = escopo.ServiceProvider;
+
+// A Cli é do dono: lê e grava na conta dele. Antes de ele entrar no site pela primeira vez, ficam os dados sem dono.
+var dono = servicos.GetRequiredService<ConfiguracaoDoDono>().Email is { Length: > 0 } emailDoDono
+    ? await servicos.GetRequiredService<IRepositorioDeUsuarios>().PorEmailAsync(emailDoDono)
+    : null;
+servicos.GetRequiredService<UsuarioAtual>().Definir(dono?.Id ?? Guid.Empty, dono: true);
 
 return args switch
 {

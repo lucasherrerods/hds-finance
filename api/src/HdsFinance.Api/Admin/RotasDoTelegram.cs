@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using HdsFinance.Application.Acesso;
 using HdsFinance.Application.Assistente;
 using HdsFinance.Infrastructure.Notificacoes;
 using Microsoft.Extensions.Options;
@@ -9,7 +10,7 @@ namespace HdsFinance.Api.Admin;
 
 /// <summary>
 /// Webhook do bot do Telegram. Só responde quando o cabeçalho traz o segredo combinado no setWebhook
-/// e a mensagem vem do chat do admin; o resto recebe 200 sem resposta, para o Telegram não insistir.
+/// e a mensagem vem do chat do dono; o resto recebe 200 sem resposta, para o Telegram não insistir.
 /// </summary>
 public static class RotasDoTelegram
 {
@@ -19,7 +20,7 @@ public static class RotasDoTelegram
         app.MapPost("/telegram/webhook", ReceberAsync).DisableAntiforgery();
 
     private static async Task<IResult> ReceberAsync(
-        HttpRequest requisicao, IOptions<OpcoesDoTelegram> opcoes, ConversaDoBot conversa, IMensageiro mensageiro, CancellationToken cancelamento)
+        HttpRequest requisicao, IOptions<OpcoesDoTelegram> opcoes, IServiceProvider servicos, CancellationToken cancelamento)
     {
         var configuracao = opcoes.Value;
         if (!configuracao.Configurado || string.IsNullOrWhiteSpace(configuracao.SegredoDoWebhook))
@@ -37,7 +38,16 @@ public static class RotasDoTelegram
             return Results.Ok();
         }
 
-        await mensageiro.EnviarTextoAsync(await conversa.ResponderAsync(texto, cancelamento), cancelamento);
+        // O chat é do dono: a conversa lê os dados da conta dele, que precisa ter entrado uma vez com o Google.
+        if (servicos.GetRequiredService<ConfiguracaoDoDono>().Email is not { Length: > 0 } email
+            || await servicos.GetRequiredService<IRepositorioDeUsuarios>().PorEmailAsync(email, cancelamento) is not { } dono)
+        {
+            return Results.Ok();
+        }
+
+        servicos.GetRequiredService<UsuarioAtual>().Definir(dono.Id, dono: true);
+        var conversa = servicos.GetRequiredService<ConversaDoBot>();
+        await servicos.GetRequiredService<IMensageiro>().EnviarTextoAsync(await conversa.ResponderAsync(texto, cancelamento), cancelamento);
         return Results.Ok();
     }
 

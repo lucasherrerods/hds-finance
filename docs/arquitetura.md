@@ -18,8 +18,14 @@ As dependências apontam para dentro: `Domain` não referencia nenhum pacote ext
 
 A mesma api serve os dois modos lado a lado, e a diferença é só qual adaptador entra em cada porta na composição (`Composicao.cs`):
 
-- **Admin:** `RepositorioPostgres`, login por código no e-mail do admin com sessão em cookie `HttpOnly`, fechamento por e-mail quando o mês fica completo. Só liga com `Admin:Email` e `ConnectionStrings:Banco` configurados.
-- **Demonstração:** `ResumirExtrato` com um `RepositorioEmMemoria` próprio, da requisição. Nada é gravado, mesmo com a área admin ligada.
+- **Conta:** login com o Google (`AcessoComGoogle` + `ProvedorGoogle`, fluxo de código, sessão em cookie `HttpOnly`), `RepositorioPostgres` e fechamento por e-mail para a conta quando o mês fica completo. Só liga com `ConnectionStrings:Banco` e `Google:*` configurados.
+- **Demonstração:** `ResumirExtrato` com um `RepositorioEmMemoria` próprio, da requisição. Nada é gravado, mesmo com as contas ligadas.
+
+### Uma conta não vê a outra
+
+Toda linha do banco tem `UsuarioId`. Um middleware (`UsarContas`) lê a sessão, ou o token do atalho nas rotas dele, antes de qualquer serviço ser montado, e preenche o `UsuarioAtual` da requisição. O `BancoDoAdmin` tem um filtro global por esse usuário em toda consulta (inclusive `ExecuteUpdate` e `ExecuteDelete`) e marca o dono em toda linha nova, então os repositórios não repetem o filtro. Só `UsuariosPostgres` e a busca do token do atalho passam por cima do filtro, de propósito.
+
+Os dados gravados antes das contas ficam com `UsuarioId` vazio e passam para o dono (`Admin:Email`) na primeira vez que ele entra com o Google. O Telegram é um chat só, o do dono: para as outras contas, `MensageiroDoDono` fica mudo.
 
 ## Front
 

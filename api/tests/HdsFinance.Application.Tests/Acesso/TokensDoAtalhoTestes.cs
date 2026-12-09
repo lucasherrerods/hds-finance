@@ -21,16 +21,18 @@ internal sealed class RepositorioDeTokensFalso : IRepositorioDeTokens
     public Task<bool> RevogarAsync(int id, CancellationToken cancelamento = default) =>
         Task.FromResult(Tokens.RemoveAll(t => t.Id == id) > 0);
 
-    public Task<bool> UsarAsync(string resumo, DateTimeOffset em, CancellationToken cancelamento = default)
+    public static readonly Guid Dono = Guid.Parse("11111111-1111-1111-1111-111111111111");
+
+    public Task<Guid?> UsarAsync(string resumo, DateTimeOffset em, CancellationToken cancelamento = default)
     {
         var indice = Tokens.FindIndex(t => t.Resumo == resumo);
         if (indice < 0)
         {
-            return Task.FromResult(false);
+            return Task.FromResult<Guid?>(null);
         }
 
         Tokens[indice] = Tokens[indice] with { UsadoEm = em };
-        return Task.FromResult(true);
+        return Task.FromResult<Guid?>(Dono);
     }
 }
 
@@ -48,7 +50,7 @@ public class TokensDoAtalhoTestes
 
         criado.Token.Should().StartWith("hds_").And.HaveLength(47);
         _repositorio.Tokens.Single().Resumo.Should().NotContain(criado.Token);
-        (await Tokens().ValidoAsync(criado.Token)).Should().BeTrue();
+        (await Tokens().DonoAsync(criado.Token)).Should().Be(RepositorioDeTokensFalso.Dono);
         _repositorio.Tokens.Single().UsadoEm.Should().Be(_tempo.GetUtcNow());
     }
 
@@ -58,9 +60,9 @@ public class TokensDoAtalhoTestes
         var criado = (await Tokens().CriarAsync("iPhone"))!;
         await Tokens().RevogarAsync(criado.Dados.Id);
 
-        (await Tokens().ValidoAsync(criado.Token)).Should().BeFalse();
-        (await Tokens().ValidoAsync("hds_qualquer")).Should().BeFalse();
-        (await Tokens().ValidoAsync(string.Empty)).Should().BeFalse();
+        (await Tokens().DonoAsync(criado.Token)).Should().BeNull();
+        (await Tokens().DonoAsync("hds_qualquer")).Should().BeNull();
+        (await Tokens().DonoAsync(string.Empty)).Should().BeNull();
     }
 
     [Fact]

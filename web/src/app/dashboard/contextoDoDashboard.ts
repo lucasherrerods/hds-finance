@@ -29,6 +29,8 @@ export type ValorDoDashboard = {
   edicao?: EdicaoDoHistorico
   /** Só na área admin: avisa e busca o histórico de novo depois de uma mudança feita fora da lista de transações. */
   aoHistoricoMudar?: (mensagem: string) => void
+  /** Só a conta do dono manda o fechamento por e-mail. */
+  envioPorEmail?: boolean
 }
 
 export const ContextoDoDashboard = createContext<ValorDoDashboard | null>(null)

@@ -8,16 +8,16 @@ O banco não oferece API de leitura de extrato para pessoa física, então a ent
 
 A mesma api serve os dois, lado a lado. A diferença é só qual adaptador entra em cada porta.
 
-| | Admin | Demonstração |
+| | Conta | Demonstração |
 |---|---|---|
-| Quem usa | só o admin (o dono), com login | amigos e recrutadores, online |
-| Rota no front | `/admin` (sem link no site; entrada em `/admin/entrar`) | `/testar` e `/dashboard` |
-| Armazenamento | Postgres (Neon), só os dados do admin | nada: tudo em memória, durante a requisição |
+| Quem usa | quem entra com o Google | quem quer testar, sem conta |
+| Rota no front | `/painel` (entrada em `/entrar`, com link no cabeçalho do site; `/admin` antigo redireciona) | `/testar` e `/dashboard` |
+| Armazenamento | Postgres (Neon), cada conta vê só os próprios dados | nada: tudo em memória, durante a requisição |
 | Entrada | "Incluir extrato" no painel (extratos e faturas do cartão em PDF, vários de uma vez), a CLI, ou o atalho do iPhone (compra na hora, provisória) | upload |
-| Saída | painel, PDF e e-mail para o admin | painel, PDF e imagem para baixar ou compartilhar |
+| Saída | painel e PDF; e-mail só para o dono | painel, PDF e imagem para baixar ou compartilhar |
 
-- **Admin:** liga só quando `Admin:Email` e `ConnectionStrings:Banco` estão configurados. O login é por código enviado ao e-mail do admin; qualquer outro e-mail recebe a mesma resposta e nenhum código. Desafio e sessão são tokens assinados em cookies `HttpOnly`, e o servidor não guarda sessão. Cada extrato incluído soma ao histórico; se o mês ficou completo, o fechamento sai por e-mail. O admin também apaga transações ou meses inteiros.
-- **Demonstração:** o extrato é lido do stream, consolidado em memória e descartado no fim da requisição. A pessoa pode trocar categorias e ocultar transações: os ajustes vivem na memória da aba, e o front reenvia o arquivo com eles para a api refazer as contas. O servidor não guarda nada de quem usa, mesmo com a área admin ligada: o resumo da demo monta o próprio repositório em memória e nunca toca o banco.
+- **Conta:** liga só quando `ConnectionStrings:Banco` e `Google:ClientId`, `Google:ClientSecret` e `Google:EnderecoDeRetorno` estão configurados. O login é com o Google (fluxo de código, feito pela api), e do Google se guarda só nome, e-mail e foto. Estado e sessão são tokens assinados em cookies `HttpOnly`, e o servidor não guarda sessão. Cada extrato incluído soma ao histórico da conta; se o mês ficou completo, o fechamento sai por e-mail, só na conta do dono. A pessoa apaga transações, meses inteiros ou a conta com tudo dentro, e baixa os próprios dados em JSON. `Admin:Email` é o dono do projeto: na primeira entrada, ele herda os dados de antes das contas, e só ele usa o Telegram.
+- **Demonstração:** o extrato é lido do stream, consolidado em memória e descartado no fim da requisição. A pessoa pode trocar categorias e ocultar transações: os ajustes vivem na memória da aba, e o front reenvia o arquivo com eles para a api refazer as contas. O servidor não guarda nada de quem usa, mesmo com as contas ligadas: o resumo da demo monta o próprio repositório em memória e nunca toca o banco. Só quando a pessoa clica em "Salvar na minha conta" e entra com o Google o arquivo vai para a conta, como um extrato incluído (os ajustes da demo não vão junto).
 
 ## Repositório
 
@@ -27,8 +27,8 @@ api/                          backend .NET
     HdsFinance.Domain/          entidades e regras puras
     HdsFinance.Application/        casos de uso e portas (interfaces)
     HdsFinance.Infrastructure/   adaptadores: OFX/CSV, Postgres, repositório em memória, PDF, e-mail
-    HdsFinance.Api/              ASP.NET Core: rotas da demonstração e da área admin
-    HdsFinance.Cli/              importar e gerar relatório pelo terminal, no banco do admin
+    HdsFinance.Api/              ASP.NET Core: rotas da demonstração e das contas
+    HdsFinance.Cli/              importar e gerar relatório pelo terminal, na conta do dono
   tests/
     HdsFinance.Domain.Tests/
     HdsFinance.Application.Tests/
@@ -65,10 +65,12 @@ Valem para a api e para o web.
 - Segredos só por variável de ambiente ou `dotnet user-secrets`. Toda configuração nova entra no `appsettings.example.json` ou no `.env.example` do lado dela, com valor fictício.
 
 ### Privacidade
-Regra central do projeto: **o servidor nunca guarda dados financeiros de terceiros.** O único dado guardado é o do próprio admin, no Postgres.
+Regra central do projeto: **o servidor só guarda dados financeiros de quem entrou com uma conta e escolheu guardar.** Quem só testa não deixa nada no servidor.
 - Na demonstração não existe banco, arquivo temporário nem cache no servidor. Upload é lido direto do stream e o PDF é gerado em `byte[]`.
 - A demonstração não envia e-mail nem guarda endereço de ninguém.
-- A área admin não tem link no site, só aceita o e-mail configurado em `Admin:Email` e não revela qual e-mail é esse. Toda rota do admin exige a sessão (cookie `HttpOnly`) e o cabeçalho `X-Hds-Admin`, que um site de fora não consegue mandar sem passar pelo CORS.
+- Toda linha do banco tem `UsuarioId`, e o `BancoDoAdmin` filtra toda consulta pelo `UsuarioAtual` da requisição e marca o dono em toda linha nova. Repositório não repete o filtro e não usa `IgnoreQueryFilters`, exceto `UsuariosPostgres` e a busca do token do atalho. Toda mudança que grava dado novo testa que uma conta não vê a outra.
+- O `UsuarioAtual` é preenchido no middleware `UsarContas`, antes de qualquer serviço ser montado: pela sessão, ou só pelo token nas rotas do atalho. Toda rota do `/admin` da api exige o cabeçalho `X-Hds-Admin`, que um site de fora não consegue mandar sem passar pelo CORS; as únicas fora disso são a ida e a volta do Google, que são navegações.
+- A conta tem "Baixar meus dados" e "Apagar minha conta", que apaga tudo na hora. Dado novo guardado por conta entra nos dois.
 - Logs nunca contêm valores, descrições de transações, nomes, e-mails, telefones ou trechos do arquivo. Erro de parser diz a linha, não o conteúdo.
 - Nada de gravar corpo de requisição em middleware, APM ou ferramenta de observabilidade.
 - A tela da demo avisa claramente que o servidor não guarda nada, com um modal e a página `/privacidade`. Os pontos ficam em `web/src/modules/privacy`: quem muda o tratamento dos dados muda o texto junto. O site não carrega nada de terceiros (a fonte é própria) e não usa cookie com quem testa.
@@ -98,7 +100,7 @@ Regra central do projeto: **o servidor nunca guarda dados financeiros de terceir
 
 ### Stack
 - .NET 9, C# 13, ASP.NET Core (minimal APIs) com OpenAPI
-- EF Core + Postgres (Npgsql, banco no Neon), só na área admin. Nos testes, SQLite em memória com o mesmo modelo
+- EF Core + Postgres (Npgsql, banco no Neon), só nas contas. Nos testes, SQLite em memória com o mesmo modelo
 - QuestPDF, cliente HTTP do serviço de e-mail transacional
 - xUnit, FluentAssertions, NSubstitute
 
@@ -108,7 +110,7 @@ Regra central do projeto: **o servidor nunca guarda dados financeiros de terceir
 cd api
 dotnet build                                   # compila a solução
 dotnet test --nologo -v q                      # todos os testes
-dotnet run --project src/HdsFinance.Api        # sobe a API (área admin só com Admin:Email e ConnectionStrings:Banco)
+dotnet run --project src/HdsFinance.Api        # sobe a API (contas só com ConnectionStrings:Banco e Google:*)
 dotnet run --project src/HdsFinance.Cli -- importar caminho/extrato.ofx
 dotnet run --project src/HdsFinance.Cli -- conferir caminho/fatura.pdf   # só confere a leitura, sem gravar
 dotnet run --project src/HdsFinance.Cli -- relatorio --mes 2026-10
@@ -122,10 +124,10 @@ O domínio fica no centro e não conhece arquivo, banco, HTTP, PDF nem e-mail. O
 
 ```
 Domain          Transacao, Categoria, PosicaoDeInvestimento, ResumoMensal, regras de cálculo
-Application        casos de uso (ImportarExtrato, ResumirExtrato, FecharMes, GerarRelatorio, ApagarDados, AcessoDoAdmin, RegistrarLancamentoRapido, TokensDoAtalho) e portas:
-                 ILeitorDeExtrato, ILeitorDeFatura, IRepositorioDeTransacoes, IGeradorDeRelatorio, INotificador, INotificadorSemanal, IFonteDeIndices, IEnvioDeEmail, IAssinador, TimeProvider
+Application        casos de uso (ImportarExtrato, ResumirExtrato, FecharMes, GerarRelatorio, ApagarDados, AcessoComGoogle, MinhaConta, RegistrarLancamentoRapido, TokensDoAtalho) e portas:
+                 ILeitorDeExtrato, ILeitorDeFatura, IRepositorioDeTransacoes, IRepositorioDeUsuarios, IProvedorDeIdentidade, IGeradorDeRelatorio, INotificador, INotificadorSemanal, IFonteDeIndices, IEnvioDeEmail, IAssinador, TimeProvider
 Infrastructure   LeitorOfx, LeitorCsvInter, LeitorCsvPorBanco (Inter ou Nubank), LeitorDeFaturas (PDF do Inter com PdfPig, CSV do Nubank), RepositorioPostgres, RepositorioEmMemoria,
-                 RelatorioQuestPdf, NotificadorEmail, AssinadorHmac
+                 UsuariosPostgres, ProvedorGoogle, RelatorioQuestPdf, NotificadorEmail, AssinadorHmac
 Api/Cli          só montam tudo e traduzem entrada e saída
 ```
 
@@ -133,7 +135,7 @@ Regras:
 - As dependências apontam para dentro. `Domain` não referencia pacote externo, e `Domain` e `Application` não usam EF Core, ASP.NET, QuestPDF nem `HttpClient`.
 - Toda dependência externa (banco, arquivo, e-mail, relógio) entra por uma porta, para os testes trocarem por um fake. Nunca use `DateTime.Now` direto: use `TimeProvider`.
 - Casos de uso são testados com fakes das portas, sem banco, sem disco e sem rede.
-- A composição fica em `Composicao.cs`: a demonstração monta `ResumirExtrato` com um `RepositorioEmMemoria` próprio, da requisição; a área admin liga `RepositorioPostgres` para os casos de uso dela.
+- A composição fica em `Composicao.cs`: a demonstração monta `ResumirExtrato` com um `RepositorioEmMemoria` próprio, da requisição; as contas ligam `RepositorioPostgres` para os casos de uso delas.
 - Rotas e CLI só traduzem: leem a entrada, chamam o caso de uso, devolvem o resultado. Sem regra de negócio neles.
 - Entidades do EF Core, DTOs de JSON e formatos de arquivo ficam nos adaptadores. O domínio usa os próprios tipos.
 - Erros esperados (arquivo inválido, mês sem dados, falha de envio) são resultados tipados, convertidos em resposta HTTP (`ProblemDetails`) num lugar só.
@@ -163,8 +165,8 @@ Regras:
 - PDF com QuestPDF: resumo do mês, entradas x saídas dos últimos 12 meses (quando houver histórico), tabela mês a mês, comparação com o mês anterior, gastos por categoria e posição dos investimentos.
 - Valores em `pt-BR` (`R$ 1.234,56`), datas `dd/MM/yyyy`.
 - E-mail por serviço transacional (Resend, Brevo ou SES), nunca pelo SMTP de uma conta pessoal, para não deixar cópia na caixa de enviados.
-- E-mail só existe na área admin: o código de acesso e o fechamento vão para o e-mail do admin. A demonstração não envia e-mail.
-- Login do admin: código de 6 dígitos válido por 10 minutos, até 5 tentativas por código e 5 pedidos por hora por origem (o navegador que já entrou tem limite próprio, por um cookie que não abre sessão). O envio sai em segundo plano, para a resposta não revelar o e-mail. Sessão de 7 dias em cookie `HttpOnly` e `SameSite=Strict`: em produção a Vercel repassa `/api/admin` para a api, no mesmo domínio do front.
+- E-mail só existe na conta do dono (`Admin:Email`): o Resend está sem domínio verificado e só entrega para ele. Para as outras contas, o fechamento automático não sai, `POST /admin/fechamento` e `POST /admin/atalho/resumo-semanal` respondem 403, e o Relatório não mostra "Enviar por e-mail" (a sessão diz `dono`). Elas continuam com o PDF para baixar. A demonstração não envia e-mail.
+- Login: `GET /admin/google/entrar` guarda o estado num cookie `SameSite=Lax` de 10 minutos e manda para o Google, pedindo só `openid email profile`; `GET /admin/google/retorno` confere o estado, troca o código pelo token do lado da api, aceita só e-mail verificado e abre a sessão. O token do Google é usado uma vez e não é guardado. Sessão de 7 dias em cookie `HttpOnly` e `SameSite=Strict`: em produção a Vercel repassa `/api/admin` para a api, no mesmo domínio do front, e o Google volta para `/api/admin/google/retorno`. Ida e volta têm limite de requisições por IP.
 
 ## Web (`web/`)
 
@@ -197,8 +199,8 @@ web/src/
 - Cada módulo expõe uma API pública (`index.ts`). Outros módulos importam só dela.
 - Toda chamada à API fica no `api.ts` do módulo dono, nunca dentro de componentes. O endereço vem de `VITE_URL_DA_API`.
 - O front não calcula o fechamento: ele mostra o que a API devolve.
-- `localStorage` guarda só preferências do navegador (tema), com leitura e escrita protegidas por `try/catch`. Nunca guarda extrato, transações nem tokens: a sessão do admin vive num cookie `HttpOnly`.
-- A única exceção é o último arquivo enviado na demonstração: fica no IndexedDB do próprio navegador por 7 dias (`modules/import/arquivosSalvos.ts`), para importar de novo. A tela de envio avisa disso, o botão "Esquecer" apaga na hora, e ele nunca volta ao servidor sem a pessoa mandar.
+- `localStorage` guarda só preferências do navegador (tema), com leitura e escrita protegidas por `try/catch`. Nunca guarda extrato, transações nem tokens: a sessão da conta vive num cookie `HttpOnly`.
+- A única exceção é o último arquivo enviado na demonstração: fica no IndexedDB do próprio navegador por 7 dias (`modules/import/arquivosSalvos.ts`), para importar de novo. A tela de envio avisa disso, o botão "Esquecer" apaga na hora, e ele nunca volta ao servidor sem a pessoa mandar. "Salvar na minha conta" guarda o arquivo ali antes do login, e o painel o envia para a conta na volta e o esquece.
 - Toda chamada à área admin passa por `chamarAdmin` (`shared/http/admin.ts`), que manda o cookie e o cabeçalho `X-Hds-Admin`.
 
 ### Design

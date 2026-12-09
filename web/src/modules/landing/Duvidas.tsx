@@ -5,7 +5,7 @@ import { useId, useState } from 'react'
 const perguntas = [
   {
     pergunta: 'O hds finance é gratuito?',
-    resposta: 'Sim. É um projeto pessoal, sem plano pago, sem cadastro e sem anúncio.',
+    resposta: 'Sim. É um projeto pessoal, sem plano pago e sem anúncio. Para testar, nem precisa de conta.',
   },
   {
     pergunta: 'Preciso conectar minha conta bancária?',
@@ -18,7 +18,7 @@ const perguntas = [
   {
     pergunta: 'Meu extrato fica guardado?',
     resposta:
-      'No servidor, não: o arquivo é lido em memória e descartado assim que o resumo fica pronto. No seu navegador, o último arquivo fica por 7 dias para você ver de novo, e o botão "Esquecer" apaga na hora.',
+      'Só se você quiser. Testando sem conta, o arquivo é lido em memória e descartado assim que o resumo fica pronto, e o último arquivo fica só no seu navegador por 7 dias. Entrando com o Google, o que você incluir fica guardado na sua conta até você apagar.',
   },
   {
     pergunta: 'O que aparece depois do envio?',

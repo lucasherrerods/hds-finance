@@ -26,7 +26,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 
 builder.Services.AdicionarNucleo(builder.Configuration);
 builder.Services.AdicionarDemonstracao(builder.Configuration);
-var comAdmin = Composicao.AdminConfigurado(builder.Configuration);
+var comAdmin = Composicao.ContasConfiguradas(builder.Configuration);
 if (comAdmin)
 {
     builder.Services.AdicionarAdmin(builder.Configuration);
@@ -49,6 +49,11 @@ if (confiarNoProxy)
 app.UseExceptionHandler();
 app.UseCors();
 app.UseRateLimiter();
+if (comAdmin)
+{
+    app.UsarContas();
+}
+
 app.MapOpenApi();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));

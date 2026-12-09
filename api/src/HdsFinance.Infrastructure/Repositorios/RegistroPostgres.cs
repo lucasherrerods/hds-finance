@@ -27,7 +27,7 @@ public sealed class RegistroPostgres(BancoDoAdmin banco) : IRegistroDoAdmin
 
     public async Task MarcarEnviadoAsync(MesDeReferencia mes, DateTimeOffset quando, CancellationToken cancelamento = default)
     {
-        var existente = await banco.MesesEnviados.FindAsync([mes.Ano, mes.Mes], cancelamento);
+        var existente = await banco.MesesEnviados.FirstOrDefaultAsync(m => m.Ano == mes.Ano && m.Mes == mes.Mes, cancelamento);
         if (existente is null)
         {
             banco.MesesEnviados.Add(new MesEnviado { Ano = mes.Ano, Mes = mes.Mes, EnviadoEm = quando });

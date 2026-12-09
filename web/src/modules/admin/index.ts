@@ -1,17 +1,20 @@
 export { AdicionarExtrato } from './AdicionarExtrato'
 export {
+  adicionarExtrato,
+  apagarConta,
   apagarMes,
   apagarTransacao,
+  baixarMeusDados,
+  buscarConta,
   buscarHistorico,
-  confirmarCodigo,
   corrigirCategoria,
   definirRecorrente,
+  enderecoDeEntrar,
   esquecerAnalises,
   mudarCategoria,
   ocultarTransacao,
-  pedirCodigo,
   sair,
-  sessaoAberta,
+  type Conta,
   type Historico,
   type Orcamento,
   type Projecao,
@@ -24,3 +27,4 @@ export { RecorrentesDoMes } from './RecorrentesDoMes'
 export { AtalhoDoIphone } from './AtalhoDoIphone'
 export { EnviarFechamento } from './EnviarFechamento'
 export { SugestoesDeCategoria } from './SugestoesDeCategoria'
+export { salvarDaDemonstracao } from './salvarDaDemonstracao'

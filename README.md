@@ -66,7 +66,8 @@ A compra paga com a Carteira do iPhone (Apple Pay) entra no painel na hora, como
    - Método: `POST`
    - Cabeçalhos: `Authorization` = `Bearer <token>` e `X-Hds-Admin` = `1`
    - Corpo JSON: `valor` = Quantia, `estabelecimento` = Comerciante, `cartao` = Cartão ou Passe
-4. A resposta é o JSON da transação registrada, com a categoria escolhida.
+4. A resposta traz `mensagem` (por exemplo, "R$ 12,34 em Padaria · Alimentação"), `recebido` (o que o atalho mandou) e `transacao` (como ficou guardada). Num erro, `mensagem` diz o motivo: token recusado, valor inválido.
+5. Para ver o resultado, adicione **Obter valor do dicionário** (chave `mensagem`, do conteúdo do URL) e **Mostrar notificação** com esse valor.
 
 A categoria é a que você escolheu da última vez no mesmo estabelecimento; sem ela, valem as regras. Só entra o que passa pela Carteira por aproximação: Pix, boleto e compra online continuam vindo do extrato. Existe um token por vez: para trocar de aparelho ou se ele vazar, revogue no mesmo lugar e crie outro.
 

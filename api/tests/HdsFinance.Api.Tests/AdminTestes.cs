@@ -548,7 +548,11 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
             "/admin/atalho/lancamentos", new { valor = "R$ 12,34", estabelecimento = "Padaria Exemplo", cartao = "Inter" });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-        var json = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        var resultado = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        resultado.GetProperty("mensagem").GetString().Should().StartWith("R$ 12,34 em Padaria Exemplo");
+        resultado.GetProperty("recebido").GetProperty("valor").GetString().Should().Be("R$ 12,34");
+        resultado.GetProperty("recebido").GetProperty("cartao").GetString().Should().Be("Inter");
+        var json = resultado.GetProperty("transacao");
         json.GetProperty("valor").GetDecimal().Should().Be(-12.34m);
         json.GetProperty("descricao").GetString().Should().Be("Padaria Exemplo");
         json.GetProperty("provisoria").GetBoolean().Should().BeTrue();
@@ -617,7 +621,9 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         var compra = new { valor = "R$ 10,00", estabelecimento = "Loja" };
 
         (await ClienteDoAtalho(null).PostAsJsonAsync("/admin/atalho/lancamentos", compra)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await ClienteDoAtalho("hds_errado").PostAsJsonAsync("/admin/atalho/lancamentos", compra)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var semToken = await ClienteDoAtalho("hds_errado").PostAsJsonAsync("/admin/atalho/lancamentos", compra);
+        semToken.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await semToken.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("mensagem").GetString().Should().Contain("token");
         (await logado.PostAsJsonAsync("/admin/atalho/lancamentos", compra)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
@@ -648,8 +654,12 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
     {
         var token = await CriarTokenAsync(await ClienteLogadoAsync());
 
-        (await ClienteDoAtalho(token).PostAsJsonAsync("/admin/atalho/lancamentos", new { valor = "abc", estabelecimento = "Loja" }))
-            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var resposta = await ClienteDoAtalho(token).PostAsJsonAsync("/admin/atalho/lancamentos", new { valor = "abc", estabelecimento = "Loja" });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var problema = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        problema.GetProperty("mensagem").GetString().Should().NotBeNullOrWhiteSpace();
+        problema.GetProperty("recebido").GetProperty("valor").GetString().Should().Be("abc");
     }
 
     [Fact]

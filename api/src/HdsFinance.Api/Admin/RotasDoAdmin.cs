@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Threading.RateLimiting;
 using HdsFinance.Api.Demonstracao;
 using HdsFinance.Application.Acesso;
@@ -77,6 +78,9 @@ public sealed record RespostaJson(string Resposta);
 
 /// <summary>O que o atalho do iPhone manda: o valor vem como texto, do jeito que a Carteira mostra.</summary>
 public sealed record CompraDoAtalhoJson(string? Valor, string? Estabelecimento, string? Cartao);
+
+/// <summary>A mensagem pronta para o atalho mostrar numa notificação, o que ele mandou e a compra como ficou guardada.</summary>
+public sealed record CompraDoAtalhoRegistradaJson(string Mensagem, CompraDoAtalhoJson Recebido, TransacaoJson Transacao);
 
 public sealed record NovoTokenJson(string? Nome);
 
@@ -161,7 +165,7 @@ public static class RotasDoAdmin
         acesso.MapGet("/sessao", SessaoAsync);
 
         // O atalho do iPhone não tem a sessão: entra com o próprio token, que só serve para estas rotas.
-        var atalho = admin.MapGroup("/atalho").AddEndpointFilter(ExigirUsuarioAsync);
+        var atalho = admin.MapGroup("/atalho").AddEndpointFilter(ExigirTokenDoAtalhoAsync);
         atalho.MapPost("/lancamentos", RegistrarCompraDoAtalhoAsync);
         atalho.MapGet("/resumo", ResumoDoWidgetAsync);
         // Chamado toda segunda por um agendador de fora: a api pode estar dormindo e não tem relógio próprio.
@@ -207,6 +211,19 @@ public static class RotasDoAdmin
         contexto.HttpContext.RequestServices.GetRequiredService<UsuarioAtual>().Definido
             ? await proximo(contexto)
             : NaoAutenticado();
+
+    // O atalho não tem sessão: o 401 dele fala do token, com uma mensagem que a notificação do iPhone mostra.
+    private static async ValueTask<object?> ExigirTokenDoAtalhoAsync(EndpointFilterInvocationContext contexto, EndpointFilterDelegate proximo) =>
+        contexto.HttpContext.RequestServices.GetRequiredService<UsuarioAtual>().Definido
+            ? await proximo(contexto)
+            : ProblemaDoAtalho("Token do atalho recusado", "O token do atalho não vale mais: crie outro no painel e troque no atalho.", StatusCodes.Status401Unauthorized);
+
+    private static IResult ProblemaDoAtalho(string titulo, string mensagem, int status, CompraDoAtalhoJson? recebido = null) =>
+        Results.Problem(title: titulo, detail: mensagem, statusCode: status, extensions: new Dictionary<string, object?>
+        {
+            ["mensagem"] = mensagem,
+            ["recebido"] = recebido,
+        });
 
     private static async ValueTask<object?> ExigirDonoAsync(EndpointFilterInvocationContext contexto, EndpointFilterDelegate proximo) =>
         contexto.HttpContext.RequestServices.GetRequiredService<UsuarioAtual>().Dono
@@ -357,12 +374,15 @@ public static class RotasDoAdmin
     {
         return await registrar.ExecutarAsync(compra.Valor ?? string.Empty, compra.Estabelecimento ?? string.Empty, compra.Cartao, cancelamento) switch
         {
-            ResultadoDoLancamentoRapido.Registrado registrado => Results.Ok(JsonDoResumo.De(registrado.Transacao)),
-            ResultadoDoLancamentoRapido.Invalido invalido => Results.Problem(
-                title: "Compra inválida", detail: invalido.Motivo, statusCode: StatusCodes.Status400BadRequest),
+            ResultadoDoLancamentoRapido.Registrado registrado => Results.Ok(new CompraDoAtalhoRegistradaJson(
+                MensagemDaCompra(registrado.Transacao), compra, JsonDoResumo.De(registrado.Transacao))),
+            ResultadoDoLancamentoRapido.Invalido invalido => ProblemaDoAtalho("Compra inválida", invalido.Motivo, StatusCodes.Status400BadRequest, compra),
             _ => throw new InvalidOperationException(),
         };
     }
+
+    private static string MensagemDaCompra(TransacaoCategorizada compra) =>
+        $"{Math.Abs(compra.Valor).ToString("C", CultureInfo.GetCultureInfo("pt-BR"))} em {compra.Descricao} · {compra.Categoria}";
 
     private static async Task<IResult> ListarTokensAsync(TokensDoAtalho tokens, CancellationToken cancelamento) =>
         Results.Ok((await tokens.ListarAsync(cancelamento)).Select(t => new TokenJson(t.Id, t.Nome, t.CriadoEm, t.UsadoEm)).ToList());

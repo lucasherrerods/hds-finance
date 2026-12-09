@@ -67,7 +67,8 @@ const json = (corpo: unknown): RequestInit => ({
   body: JSON.stringify(corpo),
 })
 
-export type Conta = { email: string; nome: string; foto: string | null }
+/** Dono: só a conta do dono recebe e-mail (o Resend, sem domínio verificado, só entrega para ele). */
+export type Conta = { email: string; nome: string; foto: string | null; dono: boolean }
 
 /**
  * O login é uma navegação, não um fetch: o navegador vai até a api, que manda para o Google e volta ao painel

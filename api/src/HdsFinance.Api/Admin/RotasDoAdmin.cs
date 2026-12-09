@@ -46,9 +46,11 @@ public sealed record SaldoJson(decimal Valor, DateOnly Em, bool Informado, decim
 
 public sealed record CorrecaoJson(string Descricao, string Categoria);
 
-public sealed record ImportacaoJson(int TransacoesNovas, int Duplicadas, string Fechamento);
+/// <summary>Fechamento nulo para quem não recebe e-mail.</summary>
+public sealed record ImportacaoJson(int TransacoesNovas, int Duplicadas, string? Fechamento);
 
-public sealed record UsuarioJson(string Email, string Nome, string? Foto);
+/// <summary>Dono: só ele recebe e-mail, porque o Resend sem domínio verificado só entrega para ele.</summary>
+public sealed record UsuarioJson(string Email, string Nome, string? Foto, bool Dono);
 
 /// <summary>A transação como está guardada, sem as contas do painel.</summary>
 public sealed record TransacaoExportadaJson(DateOnly Data, string Descricao, decimal Valor, string Tipo, string? Categoria, bool Oculta, string Banco);
@@ -162,7 +164,7 @@ public static class RotasDoAdmin
         atalho.MapPost("/lancamentos", RegistrarCompraDoAtalhoAsync);
         atalho.MapGet("/resumo", ResumoDoWidgetAsync);
         // Chamado toda segunda por um agendador de fora: a api pode estar dormindo e não tem relógio próprio.
-        atalho.MapPost("/resumo-semanal", EnviarResumoSemanalAsync);
+        atalho.MapPost("/resumo-semanal", EnviarResumoSemanalAsync).AddEndpointFilter(ExigirDonoAsync);
 
         var protegidas = admin.MapGroup(string.Empty).AddEndpointFilter(ExigirUsuarioAsync);
         protegidas.MapGet("/conta/dados", ExportarAsync);
@@ -181,7 +183,7 @@ public static class RotasDoAdmin
         protegidas.MapPut("/transacoes/oculta", OcultarAsync);
         protegidas.MapDelete("/meses/{mes}", ApagarMesAsync);
         protegidas.MapGet("/relatorio", RelatorioAsync);
-        protegidas.MapPost("/fechamento", EnviarFechamentoAsync);
+        protegidas.MapPost("/fechamento", EnviarFechamentoAsync).AddEndpointFilter(ExigirDonoAsync);
         protegidas.MapPut("/categorias", CorrigirCategoriaAsync);
         protegidas.MapPut("/orcamentos", DefinirOrcamentoAsync);
         protegidas.MapPut("/recorrentes", DefinirRecorrenteAsync);
@@ -204,6 +206,11 @@ public static class RotasDoAdmin
         contexto.HttpContext.RequestServices.GetRequiredService<UsuarioAtual>().Definido
             ? await proximo(contexto)
             : NaoAutenticado();
+
+    private static async ValueTask<object?> ExigirDonoAsync(EndpointFilterInvocationContext contexto, EndpointFilterDelegate proximo) =>
+        contexto.HttpContext.RequestServices.GetRequiredService<UsuarioAtual>().Dono
+            ? await proximo(contexto)
+            : Results.Problem(title: "Envio por e-mail indisponível", detail: "O envio por e-mail é só da conta do dono.", statusCode: StatusCodes.Status403Forbidden);
 
     private static IResult NaoAutenticado() =>
         Results.Problem(title: "Não autenticado", detail: "Entre com a sua conta do Google.", statusCode: StatusCodes.Status401Unauthorized);
@@ -255,10 +262,10 @@ public static class RotasDoAdmin
         return Results.Redirect(destino == DestinoSalvar ? $"{site}/admin?salvar=1" : $"{site}/admin");
     }
 
-    private static async Task<IResult> SessaoAsync(MinhaConta conta, CancellationToken cancelamento) =>
-        await conta.UsuarioAsync(cancelamento) is { } usuario ? Results.Ok(UsuarioJsonDe(usuario)) : NaoAutenticado();
+    private static async Task<IResult> SessaoAsync(MinhaConta conta, UsuarioAtual atual, CancellationToken cancelamento) =>
+        await conta.UsuarioAsync(cancelamento) is { } usuario ? Results.Ok(UsuarioJsonDe(usuario, atual.Dono)) : NaoAutenticado();
 
-    private static UsuarioJson UsuarioJsonDe(Usuario usuario) => new(usuario.Email, usuario.Nome, usuario.Foto);
+    private static UsuarioJson UsuarioJsonDe(Usuario usuario, bool dono) => new(usuario.Email, usuario.Nome, usuario.Foto, dono);
 
     private static IResult Sair(HttpContext contexto)
     {
@@ -266,10 +273,10 @@ public static class RotasDoAdmin
         return Results.NoContent();
     }
 
-    private static async Task<IResult> ExportarAsync(MinhaConta conta, CancellationToken cancelamento) =>
+    private static async Task<IResult> ExportarAsync(MinhaConta conta, UsuarioAtual atual, CancellationToken cancelamento) =>
         await conta.ExportarAsync(cancelamento) is { } dados
             ? Results.Json(
-                new DadosDaContaJson(UsuarioJsonDe(dados.Usuario), dados.Transacoes
+                new DadosDaContaJson(UsuarioJsonDe(dados.Usuario, atual.Dono), dados.Transacoes
                     .Select(t => new TransacaoExportadaJson(t.Data, t.Descricao, t.Valor, t.Tipo.ToString(), t.Categoria, t.Oculta, t.Banco.ToString())).ToList(), dados.Orcamentos,
                     dados.Recorrentes, dados.CategoriasAprendidas),
                 contentType: "application/json",
@@ -395,7 +402,7 @@ public static class RotasDoAdmin
 
     /// <summary>Importa, anota a cobertura e fecha o mês, se ele ficou completo.</summary>
     private static async Task<IResult> AdicionarExtratoAsync(
-        HttpRequest requisicao, ProcessarExtratoRecebido processar, bool? fechar, CancellationToken cancelamento)
+        HttpRequest requisicao, ProcessarExtratoRecebido processar, UsuarioAtual usuario, bool? fechar, CancellationToken cancelamento)
     {
         var (arquivo, erro) = await RotasDaDemonstracao.LerArquivoAsync(requisicao, cancelamento);
         if (arquivo is null)
@@ -406,7 +413,8 @@ public static class RotasDoAdmin
         await using var conteudo = arquivo.Value.Conteudo.OpenReadStream();
         var resultado = await processar.ExecutarAsync(conteudo, arquivo.Value.Formato, cancelamento, fechar ?? true);
         return resultado.Importacao is ResultadoDaImportacao.Importado importado
-            ? Results.Ok(new ImportacaoJson(importado.Novas, importado.Duplicadas, TextoDoFechamento.De(resultado.Fechamento)))
+            ? Results.Ok(new ImportacaoJson(
+                importado.Novas, importado.Duplicadas, usuario.RecebeEmail ? TextoDoFechamento.De(resultado.Fechamento) : null))
             : RespostasHttp.De(new ResultadoDoResumo.NaoImportado(resultado.Importacao));
     }
 

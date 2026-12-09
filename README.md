@@ -18,7 +18,7 @@ O Inter mostra o extrato e o saldo dos investimentos, mas não oferece uma visã
 | Para quem | quem entrar com o Google | quem quiser testar, sem conta |
 | Armazenamento | Postgres, cada conta vê só os próprios dados | nenhum: tudo em memória |
 | Entrada | incluir extrato no painel, e a compra feita com o iPhone pelo atalho | upload |
-| Saída | painel, PDF e fechamento por e-mail | painel, PDF e imagem para baixar ou compartilhar |
+| Saída | painel, PDF e, para o dono, fechamento por e-mail | painel, PDF e imagem para baixar ou compartilhar |
 
 Na demonstração o servidor não guarda nada: o extrato é processado durante a requisição e descartado. Quem gostou pode entrar com o Google e salvar na conta o que acabou de testar; a partir daí, o histórico fica guardado só para essa conta, que baixa os próprios dados ou se apaga pelo menu do painel.
 

@@ -364,6 +364,7 @@ function DashboardDoAdmin() {
       dados={{ ...historico, quantidade: historico.transacoes.length }}
       arquivos={null}
       aoHistoricoMudar={mudou}
+      envioPorEmail={conta.dono}
       edicao={{
         categorias: historico.categorias,
         grupos: historico.grupos,
@@ -430,6 +431,7 @@ type MolduraProps = {
   ajustes?: Ajuste[]
   edicao?: EdicaoDoHistorico
   aoHistoricoMudar?: (mensagem: string) => void
+  envioPorEmail?: boolean
   origem: { icone: LucideIcon; nome: string }
   acao: ReactNode
   /** O mesmo que `acao`, no formato do menu "Mais" do celular. */
@@ -490,12 +492,12 @@ function MenuDoTopo({ sair }: { sair?: ReactNode }) {
 }
 
 /** Cabeçalho fixo com as seções embutidas, para continuarem à mão ao rolar; a seção da rota vem abaixo. */
-function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, origem, acao, acaoDaBarra, sair, assistente, rodape, aviso, fecharAviso }: MolduraProps) {
+function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, envioPorEmail, origem, acao, acaoDaBarra, sair, assistente, rodape, aviso, fecharAviso }: MolduraProps) {
   const { pathname } = useLocation()
   const IconeDaOrigem = origem.icone
 
   return (
-    <ContextoDoDashboard.Provider value={{ dados, arquivos, ajustes, edicao, aoHistoricoMudar }}>
+    <ContextoDoDashboard.Provider value={{ dados, arquivos, ajustes, edicao, aoHistoricoMudar, envioPorEmail }}>
       <div className="relative isolate min-h-svh overflow-x-clip">
         <div
           aria-hidden

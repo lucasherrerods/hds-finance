@@ -21,6 +21,12 @@ public sealed class UsuarioAtual
     /// <summary>O dono do projeto: só ele usa os canais que são dele, como o Telegram.</summary>
     public bool Dono { get; private set; }
 
+    /// <summary>
+    /// O e-mail sai pelo Resend sem domínio verificado, que só entrega para o dono. Sem conta definida
+    /// (a Cli antes da primeira entrada, os testes), vale como dono.
+    /// </summary>
+    public bool RecebeEmail => !Definido || Dono;
+
     public void Definir(Guid id, bool dono = false)
     {
         Id = id;

@@ -6,7 +6,7 @@ const CODIGO = 'https://github.com/lucasherrerods/hds-finance'
 const detalhes = [
   {
     titulo: 'Quem hospeda',
-    texto: 'As páginas ficam na Vercel, o servidor que lê o extrato, na Render, e os dados de quem tem conta, num banco Postgres da Neon. O login é feito pelo Google, e o e-mail do fechamento sai pelo Resend. Como qualquer hospedagem, elas podem registrar dados técnicos do acesso, como IP, horário e endereço da página, pelas políticas delas. O conteúdo do seu arquivo não entra nos registros do hds finance.',
+    texto: 'As páginas ficam na Vercel, o servidor que lê o extrato, na Render, e os dados de quem tem conta, num banco Postgres da Neon. O login é feito pelo Google. Como qualquer hospedagem, elas podem registrar dados técnicos do acesso, como IP, horário e endereço da página, pelas políticas delas. O conteúdo do seu arquivo não entra nos registros do hds finance.',
   },
   {
     titulo: 'Registros do servidor',
@@ -18,7 +18,7 @@ const detalhes = [
   },
   {
     titulo: 'O que a conta guarda',
-    texto: 'Nome, e-mail e foto do Google; as transações dos extratos e faturas que você incluir; as categorias, limites e recorrentes que você definir; e, se criar, o token do atalho do iPhone, guardado só como resumo. A sessão dura 7 dias num cookie que o JavaScript não lê. Os fechamentos vão para o e-mail da conta. Nada disso é usado para outra coisa nem passado a ninguém.',
+    texto: 'Nome, e-mail e foto do Google; as transações dos extratos e faturas que você incluir; as categorias, limites e recorrentes que você definir; e, se criar, o token do atalho do iPhone, guardado só como resumo. A sessão dura 7 dias num cookie que o JavaScript não lê. Nada disso é usado para outra coisa nem passado a ninguém.',
   },
   {
     titulo: 'Seus direitos',

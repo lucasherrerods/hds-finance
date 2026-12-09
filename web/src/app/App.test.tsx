@@ -57,9 +57,9 @@ describe('área admin', () => {
     saldo: { valor: 10, em: '2026-10-31', informado: true, antesDoHistorico: 0 },
   }
 
-  function respostaPara(url: string, dados: unknown, logado: boolean) {
+  function respostaPara(url: string, dados: unknown, logado: boolean, dono: boolean) {
     if (url.endsWith('/admin/acesso/sessao')) {
-      return logado ? new Response(JSON.stringify({ email: 'ana@exemplo.com', nome: 'Ana Souza', foto: null })) : new Response(null, { status: 401 })
+      return logado ? new Response(JSON.stringify({ email: 'ana@exemplo.com', nome: 'Ana Souza', foto: null, dono })) : new Response(null, { status: 401 })
     }
     if (url.endsWith('/admin/conta')) return new Response(null, { status: 204 })
     if (url.endsWith('/admin/conta/dados')) return new Response('{"transacoes":[]}')
@@ -74,8 +74,8 @@ describe('área admin', () => {
     return new Response(JSON.stringify(dados))
   }
 
-  function apiDoAdmin({ dados = historico as unknown, logado = true } = {}) {
-    const fetchFalso = vi.fn((url: string, _opcoes?: RequestInit) => Promise.resolve(respostaPara(url, dados, logado)))
+  function apiDoAdmin({ dados = historico as unknown, logado = true, dono = true } = {}) {
+    const fetchFalso = vi.fn((url: string, _opcoes?: RequestInit) => Promise.resolve(respostaPara(url, dados, logado, dono)))
     vi.stubGlobal('fetch', fetchFalso)
     return fetchFalso
   }
@@ -293,6 +293,13 @@ describe('área admin', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: /entre na sua conta/i })).toBeInTheDocument()
     expect(chamadas(fetchFalso, '/admin/acesso/sair')).toHaveLength(1)
+  })
+
+  it('o envio por e-mail no relatório aparece só para o dono', async () => {
+    apiDoAdmin({ dono: false })
+    abrir('/admin/relatorio')
+    expect(await screen.findByRole('region', { name: 'Compartilhar' }, { timeout: 5000 })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Enviar o fechamento' })).not.toBeInTheDocument()
   })
 
   it('o menu mostra a conta, baixa os dados e apaga a conta depois de confirmar', async () => {

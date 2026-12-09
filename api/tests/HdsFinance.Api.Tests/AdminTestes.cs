@@ -215,6 +215,31 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
     }
 
     [Fact]
+    public async Task So_a_conta_do_dono_manda_e_mail()
+    {
+        var ana = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        var dono = await ClienteLogadoAsync();
+
+        using (var sessao = JsonDocument.Parse(await ana.GetStringAsync("/admin/acesso/sessao")))
+        {
+            sessao.RootElement.GetProperty("dono").GetBoolean().Should().BeFalse();
+        }
+
+        var importacao = await (await ana.PostAsync("/admin/extratos", Amostra())).Content.ReadFromJsonAsync<JsonElement>();
+        importacao.GetProperty("fechamento").ValueKind.Should().Be(JsonValueKind.Null);
+        (await ana.PostAsync("/admin/fechamento?forcar=true", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var token = await CriarTokenAsync(ana);
+        using var semanal = new HttpRequestMessage(HttpMethod.Post, "/admin/atalho/resumo-semanal");
+        semanal.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        (await ana.SendAsync(semanal)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        _notificador.Enviados.Should().BeEmpty();
+        _notificadorSemanal.Enviados.Should().BeEmpty();
+
+        using var doDono = JsonDocument.Parse(await dono.GetStringAsync("/admin/acesso/sessao"));
+        doDono.RootElement.GetProperty("dono").GetBoolean().Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Baixa_os_proprios_dados_em_json()
     {
         var cliente = await ClienteLogadoAsync(email: "ana@exemplo.com");

@@ -340,11 +340,12 @@ const itensDoPdf = [
 const cartao = 'flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6'
 
 export function Relatorio() {
-  const { dados, arquivos, ajustes } = useDashboard()
+  const { dados, arquivos, ajustes, envioPorEmail } = useDashboard()
   const [escolhido, setEscolhido] = useState(dados.meses.length - 1)
   const mes = dados.meses[Math.min(escolhido, dados.meses.length - 1)]
   const idSeletor = useId()
   const admin = !arquivos
+  const comEmail = admin && envioPorEmail
 
   return (
     <>
@@ -393,13 +394,13 @@ export function Relatorio() {
           </p>
         </div>
       </section>
-      <div className={`grid gap-4 ${admin ? 'md:grid-cols-2' : ''}`}>
+      <div className={`grid gap-4 ${comEmail ? 'md:grid-cols-2' : ''}`}>
         <section aria-label="Compartilhar" className={cartao}>
           <h2 className="text-xl font-semibold tracking-tight">Compartilhar</h2>
           <p className="text-texto-suave">Abre o menu do seu aparelho. Onde ele não existe, o arquivo é baixado.</p>
           <CompartilharMes arquivos={arquivos ?? undefined} ajustes={ajustes} mes={mes} />
         </section>
-        {admin && (
+        {comEmail && (
           <section aria-label="Enviar o fechamento" className={cartao}>
             <h2 className="text-xl font-semibold tracking-tight">Enviar por e-mail</h2>
             <p className="text-texto-suave">Vai para o seu e-mail. Um mês já enviado só sai de novo se você pedir.</p>

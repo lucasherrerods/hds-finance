@@ -1,7 +1,8 @@
 namespace HdsFinance.Application.Acesso;
 
 /// <summary>Quem entrou com o Google. Só isto é guardado da conta: e-mail, nome e o endereço da foto.</summary>
-public sealed record Usuario(Guid Id, string Email, string Nome, string? Foto);
+/// <param name="Desde">Quando a pessoa entrou pela primeira vez.</param>
+public sealed record Usuario(Guid Id, string Email, string Nome, string? Foto, DateTimeOffset Desde);
 
 /// <summary>O que o Google confirma de quem entrou. O Sub é o id estável da conta no Google.</summary>
 public sealed record IdentidadeDoGoogle(string Sub, string Email, string Nome, string? Foto);

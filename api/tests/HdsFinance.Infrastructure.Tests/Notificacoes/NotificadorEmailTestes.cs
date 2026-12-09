@@ -160,7 +160,7 @@ internal sealed class UsuariosEmMemoria : IRepositorioDeUsuarios
 
     public Task<Entrada> EntrarAsync(IdentidadeDoGoogle identidade, CancellationToken cancelamento = default)
     {
-        var usuario = new Usuario(Guid.NewGuid(), identidade.Email, identidade.Nome, identidade.Foto);
+        var usuario = new Usuario(Guid.NewGuid(), identidade.Email, identidade.Nome, identidade.Foto, DateTimeOffset.UnixEpoch);
         _usuarios.Add(usuario);
         return Task.FromResult(new Entrada(usuario, true));
     }

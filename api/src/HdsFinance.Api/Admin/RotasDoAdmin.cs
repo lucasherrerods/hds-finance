@@ -20,7 +20,8 @@ public sealed record HistoricoJson(
 
 /// <summary>O que o widget do iPhone mostra. Nulos quando não há movimento no mês de hoje.</summary>
 public sealed record WidgetJson(decimal? Livre, decimal? LivrePorDia, int? PercentualUsado, int? DiasQueFaltam, decimal? GastoAteAgora,
-    decimal? GastoDeHoje = null, decimal? LimiteDeHoje = null, decimal? RestaHoje = null);
+    decimal? GastoDeHoje = null, decimal? LimiteDeHoje = null, decimal? RestaHoje = null,
+    IReadOnlyList<decimal>? UltimosSeteDias = null, int? ContraMesPassado = null);
 
 public sealed record OrcamentoJson(string Grupo, decimal Limite, decimal Gasto, decimal Percentual, string Situacao);
 
@@ -50,7 +51,7 @@ public sealed record CorrecaoJson(string Descricao, string Categoria);
 public sealed record ImportacaoJson(int TransacoesNovas, int Duplicadas, string? Fechamento);
 
 /// <summary>Dono: só ele recebe e-mail, porque o Resend sem domínio verificado só entrega para ele.</summary>
-public sealed record UsuarioJson(string Email, string Nome, string? Foto, bool Dono);
+public sealed record UsuarioJson(string Email, string Nome, string? Foto, bool Dono, DateTimeOffset Desde);
 
 /// <summary>A transação como está guardada, sem as contas do painel.</summary>
 public sealed record TransacaoExportadaJson(DateOnly Data, string Descricao, decimal Valor, string Tipo, string? Categoria, bool Oculta, string Banco);
@@ -265,7 +266,7 @@ public static class RotasDoAdmin
     private static async Task<IResult> SessaoAsync(MinhaConta conta, UsuarioAtual atual, CancellationToken cancelamento) =>
         await conta.UsuarioAsync(cancelamento) is { } usuario ? Results.Ok(UsuarioJsonDe(usuario, atual.Dono)) : NaoAutenticado();
 
-    private static UsuarioJson UsuarioJsonDe(Usuario usuario, bool dono) => new(usuario.Email, usuario.Nome, usuario.Foto, dono);
+    private static UsuarioJson UsuarioJsonDe(Usuario usuario, bool dono) => new(usuario.Email, usuario.Nome, usuario.Foto, dono, usuario.Desde);
 
     private static IResult Sair(HttpContext contexto)
     {
@@ -337,10 +338,14 @@ public static class RotasDoAdmin
             JsonDoResumo.De(CarteiraDeInvestimentos.De(historico.Transacoes))));
     }
 
-    private static async Task<IResult> ResumoDoWidgetAsync(ConsultarHistorico consultar, CancellationToken cancelamento) =>
-        Results.Ok((await consultar.ExecutarAsync(cancelamento)).Projecao is { } p
-            ? new WidgetJson(p.Livre, p.LivrePorDia, p.PercentualDoLivreUsado, p.DiasQueFaltam, p.GastoAteAgora, p.GastoDeHoje, p.LimiteDeHoje, p.RestaHoje)
+    private static async Task<IResult> ResumoDoWidgetAsync(ConsultarHistorico consultar, CancellationToken cancelamento)
+    {
+        var historico = await consultar.ExecutarAsync(cancelamento);
+        return Results.Ok(historico.Projecao is { } p
+            ? new WidgetJson(p.Livre, p.LivrePorDia, p.PercentualDoLivreUsado, p.DiasQueFaltam, p.GastoAteAgora, p.GastoDeHoje, p.LimiteDeHoje, p.RestaHoje,
+                historico.Ritmo?.UltimosSeteDias, historico.Ritmo?.ContraMesPassado)
             : new WidgetJson(null, null, null, null, null));
+    }
 
     private static async Task<IResult> EnviarResumoSemanalAsync(EnviarResumoSemanal enviar, CancellationToken cancelamento) =>
         await enviar.ExecutarAsync(cancelamento) is ResultadoDoEnvio.Falha falha

@@ -1,6 +1,6 @@
 import {
   CreditCard,
-  Download,
+  ChevronDown,
   Ellipsis,
   Database,
   FileDown,
@@ -14,10 +14,9 @@ import {
   RotateCcw,
   ShieldCheck,
   Tags,
-  Trash2,
+  UserRound,
   TrendingUp,
   Upload,
-  UserRound,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
@@ -59,7 +58,8 @@ import {
 import { BotaoDeOcultarValores, BotaoDeTema, Dialogo, EsqueletoDoPainel, folhaNoCelular, formatarMesCurto } from '../../shared'
 import { useResultado } from '../contextoDoResultado'
 import { AvisoFlutuante, type Aviso } from './AvisoFlutuante'
-import { ContextoDoDashboard, type DadosDoDashboard } from './contextoDoDashboard'
+import { Avatar } from './partes'
+import { ContextoDoDashboard, type ContaNoPainel, type DadosDoDashboard } from './contextoDoDashboard'
 
 const secoes: { caminho: string; rotulo: string; icone: LucideIcon }[] = [
   { caminho: '', rotulo: 'Visão geral', icone: LayoutDashboard },
@@ -378,31 +378,9 @@ function DashboardDoAdmin() {
       assistente={historico.meses.length > 0 ? <AssistenteDoMes mes={historico.meses.at(-1)!} /> : undefined}
       acao={botaoDeIncluir()}
       acaoDaBarra={botaoDeIncluir('Incluir extrato', itemDoMenu(false))}
+      conta={{ ...conta, baixarDados: () => void baixarDados(), apagarConta: () => void apagarATodaAConta() }}
       sair={
         <>
-          <div className="flex items-center gap-3 px-3 py-2">
-            {conta.foto ? (
-              <img src={conta.foto} alt="" referrerPolicy="no-referrer" className="size-8 rounded-full" />
-            ) : (
-              <UserRound aria-hidden className="size-8 rounded-full bg-fundo p-1.5 text-texto-suave" />
-            )}
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate font-medium text-texto">{conta.nome}</span>
-              <span className="truncate text-sm text-texto-suave">{conta.email}</span>
-            </span>
-          </div>
-          <button type="button" onClick={() => void baixarDados()} className={itemDoMenuDoTopo}>
-            <Download aria-hidden className="size-5" />
-            Baixar meus dados
-          </button>
-          <button
-            type="button"
-            onClick={() => void apagarATodaAConta()}
-            className={`${itemDoMenuDoTopo} hover:text-saida`}
-          >
-            <Trash2 aria-hidden className="size-5" />
-            Apagar minha conta
-          </button>
           <button type="button" onClick={() => void sairDaConta()} className={`${itemDoMenuDoTopo} hover:text-saida`}>
             <LogOut aria-hidden className="size-5" />
             Sair
@@ -437,6 +415,8 @@ type MolduraProps = {
   /** O mesmo que `acao`, no formato do menu "Mais" do celular. */
   acaoDaBarra: ReactNode
   sair?: ReactNode
+  /** Só na conta: a foto vira o botão do menu, que leva ao perfil. */
+  conta?: ContaNoPainel
   /** Só na área admin: o ícone que abre a análise e as perguntas. */
   assistente?: ReactNode
   rodape: ReactNode
@@ -444,10 +424,18 @@ type MolduraProps = {
   fecharAviso?: () => void
 }
 
-/** O que não precisa ficar à mostra: tema e, conforme o modo, a conta ou o salvar na conta. Fecha com Esc ou clique fora. */
-function MenuDoTopo({ sair }: { sair?: ReactNode }) {
+type MenuDoTopoProps = { sair?: ReactNode; pessoa?: ContaNoPainel; base: string }
+
+/**
+ * O que não precisa ficar à mostra: relatório, tema e, conforme o modo, a conta ou o salvar na conta.
+ * Na conta, o botão é a foto da pessoa. Fecha com Esc, clique fora ou ao escolher um item.
+ */
+function MenuDoTopo({ sair, pessoa, base }: MenuDoTopoProps) {
   const [aberto, setAberto] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
+  const { pathname } = useLocation()
+
+  useEffect(() => setAberto(false), [pathname])
 
   useEffect(() => {
     if (!aberto) return
@@ -463,27 +451,62 @@ function MenuDoTopo({ sair }: { sair?: ReactNode }) {
 
   return (
     <div ref={caixa} className="relative">
-      <button
-        type="button"
-        aria-label="Mais opções"
-        aria-expanded={aberto}
-        title="Mais opções"
-        onClick={() => setAberto((a) => !a)}
-        className={`${iconeDoTopo} ${aberto ? 'bg-superficie text-texto' : ''}`}
-      >
-        <Ellipsis aria-hidden className="size-5" />
-      </button>
+      {pessoa ? (
+        <button
+          type="button"
+          aria-label="Sua conta"
+          aria-expanded={aberto}
+          title={pessoa.nome}
+          onClick={() => setAberto((a) => !a)}
+          className={`flex items-center gap-1 rounded-full p-0.5 pr-2 transition-colors hover:bg-superficie ${aberto ? 'bg-superficie' : ''}`}
+        >
+          <Avatar pessoa={pessoa} tamanho="size-8" />
+          <ChevronDown aria-hidden className={`size-4 text-texto-suave transition-transform ${aberto ? 'rotate-180' : ''}`} />
+        </button>
+      ) : (
+        <button
+          type="button"
+          aria-label="Mais opções"
+          aria-expanded={aberto}
+          title="Mais opções"
+          onClick={() => setAberto((a) => !a)}
+          className={`${iconeDoTopo} ${aberto ? 'bg-superficie text-texto' : ''}`}
+        >
+          <Ellipsis aria-hidden className="size-5" />
+        </button>
+      )}
       <AnimatePresence>
         {aberto && (
           <motion.div
-            initial={{ opacity: 0, y: -4, scale: 0.98 }}
+            initial={{ opacity: 0, y: -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.15 }}
-            className="absolute right-0 mt-2 flex w-64 origin-top-right flex-col gap-1 rounded-2xl border border-borda bg-superficie p-2"
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute right-0 mt-3 flex w-72 origin-top-right flex-col overflow-hidden rounded-2xl border border-borda bg-superficie"
           >
-            <BotaoDeTema comRotulo className="w-full rounded-xl px-3" />
-            {sair}
+            {pessoa && (
+              <div className="flex items-center gap-3 border-b border-borda bg-fundo/50 p-4">
+                <Avatar pessoa={pessoa} tamanho="size-11" />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate font-semibold text-texto">{pessoa.nome}</span>
+                  <span className="truncate text-sm text-texto-suave">{pessoa.email}</span>
+                </span>
+              </div>
+            )}
+            <div className="flex flex-col gap-1 p-2">
+              {pessoa && (
+                <NavLink to={`${base}/perfil`} className={({ isActive }) => `${itemDoMenuDoTopo} ${isActive ? 'bg-primaria-suave text-primaria' : ''}`}>
+                  <UserRound aria-hidden className="size-5" />
+                  Ver perfil
+                </NavLink>
+              )}
+              <NavLink to={`${base}/relatorio`} className={({ isActive }) => `${itemDoMenuDoTopo} ${isActive ? 'bg-primaria-suave text-primaria' : ''}`}>
+                <FileDown aria-hidden className="size-5" />
+                Relatório do mês
+              </NavLink>
+              <BotaoDeTema comRotulo className="w-full rounded-xl px-3" />
+            </div>
+            {sair && <div className="flex flex-col gap-1 border-t border-borda p-2">{sair}</div>}
           </motion.div>
         )}
       </AnimatePresence>
@@ -492,12 +515,12 @@ function MenuDoTopo({ sair }: { sair?: ReactNode }) {
 }
 
 /** Cabeçalho fixo com as seções embutidas, para continuarem à mão ao rolar; a seção da rota vem abaixo. */
-function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, envioPorEmail, origem, acao, acaoDaBarra, sair, assistente, rodape, aviso, fecharAviso }: MolduraProps) {
+function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, envioPorEmail, origem, acao, acaoDaBarra, sair, conta, assistente, rodape, aviso, fecharAviso }: MolduraProps) {
   const { pathname } = useLocation()
   const IconeDaOrigem = origem.icone
 
   return (
-    <ContextoDoDashboard.Provider value={{ dados, arquivos, ajustes, edicao, aoHistoricoMudar, envioPorEmail }}>
+    <ContextoDoDashboard.Provider value={{ dados, arquivos, ajustes, edicao, aoHistoricoMudar, envioPorEmail, conta }}>
       <div className="relative isolate min-h-svh overflow-x-clip">
         <div
           aria-hidden
@@ -516,15 +539,7 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, env
               <div className="flex items-center rounded-full border border-borda bg-superficie/60 p-1">
                 {assistente}
                 <BotaoDeOcultarValores />
-                <NavLink
-                  to={`${base}/relatorio`}
-                  aria-label="Relatório"
-                  title="Relatório"
-                  className={({ isActive }) => `hidden sm:grid ${iconeDoTopo} ${isActive ? 'bg-primaria-suave text-primaria' : ''}`}
-                >
-                  <FileDown aria-hidden className="size-5" />
-                </NavLink>
-                <MenuDoTopo sair={sair} />
+                <MenuDoTopo sair={sair} pessoa={conta} base={base} />
               </div>
             </div>
           </div>

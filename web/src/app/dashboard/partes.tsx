@@ -61,3 +61,14 @@ export function CartaoDeNumero({ rotulo, icone: Icone, valor, cor = 'text-texto'
 export function SemDados({ children }: { children: ReactNode }) {
   return <p className="rounded-2xl border border-borda bg-superficie p-8 text-texto-suave">{children}</p>
 }
+
+/** A foto do Google; sem ela, a inicial do nome. */
+export function Avatar({ pessoa, tamanho }: { pessoa: { nome: string; foto?: string | null }; tamanho: string }) {
+  return pessoa.foto ? (
+    <img src={pessoa.foto} alt="" referrerPolicy="no-referrer" className={`${tamanho} rounded-full object-cover ring-2 ring-borda`} />
+  ) : (
+    <span aria-hidden className={`${tamanho} grid place-items-center rounded-full bg-primaria-suave font-semibold text-primaria ring-2 ring-borda`}>
+      {pessoa.nome.trim().charAt(0).toUpperCase()}
+    </span>
+  )
+}

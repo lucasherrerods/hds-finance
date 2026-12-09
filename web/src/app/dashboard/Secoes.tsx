@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, Check, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, Crown, Download, ShieldCheck, ArrowUpRight, Check, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { AtalhoDoIphone, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugestoesDeCategoria } from '../../modules/admin'
@@ -24,7 +24,7 @@ import type { ResumoMensal } from '../../modules/import'
 import { BaixarRelatorio, CompartilharMes } from '../../modules/report'
 import { formatarMes, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
 import { useDashboard } from './contextoDoDashboard'
-import { CabecalhoDaSecao, CartaoDeNumero, SemDados } from './partes'
+import { Avatar, CabecalhoDaSecao, CartaoDeNumero, SemDados } from './partes'
 
 // O layout só desenha as seções quando há pelo menos um mês, então `meses.at(-1)` sempre existe.
 const useResumo = () => useDashboard().dados
@@ -435,5 +435,82 @@ function NumeroDoRelatorio({ rotulo, icone: Icone, valor, cor = 'text-texto' }: 
       </dt>
       <dd className={`text-lg font-semibold whitespace-nowrap tabular-nums ${cor}`}>{valor}</dd>
     </div>
+  )
+}
+
+/** "março de 2026", no fuso de quem vê. */
+const ingresso = (desde: string) => {
+  const data = new Date(desde)
+  return formatarMes(data.getFullYear(), data.getMonth() + 1)
+}
+
+/** Só na conta: quem entrou, o que está guardado e o que a pessoa faz com os próprios dados. */
+export function Perfil() {
+  const { conta, dados } = useDashboard()
+  if (!conta) return null
+
+  return (
+    <>
+      <CabecalhoDaSecao sobretitulo="Conta" titulo="Seu perfil" descricao="Quem está conectado e o que você faz com os seus dados." />
+      <section aria-label="Quem está conectado" className={`${cartao} sm:flex-row sm:items-center sm:gap-6`}>
+        <Avatar pessoa={conta} tamanho="size-20" />
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+            {conta.nome}
+            {conta.dono && (
+              <span className="flex items-center gap-1 rounded-full bg-primaria-suave px-2 py-0.5 text-xs font-medium text-primaria">
+                <Crown aria-hidden className="size-3" />
+                Dono
+              </span>
+            )}
+          </span>
+          <span className="truncate text-texto-suave">{conta.email}</span>
+          <span className="text-sm text-texto-suave">
+            Ingressou em {ingresso(conta.desde)} · {dados.quantidade} transações em {dados.meses.length} {dados.meses.length === 1 ? 'mês' : 'meses'}
+          </span>
+        </span>
+      </section>
+
+      <section aria-label="Seus dados" className={cartao}>
+        <span className="flex items-start gap-3">
+          <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-primaria" />
+          <span className="flex flex-col gap-1">
+            <h2 className="text-lg font-semibold">Seus dados</h2>
+            <span className="text-texto-suave">Do Google, guardamos só o seu nome, e-mail e foto. O histórico é só seu e sai daqui quando você quiser.</span>
+          </span>
+        </span>
+        <div className="flex flex-col gap-3 border-t border-borda pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <span className="flex flex-col">
+            <span className="font-medium">Baixar meus dados</span>
+            <span className="text-sm text-texto-suave">Tudo o que está guardado na sua conta, num arquivo JSON.</span>
+          </span>
+          <button
+            type="button"
+            onClick={conta.baixarDados}
+            className="flex w-fit items-center gap-2 rounded-full border border-borda px-4 py-2 font-medium transition-colors hover:bg-fundo"
+          >
+            <Download aria-hidden className="size-4" />
+            Baixar meus dados
+          </button>
+        </div>
+      </section>
+
+      <section aria-label="Zona de perigo" className={`${cartao} border-saida/40`}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <span className="flex flex-col">
+            <span className="font-medium text-saida">Apagar minha conta</span>
+            <span className="text-sm text-texto-suave">Apaga a conta e todo o histórico na hora. Não dá para desfazer.</span>
+          </span>
+          <button
+            type="button"
+            onClick={conta.apagarConta}
+            className="flex w-fit items-center gap-2 rounded-full bg-saida px-4 py-2 font-medium text-fundo transition-opacity hover:opacity-90"
+          >
+            <Trash2 aria-hidden className="size-4" />
+            Apagar minha conta
+          </button>
+        </div>
+      </section>
+    </>
   )
 }

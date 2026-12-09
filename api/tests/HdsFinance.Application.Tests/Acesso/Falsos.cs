@@ -48,7 +48,7 @@ internal sealed class UsuariosFalsos : IRepositorioDeUsuarios
     public Task<Entrada> EntrarAsync(IdentidadeDoGoogle identidade, CancellationToken cancelamento = default)
     {
         var novo = !PorGoogle.TryGetValue(identidade.Sub, out var existente);
-        var usuario = new Usuario(existente?.Id ?? Guid.NewGuid(), identidade.Email.Trim().ToLowerInvariant(), identidade.Nome, identidade.Foto);
+        var usuario = new Usuario(existente?.Id ?? Guid.NewGuid(), identidade.Email.Trim().ToLowerInvariant(), identidade.Nome, identidade.Foto, existente?.Desde ?? new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
         PorGoogle[identidade.Sub] = usuario;
         return Task.FromResult(new Entrada(usuario, novo));
     }

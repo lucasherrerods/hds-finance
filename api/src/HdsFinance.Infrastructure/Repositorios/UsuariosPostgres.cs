@@ -79,5 +79,5 @@ public sealed class UsuariosPostgres(BancoDoAdmin banco, TimeProvider? tempo = n
 
     private static string Normalizar(string email) => email.Trim().ToLowerInvariant();
 
-    private static Usuario Para(UsuarioSalvo salvo) => new(salvo.Id, salvo.Email, salvo.Nome, salvo.Foto);
+    private static Usuario Para(UsuarioSalvo salvo) => new(salvo.Id, salvo.Email, salvo.Nome, salvo.Foto, salvo.CriadoEm);
 }

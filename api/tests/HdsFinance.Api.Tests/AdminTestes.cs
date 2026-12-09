@@ -164,6 +164,7 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         using var sessao = JsonDocument.Parse(await cliente.GetStringAsync("/admin/acesso/sessao"));
         sessao.RootElement.GetProperty("email").GetString().Should().Be("ana@exemplo.com");
         sessao.RootElement.GetProperty("nome").GetString().Should().Be("Pessoa");
+        sessao.RootElement.GetProperty("desde").GetDateTimeOffset().Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
     }
 
     [Fact]
@@ -575,6 +576,8 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         resumo.GetProperty("restaHoje").GetDecimal().Should().Be(resumo.GetProperty("limiteDeHoje").GetDecimal() - 10m);
         resumo.GetProperty("diasQueFaltam").GetInt32().Should().BeGreaterThanOrEqualTo(0);
         resumo.TryGetProperty("percentualUsado", out _).Should().BeTrue();
+        resumo.GetProperty("ultimosSeteDias").EnumerateArray().Select(d => d.GetDecimal()).Should().HaveCount(7).And.EndWith(10m);
+        resumo.TryGetProperty("contraMesPassado", out _).Should().BeTrue();
         (await ClienteDoAtalho(null).GetAsync("/admin/atalho/resumo")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await logado.GetAsync("/admin/atalho/resumo")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }

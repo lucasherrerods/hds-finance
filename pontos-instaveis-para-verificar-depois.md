@@ -10,6 +10,7 @@
 - **Onde:** `web/src/app/App.test.tsx`, "a sidebar leva a cada seção".
 - **O que se viu:** numa rodada da suíte inteira, o título "Investimentos" não apareceu. O arquivo sozinho passou três vezes, com e sem as mudanças da lista de transações. Em 07/12/2026 falhou em três rodadas seguidas da suíte inteira, também na `main` sem mudanças; sozinho continua passando.
 - **Também:** em 09/12/2026, falhou na etapa "Categorias" ("Gastos por grupo" não apareceu) numa rodada da suíte inteira; o arquivo sozinho passou, com e sem as mudanças do login pelo Google.
+- **Também:** em 09/12/2026, na suíte inteira, falharam junto "trocar a categoria vale só para a transação" e "sair, no menu da conta"; o `App.test.tsx` sozinho passou inteiro (35 de 35), com as mudanças do perfil e do widget.
 - **Suspeita:** a mesma do teste do painel da conta: máquina carregada e o `findByRole` sem folga para a seção carregar.
 - **Próximo passo:** tratar junto com o `testTimeout` do item acima.
 

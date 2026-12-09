@@ -59,7 +59,7 @@ describe('área admin', () => {
 
   function respostaPara(url: string, dados: unknown, logado: boolean, dono: boolean) {
     if (url.endsWith('/admin/acesso/sessao')) {
-      return logado ? new Response(JSON.stringify({ email: 'ana@exemplo.com', nome: 'Ana Souza', foto: null, dono })) : new Response(null, { status: 401 })
+      return logado ? new Response(JSON.stringify({ email: 'ana@exemplo.com', nome: 'Ana Souza', foto: null, dono, desde: '2026-03-14T12:00:00Z' })) : new Response(null, { status: 401 })
     }
     if (url.endsWith('/admin/conta')) return new Response(null, { status: 204 })
     if (url.endsWith('/admin/conta/dados')) return new Response('{"transacoes":[]}')
@@ -277,7 +277,8 @@ describe('área admin', () => {
     fireEvent.click(menu.getByRole('link', { name: 'Cartões' }))
 
     expect(await screen.findByRole('button', { name: /fatura de novembro de 2026/i })).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: 'Relatório' })[0]).toHaveAttribute('href', '/painel/relatorio')
+    fireEvent.click(screen.getByRole('button', { name: 'Sua conta' }))
+    expect(screen.getByRole('link', { name: 'Relatório do mês' })).toHaveAttribute('href', '/painel/relatorio')
   })
 
   it('sem fatura incluída, a aba de cartão ensina a incluir', async () => {
@@ -287,13 +288,13 @@ describe('área admin', () => {
     expect(await screen.findByText(/nenhuma fatura incluída/i, {}, { timeout: 5000 })).toBeInTheDocument()
   })
 
-  it('sair, no menu de mais opções, encerra a sessão e volta para a entrada', async () => {
+  it('sair, no menu da conta, encerra a sessão e volta para a entrada', async () => {
     const fetchFalso = apiDoAdmin()
     abrir('/painel')
     await screen.findByRole('heading', { level: 1, name: /outubro de 2026/i }, { timeout: 5000 })
 
     expect(screen.queryByRole('button', { name: /^sair$/i })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Mais opções' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sua conta' }))
     fireEvent.click(screen.getByRole('button', { name: /^sair$/i }))
 
     expect(await screen.findByRole('heading', { level: 1, name: /entre na sua conta/i })).toBeInTheDocument()
@@ -307,20 +308,25 @@ describe('área admin', () => {
     expect(screen.queryByRole('region', { name: 'Enviar o fechamento' })).not.toBeInTheDocument()
   })
 
-  it('o menu mostra a conta, baixa os dados e apaga a conta depois de confirmar', async () => {
+  it('o perfil, aberto pelo menu da conta, mostra a conta, baixa os dados e apaga a conta depois de confirmar', async () => {
     const fetchFalso = apiDoAdmin()
     URL.createObjectURL = vi.fn(() => 'blob:dados')
     URL.revokeObjectURL = vi.fn()
     abrir('/painel')
     await screen.findByRole('heading', { level: 1, name: /outubro de 2026/i }, { timeout: 5000 })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mais opções' }))
-    expect(screen.getByText('Ana Souza')).toBeInTheDocument()
-    expect(screen.getByText('ana@exemplo.com')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Sua conta' }))
+    expect(screen.queryByRole('button', { name: /baixar meus dados/i })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'Ver perfil' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: /seu perfil/i }, { timeout: 5000 })).toBeInTheDocument()
+    const perfil = within(screen.getByRole('region', { name: 'Quem está conectado' }))
+    expect(perfil.getByText('ana@exemplo.com')).toBeInTheDocument()
+    expect(perfil.getByText(/ingressou em março de 2026/i)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /baixar meus dados/i }))
     await vi.waitFor(() => expect(chamadas(fetchFalso, '/admin/conta/dados')).toHaveLength(1))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mais opções' }))
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     fireEvent.click(screen.getByRole('button', { name: /apagar minha conta/i }))
 
     expect(await screen.findByRole('heading', { level: 1, name: /entre na sua conta/i })).toBeInTheDocument()
@@ -415,7 +421,8 @@ describe('dashboard', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /investimentos/i }, { timeout: 5000 })).toBeInTheDocument()
 
     expect(menu.queryByRole('link', { name: /relatório|cart(ão|ões)/i })).not.toBeInTheDocument()
-    fireEvent.click(screen.getAllByRole('link', { name: 'Relatório' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Mais opções' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Relatório do mês' }))
     // A seção que sai e a que entra se revezam na animação, então o botão pode ser trocado uma vez.
     await vi.waitFor(() => expect(screen.getByRole('button', { name: /baixar pdf/i })).toBeInTheDocument())
   }, 15000)

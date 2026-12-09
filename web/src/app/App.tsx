@@ -3,7 +3,7 @@ import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { Cabecalho, Rodape } from '../modules/landing'
 import { PoliticaDePrivacidade } from '../modules/privacy'
 import { LayoutDoDashboard } from './dashboard/LayoutDoDashboard'
-import { CartaoDeCredito, Categorias, Evolucao, Investimentos, Relatorio, Transacoes, VisaoGeral } from './dashboard/Secoes'
+import { CartaoDeCredito, Categorias, Evolucao, Investimentos, Perfil, Relatorio, Transacoes, VisaoGeral } from './dashboard/Secoes'
 import { PaginaDeEntrada } from './PaginaDeEntrada'
 import { PaginaDeTeste } from './PaginaDeTeste'
 import { PaginaInicial } from './PaginaInicial'
@@ -27,6 +27,7 @@ export function App() {
         <Route path="/painel" element={<LayoutDoDashboard modo="admin" />}>
           {secoes}
           <Route path="cartao" element={<CartaoDeCredito />} />
+          <Route path="perfil" element={<Perfil />} />
         </Route>
         <Route path="/admin/*" element={<EnderecoAntigo />} />
       </Routes>

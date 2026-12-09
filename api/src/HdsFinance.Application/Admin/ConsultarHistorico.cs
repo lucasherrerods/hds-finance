@@ -20,6 +20,9 @@ public sealed record HistoricoConsultado(
 
     /// <summary>Só quando o mês mais recente é o de hoje.</summary>
     public ProjecaoDoMes? Projecao { get; init; }
+
+    /// <summary>Junto com a projeção: a semana e a comparação com o mês passado, para o widget.</summary>
+    public RitmoDosGastos? Ritmo { get; init; }
 }
 
 /// <summary>O que o painel da área admin mostra: todos os meses guardados, o painel do mais recente, as transações e o saldo da conta.</summary>
@@ -59,6 +62,7 @@ public sealed class ConsultarHistorico(
             Orcamento = Orcamento.Acompanhar(limites, todas, regras, maisRecente),
             Recorrentes = recorrentes,
             Projecao = maisRecente.Contem(hoje) ? ProjecaoDoMes.Calcular(todas, recorrentes, hoje) : null,
+            Ritmo = maisRecente.Contem(hoje) ? RitmoDosGastos.Calcular(todas, hoje) : null,
         };
     }
 }

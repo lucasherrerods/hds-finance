@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Time.Testing;
 using FluentAssertions;
 using HdsFinance.Application.Acesso;
 using HdsFinance.Domain;
@@ -85,14 +86,20 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
     }
 
     [Fact]
-    public async Task Entrar_de_novo_atualiza_nome_e_foto_sem_criar_outro_usuario()
+    public async Task Entrar_de_novo_atualiza_nome_e_foto_sem_criar_outro_usuario_e_guarda_quando_entrou_a_primeira_vez()
     {
+        var naPrimeira = new DateTimeOffset(2026, 3, 14, 12, 0, 0, TimeSpan.Zero);
+        await using (var banco1 = NovoBanco(null))
+        {
+            await new UsuariosPostgres(banco1, new FakeTimeProvider(naPrimeira)).EntrarAsync(Ana);
+        }
+
         var primeira = await EntrarAsync(Ana);
         await using var banco = NovoBanco(null);
-        var segunda = await new UsuariosPostgres(banco).EntrarAsync(Ana with { Nome = "Ana Souza", Foto = null });
+        var segunda = await new UsuariosPostgres(banco, new FakeTimeProvider(naPrimeira.AddMonths(5))).EntrarAsync(Ana with { Nome = "Ana Souza", Foto = null });
 
         segunda.Novo.Should().BeFalse();
-        segunda.Usuario.Should().Be(new Usuario(primeira, "ana@exemplo.com", "Ana Souza", null));
+        segunda.Usuario.Should().Be(new Usuario(primeira, "ana@exemplo.com", "Ana Souza", null, naPrimeira));
         (await new UsuariosPostgres(banco).ObterAsync(primeira)).Should().Be(segunda.Usuario);
         (await new UsuariosPostgres(banco).PorEmailAsync("ANA@exemplo.com ")).Should().Be(segunda.Usuario);
     }

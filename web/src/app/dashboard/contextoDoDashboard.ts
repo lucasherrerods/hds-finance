@@ -31,6 +31,18 @@ export type ValorDoDashboard = {
   aoHistoricoMudar?: (mensagem: string) => void
   /** Só a conta do dono manda o fechamento por e-mail. */
   envioPorEmail?: boolean
+  /** Só na conta: quem entrou e o que a página de perfil faz com a conta. */
+  conta?: ContaNoPainel
+}
+
+export type ContaNoPainel = {
+  nome: string
+  email: string
+  foto?: string | null
+  dono: boolean
+  desde: string
+  baixarDados: () => void
+  apagarConta: () => void
 }
 
 export const ContextoDoDashboard = createContext<ValorDoDashboard | null>(null)

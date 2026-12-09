@@ -86,7 +86,7 @@ export function PaginaDeEntrada() {
           initial={{ opacity: 0, scale: 1.06 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1.2, ease: suave }}
-          className="absolute inset-0 -z-10 size-full object-cover object-[58%_center]"
+          className="absolute inset-0 -z-10 size-full object-cover object-center"
         />
         {/* Escurece a base da foto para o texto ler bem nos dois temas. */}
         <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-base-da-foto via-base-da-foto/40 to-transparent" />

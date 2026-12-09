@@ -23,12 +23,12 @@ export function App() {
         <Route path="/dashboard" element={<LayoutDoDashboard modo="demonstracao" />}>
           {secoes}
         </Route>
-        {/* Sem link no site: a área admin só abre para o e-mail do admin. */}
-        <Route path="/admin/entrar" element={<PaginaDeEntrada />} />
-        <Route path="/admin" element={<LayoutDoDashboard modo="admin" />}>
+        <Route path="/entrar" element={<PaginaDeEntrada />} />
+        <Route path="/painel" element={<LayoutDoDashboard modo="admin" />}>
           {secoes}
           <Route path="cartao" element={<CartaoDeCredito />} />
         </Route>
+        <Route path="/admin/*" element={<EnderecoAntigo />} />
       </Routes>
     </ProvedorDoResultado>
   )
@@ -66,4 +66,12 @@ function RolarAoTrocarDePagina() {
     else window.scrollTo({ top: 0 })
   }, [pathname, hash])
   return null
+}
+
+/** A conta morava em /admin: links e favoritos antigos vão para o endereço novo, com a seção e a busca. */
+function EnderecoAntigo() {
+  const { pathname, search } = useLocation()
+  const resto = pathname.replace(/^\/admin/, '')
+  const destino = resto === '/entrar' ? '/entrar' : `/painel${resto}`
+  return <Navigate to={destino + search} replace />
 }

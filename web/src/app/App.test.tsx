@@ -82,7 +82,7 @@ describe('área admin', () => {
 
   it('enquanto o histórico carrega, mostra o esqueleto do painel', async () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
-    abrir('/admin')
+    abrir('/painel')
 
     expect(await screen.findByRole('status')).toHaveTextContent('Lendo o histórico…')
   })
@@ -96,21 +96,26 @@ describe('área admin', () => {
   it('o cabeçalho do site leva à entrada, ao lado do teste', () => {
     abrir('/')
 
-    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/admin/entrar')
+    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar')
     expect(screen.getByRole('link', { name: 'Testar agora' })).toHaveAttribute('href', '/testar')
   })
 
   it('sem sessão, a área da conta manda para a entrada', async () => {
     apiDoAdmin({ logado: false })
 
-    abrir('/admin')
+    abrir('/painel')
 
     expect(await screen.findByRole('heading', { level: 1, name: /entre na sua conta/i })).toBeInTheDocument()
   })
 
+  it('leva os endereços antigos de /admin para os novos', async () => {
+    abrir('/admin/entrar?erro=1')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/não foi possível entrar/i)
+  })
+
   it('a entrada leva ao google pela api e avisa quando a volta falhou', () => {
     vi.stubEnv('VITE_URL_DA_API', 'http://api.test')
-    abrir('/admin/entrar?erro=1')
+    abrir('/entrar?erro=1')
 
     expect(screen.getByRole('link', { name: /entrar com o google/i })).toHaveAttribute('href', 'http://api.test/admin/google/entrar')
     expect(screen.getByRole('alert')).toHaveTextContent(/não foi possível entrar/i)
@@ -120,7 +125,7 @@ describe('área admin', () => {
   it('logado, abre com o histórico guardado e o botão de incluir extrato', async () => {
     apiDoAdmin()
 
-    abrir('/admin')
+    abrir('/painel')
 
     expect(await screen.findByRole('heading', { level: 1, name: /outubro de 2026/i }, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getByText('Seu histórico')).toBeInTheDocument()
@@ -131,7 +136,7 @@ describe('área admin', () => {
 
   it('incluir extrato soma ao histórico e recarrega', async () => {
     const fetchFalso = apiDoAdmin()
-    abrir('/admin')
+    abrir('/painel')
     await screen.findByRole('heading', { level: 1, name: /outubro de 2026/i }, { timeout: 5000 })
 
     fireEvent.change(screen.getByLabelText(/incluir extrato/i), { target: { files: [new File(['x'], 'novembro.ofx')] } })
@@ -142,7 +147,7 @@ describe('área admin', () => {
 
   it('trocar a categoria vale só para a transação, com a opção de aplicar às iguais', async () => {
     const fetchFalso = apiDoAdmin()
-    abrir('/admin/transacoes')
+    abrir('/painel/transacoes')
 
     const [linha] = await screen.findAllByRole('button', { name: /^detalhes de /i }, { timeout: 5000 })
     fireEvent.click(linha)
@@ -161,7 +166,7 @@ describe('área admin', () => {
 
   it('ocultar tira a transação da soma e recarrega', async () => {
     const fetchFalso = apiDoAdmin()
-    abrir('/admin/transacoes')
+    abrir('/painel/transacoes')
 
     const [olho] = await screen.findAllByRole('button', { name: /^ocultar /i }, { timeout: 5000 })
     fireEvent.click(olho)
@@ -172,7 +177,7 @@ describe('área admin', () => {
 
   it('apaga uma transação depois de confirmar', async () => {
     const fetchFalso = apiDoAdmin()
-    abrir('/admin/transacoes')
+    abrir('/painel/transacoes')
 
     const [lixeira] = await screen.findAllByRole('button', { name: /^apagar /i }, { timeout: 5000 })
     fireEvent.click(lixeira)
@@ -184,7 +189,7 @@ describe('área admin', () => {
   it('não apaga nada se o admin desistir na confirmação', async () => {
     vi.stubGlobal('confirm', () => false)
     const fetchFalso = apiDoAdmin()
-    abrir('/admin/evolucao')
+    abrir('/painel/evolucao')
 
     const [lixeira] = await screen.findAllByRole('button', { name: /^apagar /i }, { timeout: 5000 })
     fireEvent.click(lixeira)
@@ -194,7 +199,7 @@ describe('área admin', () => {
 
   it('apaga um mês inteiro na evolução', async () => {
     const fetchFalso = apiDoAdmin()
-    abrir('/admin/evolucao')
+    abrir('/painel/evolucao')
 
     const [lixeira] = await screen.findAllByRole('button', { name: /^apagar /i }, { timeout: 5000 })
     fireEvent.click(lixeira)
@@ -207,7 +212,7 @@ describe('área admin', () => {
     const base = mesesDeExemplo[0]
     const meses = [2024, 2025, 2026].map((ano) => ({ ...base, ano, mes: 5 }))
     apiDoAdmin({ dados: { ...historico, meses } })
-    abrir('/admin/evolucao')
+    abrir('/painel/evolucao')
 
     fireEvent.click(await screen.findByRole('tab', { name: '2024' }, { timeout: 5000 }))
 
@@ -224,7 +229,7 @@ describe('área admin', () => {
       { ...base, ano: 2026, mes: 10, resultado: -200, investimentos: { aplicado: 0, resgatado: 0, aplicadoAcumulado: 400 } },
     ]
     apiDoAdmin({ dados: { ...historico, meses } })
-    abrir('/admin/evolucao')
+    abrir('/painel/evolucao')
 
     const tabela = within(await screen.findByRole('region', { name: 'Resumo por mês' }, { timeout: 5000 }))
     const titulos = tabela.getAllByRole('columnheader').map((c) => c.textContent)
@@ -237,7 +242,7 @@ describe('área admin', () => {
   it('com o histórico vazio, convida a incluir o primeiro extrato', async () => {
     apiDoAdmin({ dados: { meses: [], painel: null, transacoes: [], categorias: [] } })
 
-    abrir('/admin')
+    abrir('/painel')
 
     expect(await screen.findByRole('heading', { level: 1, name: /nenhum extrato ainda/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/incluir o primeiro extrato/i)).toBeInTheDocument()
@@ -245,7 +250,7 @@ describe('área admin', () => {
 
   it('o relatório gera do histórico e envia o fechamento para o admin', async () => {
     apiDoAdmin()
-    abrir('/admin/relatorio')
+    abrir('/painel/relatorio')
 
     expect(await screen.findByRole('button', { name: /enviar fechamento/i }, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /baixar pdf/i })).toBeInTheDocument()
@@ -254,7 +259,7 @@ describe('área admin', () => {
 
   it('o relatório sai do mês escolhido', async () => {
     const fetchFalso = apiDoAdmin()
-    abrir('/admin/relatorio')
+    abrir('/painel/relatorio')
     const primeiro = mesesDeExemplo[0]
 
     fireEvent.change(await screen.findByLabelText('Mês do relatório', {}, { timeout: 5000 }), { target: { value: '0' } })
@@ -266,25 +271,25 @@ describe('área admin', () => {
 
   it('a aba de cartão mostra as faturas incluídas', async () => {
     apiDoAdmin()
-    abrir('/admin')
+    abrir('/painel')
     const menu = within(await screen.findByRole('navigation', { name: 'Seções do dashboard' }, { timeout: 5000 }))
 
     fireEvent.click(menu.getByRole('link', { name: 'Cartões' }))
 
     expect(await screen.findByRole('button', { name: /fatura de novembro de 2026/i })).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: 'Relatório' })[0]).toHaveAttribute('href', '/admin/relatorio')
+    expect(screen.getAllByRole('link', { name: 'Relatório' })[0]).toHaveAttribute('href', '/painel/relatorio')
   })
 
   it('sem fatura incluída, a aba de cartão ensina a incluir', async () => {
     apiDoAdmin({ dados: { ...historico, faturas: [] } })
-    abrir('/admin/cartao')
+    abrir('/painel/cartao')
 
     expect(await screen.findByText(/nenhuma fatura incluída/i, {}, { timeout: 5000 })).toBeInTheDocument()
   })
 
   it('sair, no menu de mais opções, encerra a sessão e volta para a entrada', async () => {
     const fetchFalso = apiDoAdmin()
-    abrir('/admin')
+    abrir('/painel')
     await screen.findByRole('heading', { level: 1, name: /outubro de 2026/i }, { timeout: 5000 })
 
     expect(screen.queryByRole('button', { name: /^sair$/i })).not.toBeInTheDocument()
@@ -297,7 +302,7 @@ describe('área admin', () => {
 
   it('o envio por e-mail no relatório aparece só para o dono', async () => {
     apiDoAdmin({ dono: false })
-    abrir('/admin/relatorio')
+    abrir('/painel/relatorio')
     expect(await screen.findByRole('region', { name: 'Compartilhar' }, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Enviar o fechamento' })).not.toBeInTheDocument()
   })
@@ -306,7 +311,7 @@ describe('área admin', () => {
     const fetchFalso = apiDoAdmin()
     URL.createObjectURL = vi.fn(() => 'blob:dados')
     URL.revokeObjectURL = vi.fn()
-    abrir('/admin')
+    abrir('/painel')
     await screen.findByRole('heading', { level: 1, name: /outubro de 2026/i }, { timeout: 5000 })
 
     fireEvent.click(screen.getByRole('button', { name: 'Mais opções' }))

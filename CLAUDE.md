@@ -11,7 +11,7 @@ A mesma api serve os dois, lado a lado. A diferença é só qual adaptador entra
 | | Conta | Demonstração |
 |---|---|---|
 | Quem usa | quem entra com o Google | quem quer testar, sem conta |
-| Rota no front | `/admin` (entrada em `/admin/entrar`, com link no cabeçalho do site) | `/testar` e `/dashboard` |
+| Rota no front | `/painel` (entrada em `/entrar`, com link no cabeçalho do site; `/admin` antigo redireciona) | `/testar` e `/dashboard` |
 | Armazenamento | Postgres (Neon), cada conta vê só os próprios dados | nada: tudo em memória, durante a requisição |
 | Entrada | "Incluir extrato" no painel (extratos e faturas do cartão em PDF, vários de uma vez), a CLI, ou o atalho do iPhone (compra na hora, provisória) | upload |
 | Saída | painel e PDF; e-mail só para o dono | painel, PDF e imagem para baixar ou compartilhar |
@@ -69,7 +69,7 @@ Regra central do projeto: **o servidor só guarda dados financeiros de quem entr
 - Na demonstração não existe banco, arquivo temporário nem cache no servidor. Upload é lido direto do stream e o PDF é gerado em `byte[]`.
 - A demonstração não envia e-mail nem guarda endereço de ninguém.
 - Toda linha do banco tem `UsuarioId`, e o `BancoDoAdmin` filtra toda consulta pelo `UsuarioAtual` da requisição e marca o dono em toda linha nova. Repositório não repete o filtro e não usa `IgnoreQueryFilters`, exceto `UsuariosPostgres` e a busca do token do atalho. Toda mudança que grava dado novo testa que uma conta não vê a outra.
-- O `UsuarioAtual` é preenchido no middleware `UsarContas`, antes de qualquer serviço ser montado: pela sessão, ou só pelo token nas rotas do atalho. Toda rota do `/admin` exige o cabeçalho `X-Hds-Admin`, que um site de fora não consegue mandar sem passar pelo CORS; as únicas fora disso são a ida e a volta do Google, que são navegações.
+- O `UsuarioAtual` é preenchido no middleware `UsarContas`, antes de qualquer serviço ser montado: pela sessão, ou só pelo token nas rotas do atalho. Toda rota do `/admin` da api exige o cabeçalho `X-Hds-Admin`, que um site de fora não consegue mandar sem passar pelo CORS; as únicas fora disso são a ida e a volta do Google, que são navegações.
 - A conta tem "Baixar meus dados" e "Apagar minha conta", que apaga tudo na hora. Dado novo guardado por conta entra nos dois.
 - Logs nunca contêm valores, descrições de transações, nomes, e-mails, telefones ou trechos do arquivo. Erro de parser diz a linha, não o conteúdo.
 - Nada de gravar corpo de requisição em middleware, APM ou ferramenta de observabilidade.

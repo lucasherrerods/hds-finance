@@ -156,7 +156,7 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
 
         var resposta = await EntrarAsync(cliente, "ana@exemplo.com");
 
-        resposta.Headers.Location!.OriginalString.Should().Be("/admin");
+        resposta.Headers.Location!.OriginalString.Should().Be("/painel");
         resposta.Headers.GetValues("Set-Cookie").Should().Contain(c =>
             c.StartsWith(RotasDoAdmin.CookieDaSessao + "=", StringComparison.Ordinal) && c.Contains("httponly", StringComparison.OrdinalIgnoreCase)
             && c.Contains("samesite=strict", StringComparison.OrdinalIgnoreCase)
@@ -177,7 +177,7 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         var estado = ida.Headers.Location!.Query.Split("state=")[1];
         var volta = await cliente.GetAsync($"/admin/google/retorno?code=codigo-ana%40exemplo.com&state={estado}");
 
-        volta.Headers.Location!.OriginalString.Should().Be("/admin?salvar=1");
+        volta.Headers.Location!.OriginalString.Should().Be("/painel?salvar=1");
     }
 
     [Fact]
@@ -187,12 +187,12 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         await cliente.GetAsync("/admin/google/entrar");
 
         var forjada = await cliente.GetAsync("/admin/google/retorno?code=codigo-ana%40exemplo.com&state=inventado");
-        forjada.Headers.Location!.OriginalString.Should().Be("/admin/entrar?erro=1");
+        forjada.Headers.Location!.OriginalString.Should().Be("/entrar?erro=1");
         (await cliente.GetAsync("/admin/historico")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         var ida = await cliente.GetAsync("/admin/google/entrar");
         var estado = ida.Headers.Location!.Query.Split("state=")[1];
-        (await cliente.GetAsync($"/admin/google/retorno?code=recusado&state={estado}")).Headers.Location!.OriginalString.Should().Be("/admin/entrar?erro=1");
+        (await cliente.GetAsync($"/admin/google/retorno?code=recusado&state={estado}")).Headers.Location!.OriginalString.Should().Be("/entrar?erro=1");
         (await cliente.GetAsync("/admin/historico")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 

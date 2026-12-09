@@ -76,7 +76,7 @@ const SUAVE = [0.22, 1, 0.36, 1] as const
 const acaoDoTopo = 'h-10 rounded-full bg-primaria px-4 font-semibold text-primaria-texto transition-transform hover:-translate-y-0.5'
 const iconeDoTopo = 'grid size-10 place-items-center rounded-full text-texto-suave transition-colors hover:bg-superficie hover:text-texto'
 
-/** A demonstração mora em /dashboard; a área admin, em /admin. As seções são as mesmas. */
+/** A demonstração mora em /dashboard; a conta, em /painel. As seções são as mesmas. */
 export function LayoutDoDashboard({ modo }: { modo: 'demonstracao' | 'admin' }) {
   return modo === 'admin' ? <DashboardDoAdmin /> : <DashboardDaDemonstracao />
 }
@@ -219,7 +219,7 @@ function DashboardDoAdmin() {
       // Voltou do login pelo "Salvar na minha conta" da demonstração: uma vez só, antes de ler o histórico.
       if (salvarAoEntrar.current) {
         salvarAoEntrar.current = false
-        navegar('/admin', { replace: true })
+        navegar('/painel', { replace: true })
         const mensagem = await salvarDaDemonstracao({ ler: lerArquivosSalvos, enviar: adicionarExtrato, esquecer: esquecerArquivos })
         if (!ativo) return
         setAviso({ texto: mensagem })
@@ -300,7 +300,7 @@ function DashboardDoAdmin() {
 
   async function sairDaConta() {
     await sair()
-    navegar('/admin/entrar', { replace: true })
+    navegar('/entrar', { replace: true })
   }
 
   async function baixarDados() {
@@ -318,10 +318,10 @@ function DashboardDoAdmin() {
     if (!window.confirm('Apagar a sua conta e todo o histórico guardado? Não dá para desfazer.')) return
     const resultado = await apagarConta()
     if (!resultado.ok) return mostrar(resultado.mensagem)
-    navegar('/admin/entrar', { replace: true })
+    navegar('/entrar', { replace: true })
   }
 
-  if (estado.tipo === 'sem-sessao') return <Navigate to="/admin/entrar" replace />
+  if (estado.tipo === 'sem-sessao') return <Navigate to="/entrar" replace />
   if (estado.tipo === 'carregando') return <EsqueletoDoPainel rotulo="Lendo o histórico…" />
   if (estado.tipo === 'erro') {
     return (
@@ -360,7 +360,7 @@ function DashboardDoAdmin() {
 
   return (
     <Moldura
-      base="/admin"
+      base="/painel"
       dados={{ ...historico, quantidade: historico.transacoes.length }}
       arquivos={null}
       aoHistoricoMudar={mudou}
@@ -425,7 +425,7 @@ function TelaCheia({ children }: { children: ReactNode }) {
 }
 
 type MolduraProps = {
-  base: '/dashboard' | '/admin'
+  base: '/dashboard' | '/painel'
   dados: DadosDoDashboard
   arquivos: File[] | null
   ajustes?: Ajuste[]
@@ -533,7 +533,7 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, env
           <div className="mx-auto hidden max-w-7xl items-center justify-between gap-6 px-4 sm:flex sm:px-6">
             <nav aria-label="Seções do dashboard" className="-mb-px min-w-0 overflow-x-auto [scrollbar-width:none]">
               <ul className="flex w-max gap-1">
-                {(base === '/admin' ? secoesDoAdmin : secoes).map(({ caminho, rotulo, icone: Icone }) => (
+                {(base === '/painel' ? secoesDoAdmin : secoes).map(({ caminho, rotulo, icone: Icone }) => (
                   <li key={caminho}>
                     <NavLink
                       to={`${base}${caminho}`}
@@ -594,7 +594,7 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, env
             </p>
           </div>
         </main>
-        <BarraDoCelular base={base} secoes={base === '/admin' ? secoesDoAdmin : secoes} acao={acaoDaBarra} origem={origem} resumo={`${periodoDosMeses(dados.meses)} · ${dados.quantidade} transações`} />
+        <BarraDoCelular base={base} secoes={base === '/painel' ? secoesDoAdmin : secoes} acao={acaoDaBarra} origem={origem} resumo={`${periodoDosMeses(dados.meses)} · ${dados.quantidade} transações`} />
       </div>
     </ContextoDoDashboard.Provider>
   )

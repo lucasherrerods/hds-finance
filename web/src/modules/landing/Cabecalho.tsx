@@ -33,7 +33,7 @@ export function Cabecalho() {
           >
             Testar agora
           </Link>
-          <Link to="/admin/entrar" className="rounded-full px-4 py-2 font-medium text-texto-suave transition-colors hover:text-texto">
+          <Link to="/entrar" className="rounded-full px-4 py-2 font-medium text-texto-suave transition-colors hover:text-texto">
             Entrar
           </Link>
         </div>

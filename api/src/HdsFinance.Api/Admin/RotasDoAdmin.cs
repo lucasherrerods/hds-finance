@@ -255,11 +255,11 @@ public static class RotasDoAdmin
         Apagar(contexto, CookieDoDestino);
         if (await acesso.ConcluirAsync(code, state, estado, cancelamento) is not ResultadoDoLogin.Entrou entrou)
         {
-            return Results.Redirect($"{site}/admin/entrar?erro=1");
+            return Results.Redirect($"{site}/entrar?erro=1");
         }
 
         Gravar(contexto, CookieDaSessao, entrou.Sessao, AcessoComGoogle.ValidadeDaSessao);
-        return Results.Redirect(destino == DestinoSalvar ? $"{site}/admin?salvar=1" : $"{site}/admin");
+        return Results.Redirect(destino == DestinoSalvar ? $"{site}/painel?salvar=1" : $"{site}/painel");
     }
 
     private static async Task<IResult> SessaoAsync(MinhaConta conta, UsuarioAtual atual, CancellationToken cancelamento) =>

@@ -39,9 +39,9 @@ Sem `Admin__Email` ou `ConnectionStrings__Banco`, a api sobe só com a demonstra
 |---|---|
 | `VITE_URL_DA_API` | `https://<sua-api>.onrender.com` (sem barra no fim) |
 
-3. O `web/vercel.json` manda toda rota para o `index.html`. Sem ele, abrir `/dashboard`, `/testar` ou `/admin` direto daria 404.
+3. O `web/vercel.json` manda toda rota para o `index.html`. Sem ele, abrir `/dashboard`, `/testar` ou `/painel` direto daria 404.
 
-A área admin fica em `/admin/entrar`, sem link no site.
+A conta fica em `/painel`, com a entrada em `/entrar` (link "Entrar" no cabeçalho). Os endereços antigos em `/admin` redirecionam para os novos; os caminhos da api continuam em `/admin`.
 
 ## 3. Depois do primeiro deploy
 

@@ -41,46 +41,52 @@ export function Inicio() {
         </ul>
       </motion.div>
 
-      <motion.figure
-        aria-label="Exemplo de um mês"
+      <motion.div
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, delay: 0.15, ease: SUAVE }}
-        className="flex flex-col gap-4 lg:col-span-6"
+        className="lg:col-span-6"
       >
-        <div className="flex flex-col gap-6 rounded-2xl border border-borda bg-superficie p-6">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
-            <span className="flex flex-col gap-1">
-              <span className="text-sm text-texto-suave">Exemplo · {formatarMes(mesDeExemplo.ano, mesDeExemplo.mes)}</span>
-              <span className="text-lg font-semibold">Sobrou no mês</span>
-            </span>
-            <span className="text-3xl font-bold tracking-tight tabular-nums">
-              {formatarMoedaComSinal(mesDeExemplo.resultado, 'entrada')}
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <Numero icone={<ArrowDownLeft className="size-4 opacity-70" />} rotulo="Entrou" cor="text-entrada">
-              {formatarMoedaComSinal(mesDeExemplo.entradas, 'entrada')}
-            </Numero>
-            <Numero icone={<ArrowUpRight className="size-4 opacity-70" />} rotulo="Saiu" cor="text-saida">
-              {formatarMoedaComSinal(mesDeExemplo.saidas, 'saida')}
-            </Numero>
-          </div>
-          <div className="flex flex-col gap-2">
-            <span className="text-sm text-texto-suave">Onde mais gastou</span>
-            <ul className="flex flex-col divide-y divide-borda">
-              {maioresCategorias.map((c) => (
-                <li key={c.categoria} className="flex items-center justify-between gap-4 py-3">
-                  <span>{c.categoria}</span>
-                  <span className="font-semibold tabular-nums">{formatarMoeda(c.valor)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <figcaption className="text-center text-sm text-texto-suave">Dados fictícios. Com o seu extrato, vem o mês de verdade.</figcaption>
-      </motion.figure>
+        <MesDeExemplo />
+      </motion.div>
     </section>
+  )
+}
+
+/** O mês de exemplo, com dados fictícios: na página inicial e ao lado da entrada da conta. */
+export function MesDeExemplo() {
+  return (
+    <figure aria-label="Exemplo de um mês" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-6 rounded-2xl border border-borda bg-superficie p-6">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+          <span className="flex flex-col gap-1">
+            <span className="text-sm text-texto-suave">Exemplo · {formatarMes(mesDeExemplo.ano, mesDeExemplo.mes)}</span>
+            <span className="text-lg font-semibold">Sobrou no mês</span>
+          </span>
+          <span className="text-3xl font-bold tracking-tight tabular-nums">{formatarMoedaComSinal(mesDeExemplo.resultado, 'entrada')}</span>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <Numero icone={<ArrowDownLeft className="size-4 opacity-70" />} rotulo="Entrou" cor="text-entrada">
+            {formatarMoedaComSinal(mesDeExemplo.entradas, 'entrada')}
+          </Numero>
+          <Numero icone={<ArrowUpRight className="size-4 opacity-70" />} rotulo="Saiu" cor="text-saida">
+            {formatarMoedaComSinal(mesDeExemplo.saidas, 'saida')}
+          </Numero>
+        </div>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm text-texto-suave">Onde mais gastou</span>
+          <ul className="flex flex-col divide-y divide-borda">
+            {maioresCategorias.map((c) => (
+              <li key={c.categoria} className="flex items-center justify-between gap-4 py-3">
+                <span>{c.categoria}</span>
+                <span className="font-semibold tabular-nums">{formatarMoeda(c.valor)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <figcaption className="text-center text-sm text-texto-suave">Dados fictícios. Com o seu extrato, vem o mês de verdade.</figcaption>
+    </figure>
   )
 }
 

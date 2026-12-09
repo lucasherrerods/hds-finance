@@ -458,7 +458,7 @@ function MenuDoTopo({ sair, pessoa, base }: MenuDoTopoProps) {
           aria-expanded={aberto}
           title={pessoa.nome}
           onClick={() => setAberto((a) => !a)}
-          className={`flex items-center gap-1 rounded-full p-0.5 pr-2 transition-colors hover:bg-superficie ${aberto ? 'bg-superficie' : ''}`}
+          className={`flex cursor-pointer items-center gap-1 rounded-full p-0.5 pr-2 transition-colors hover:bg-superficie ${aberto ? 'bg-superficie' : ''}`}
         >
           <Avatar pessoa={pessoa} tamanho="size-8" />
           <ChevronDown aria-hidden className={`size-4 text-texto-suave transition-transform ${aberto ? 'rotate-180' : ''}`} />
@@ -536,7 +536,7 @@ function Moldura({ base, dados, arquivos, ajustes, edicao, aoHistoricoMudar, env
             </Link>
             <div className="flex items-center gap-3 text-sm">
               <div className="hidden sm:block">{acao}</div>
-              <div className="flex items-center rounded-full border border-borda bg-superficie/60 p-1">
+              <div className="flex items-center gap-2 rounded-full border border-borda bg-superficie/60 p-1 pr-1.5">
                 {assistente}
                 <BotaoDeOcultarValores />
                 <MenuDoTopo sair={sair} pessoa={conta} base={base} />

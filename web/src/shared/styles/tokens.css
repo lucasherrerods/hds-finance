@@ -33,6 +33,10 @@
   --color-nubank: #820ad1;
   --color-nubank-texto: #f5f1f9;
 
+  /* Sobre a foto da entrada, que é escura nos dois temas: texto claro e a base escurecida. */
+  --color-sobre-foto: #eef2f8;
+  --color-base-da-foto: #0b1220;
+
   /* O "G" do botão de entrar, nas cores oficiais do Google; igual nos dois temas. */
   --color-google-azul: #4285f4;
   --color-google-verde: #34a853;

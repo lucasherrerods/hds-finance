@@ -2,7 +2,7 @@ import { Download, FileText, History, ShieldCheck, Wallet } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Link, useSearchParams } from 'react-router'
 import { enderecoDeEntrar } from '../modules/admin'
-import { MesDeExemplo } from '../modules/landing'
+import foto from '../assets/entrada.webp'
 
 const suave = [0.22, 1, 0.36, 1] as const
 
@@ -38,7 +38,7 @@ export function PaginaDeEntrada() {
           </Link>
         </motion.div>
 
-        <div className="flex flex-1 flex-col justify-center">
+        <div className="flex flex-1 flex-col items-center justify-center">
           <div className="flex w-full max-w-sm flex-col gap-8">
             <motion.div {...aparecer(0.08)} className="flex flex-col gap-4">
               <h1 className="text-4xl leading-[1.1] font-bold tracking-[-0.03em]">Entre na sua conta</h1>
@@ -66,7 +66,7 @@ export function PaginaDeEntrada() {
           </div>
         </div>
 
-        <motion.p {...aparecer(0.24)} className="flex max-w-sm items-start gap-3 text-sm text-texto-suave">
+        <motion.p {...aparecer(0.24)} className="mx-auto flex w-full max-w-sm items-start gap-3 text-sm text-texto-suave">
           <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-primaria opacity-70" />
           <span>
             Do Google, usamos só o seu nome, e-mail e foto. Veja a nossa{' '}
@@ -79,27 +79,24 @@ export function PaginaDeEntrada() {
       </div>
 
       {/* Só no computador: no celular, a entrada vem sozinha. */}
-      <aside
-        aria-label="O que a conta faz"
-        className="relative isolate hidden flex-col justify-center gap-12 overflow-hidden border-l border-borda bg-superficie px-16 py-12 lg:flex"
-      >
-        <motion.div
-          aria-hidden
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 0.8, scale: 1 }}
+      <aside aria-label="O que a conta faz" className="relative isolate hidden overflow-hidden lg:block">
+        <motion.img
+          src={foto}
+          alt=""
+          initial={{ opacity: 0, scale: 1.06 }}
+          animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1.2, ease: suave }}
-          className="pointer-events-none absolute -top-32 left-1/2 -z-10 size-[36rem] -translate-x-1/2 rounded-full bg-brilho blur-[120px]"
+          className="absolute inset-0 -z-10 size-full object-cover object-[45%_center]"
         />
-        <motion.div {...aparecer(0.2)} className="mx-auto w-full max-w-md">
-          <MesDeExemplo />
-        </motion.div>
-        <ul className="mx-auto flex w-full max-w-md flex-col gap-4">
+        {/* Escurece a base da foto para o texto ler bem nos dois temas. */}
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-base-da-foto via-base-da-foto/40 to-transparent" />
+        <ul className="flex h-full flex-col justify-end gap-4 p-16">
           {vantagens.map(({ icone: Icone, texto }, i) => (
-            <motion.li key={texto} {...aparecer(0.32 + i * 0.08)} className="flex items-center gap-4">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-primaria/30 bg-primaria-suave text-primaria">
+            <motion.li key={texto} {...aparecer(0.4 + i * 0.08)} className="flex items-center gap-4 text-lg text-sobre-foto">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-sobre-foto/20 bg-sobre-foto/10 backdrop-blur-md">
                 <Icone aria-hidden className="size-5" />
               </span>
-              <span className="text-texto-suave">{texto}</span>
+              {texto}
             </motion.li>
           ))}
         </ul>

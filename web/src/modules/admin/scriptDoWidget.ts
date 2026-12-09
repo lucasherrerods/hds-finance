@@ -226,16 +226,20 @@ function semana(dias, largura, altura, comDias) {
   const lado = comDias ? 16 : 6
   const pontos = dias.map((v, i) => new Point(lado + (i * (largura - lado * 2)) / (dias.length - 1), 4 + alturaUtil * (1 - v / maior)))
 
-  const curva = new Path()
-  curva.move(pontos[0])
-  for (let i = 1; i < pontos.length; i++) {
-    const meio = new Point((pontos[i - 1].x + pontos[i].x) / 2, (pontos[i - 1].y + pontos[i].y) / 2)
-    curva.addQuadCurve(meio, pontos[i - 1])
+  // O Path do Scriptable não junta caminhos, então a curva é traçada de novo para a área embaixo dela.
+  const tracarCurva = () => {
+    const caminho = new Path()
+    caminho.move(pontos[0])
+    for (let i = 1; i < pontos.length; i++) {
+      const meio = new Point((pontos[i - 1].x + pontos[i].x) / 2, (pontos[i - 1].y + pontos[i].y) / 2)
+      caminho.addQuadCurve(meio, pontos[i - 1])
+    }
+    caminho.addLine(pontos[pontos.length - 1])
+    return caminho
   }
-  curva.addLine(pontos[pontos.length - 1])
+  const curva = tracarCurva()
 
-  const area = new Path()
-  area.addPath(curva)
+  const area = tracarCurva()
   area.addLine(new Point(pontos[pontos.length - 1].x, 4 + alturaUtil))
   area.addLine(new Point(pontos[0].x, 4 + alturaUtil))
   area.closeSubpath()

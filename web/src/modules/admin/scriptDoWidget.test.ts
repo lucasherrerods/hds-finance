@@ -34,7 +34,6 @@ async function rodar(familia: string, parametro = '', dados: unknown = resumo) {
     move() {}
     addLine() {}
     addQuadCurve() {}
-    addPath() {}
     closeSubpath() {}
     addRoundedRect() {}
   }

@@ -79,14 +79,14 @@ export function PaginaDeEntrada() {
       </div>
 
       {/* Só no computador: no celular, a entrada vem sozinha. */}
-      <aside aria-label="O que a conta faz" className="relative isolate hidden overflow-hidden lg:block">
+      <aside aria-label="O que a conta faz" className="relative isolate hidden overflow-hidden bg-base-da-foto lg:block">
         <motion.img
           src={foto}
           alt=""
           initial={{ opacity: 0, scale: 1.06 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1.2, ease: suave }}
-          className="absolute inset-0 -z-10 size-full object-cover object-[45%_center]"
+          className="absolute inset-0 -z-10 size-full object-cover object-[58%_center]"
         />
         {/* Escurece a base da foto para o texto ler bem nos dois temas. */}
         <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-base-da-foto via-base-da-foto/40 to-transparent" />

@@ -33,6 +33,12 @@
   --color-nubank: #820ad1;
   --color-nubank-texto: #f5f1f9;
 
+  /* O "G" do botão de entrar, nas cores oficiais do Google; igual nos dois temas. */
+  --color-google-azul: #4285f4;
+  --color-google-verde: #34a853;
+  --color-google-amarelo: #fbbc05;
+  --color-google-vermelho: #ea4335;
+
   /* Mapa de calor: a cor de saída misturada à superfície, do mais fraco ao mais forte. */
   --color-calor-1: color-mix(in oklab, var(--color-saida) 22%, var(--color-superficie));
   --color-calor-2: color-mix(in oklab, var(--color-saida) 45%, var(--color-superficie));

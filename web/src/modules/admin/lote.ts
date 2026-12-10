@@ -1,10 +1,13 @@
-import { adicionarExtrato, adicionarFatura, type ResultadoDaFatura, type ResultadoDaImportacao } from './api'
+import { adicionarExtrato, adicionarFatura, type DadosDaTransacao, type ResultadoDaFatura, type ResultadoDaImportacao } from './api'
 
-type Incluido = { ok: true; transacoesNovas: number; duplicadas: number; fechamento?: string } | { ok: false; mensagem: string }
+type Incluido = { ok: true; transacoesNovas: number; duplicadas: number; fechamento?: string; sobras?: DadosDaTransacao[] } | { ok: false; mensagem: string }
 
 export type ArquivoIncluido = { arquivo: File; resultado: Incluido }
 
 export type Lote = { incluidos: ArquivoIncluido[]; semSenha: File[] }
+
+/** Print da fatura que ainda não fechou. */
+export const ehImagem = (arquivo: File) => arquivo.type.startsWith('image/') || /\.(png|jpe?g|webp|heic)$/i.test(arquivo.name)
 
 // A fatura do Nubank em CSV não diz que é fatura, mas o cabeçalho é outro.
 async function ehFatura(arquivo: File) {

@@ -19,7 +19,7 @@ export function MapaDeCalor({ painel }: Props) {
   return (
     <Cartao titulo="Mapa de calor" className="h-full">
       <div className="flex flex-col gap-1">
-        <span className="text-3xl font-bold tracking-tight tabular-nums">{formatarMoeda(painel.gastoNoMes)}</span>
+        <span className="text-2xl sm:text-3xl font-bold tracking-tight tabular-nums">{formatarMoeda(painel.gastoNoMes)}</span>
         <span className="text-texto-suave">
           Média diária: <span className="font-semibold text-texto tabular-nums">{formatarMoeda(painel.mediaDiaria)}</span>
         </span>

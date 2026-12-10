@@ -18,7 +18,7 @@ const detalhes = [
   },
   {
     titulo: 'O que a conta guarda',
-    texto: 'Nome, e-mail e foto do Google; as transações dos extratos e faturas que você incluir; as categorias, limites e recorrentes que você definir; e, se criar, o token do atalho do iPhone, guardado só como resumo. A sessão dura 7 dias num cookie que o JavaScript não lê. Nada disso é usado para outra coisa nem passado a ninguém.',
+    texto: 'Nome, e-mail e foto do Google; as transações dos extratos e faturas que você incluir; as compras que você confirmar dos prints da fatura aberta (a imagem é lida no seu navegador e não é enviada); as categorias, limites e recorrentes que você definir; e, se criar, o token do atalho do iPhone, guardado só como resumo. A sessão dura 7 dias num cookie que o JavaScript não lê. Nada disso é usado para outra coisa nem passado a ninguém.',
   },
   {
     titulo: 'Seus direitos',

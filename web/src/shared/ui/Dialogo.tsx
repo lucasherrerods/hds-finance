@@ -55,7 +55,7 @@ export function Dialogo({ rotulo, aoFechar, cabecalho, children, className, entr
       onAnimationComplete={() => fechando && dialogo.current?.close()}
       className={`overflow-y-auto overscroll-contain border-borda bg-superficie text-texto backdrop:bg-fundo/50 ${className}`}
     >
-      <div className="flex min-h-full flex-col gap-6 p-6">
+      <div className="flex min-h-full flex-col gap-4 p-4 sm:gap-6 sm:p-6">
         <header className="flex items-center gap-4">
           {cabecalho}
           <button

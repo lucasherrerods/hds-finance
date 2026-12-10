@@ -71,6 +71,27 @@ const FORA_DAS_SOMAS = new Set(['Investimentos e transferências', 'Empréstimos
 
 const centavos = (valor: number) => Math.round(valor * 100) / 100
 
+/** Investimento, transferência e empréstimo recebido. A parcela paga do empréstimo é gasto. */
+const foraDasSomas = (t: TransacaoCategorizada) =>
+  t.categoria === 'Investimentos e transferências' || (t.valor > 0 && t.categoria === 'Empréstimos')
+
+/** Estorno no cartão abate o gasto, e oculta nunca conta. */
+function somarTransacoes(transacoes: TransacaoCategorizada[]): Totais {
+  const contam = transacoes.filter((t) => !t.oculta)
+  const entradas = centavos(contam.filter((t) => t.valor > 0 && !t.noCartao).reduce((s, t) => s + t.valor, 0))
+  const saidas = centavos(contam.filter((t) => t.valor < 0 || t.noCartao).reduce((s, t) => s - t.valor, 0))
+  return { entradas, saidas, resultado: centavos(entradas - saidas) }
+}
+
+/**
+ * Os números do que sobrou na lista depois dos filtros, com as regras do fechamento. Se a pessoa filtrou só
+ * o que fica fora das somas, como investimentos, soma assim mesmo e avisa, porque não é receita nem despesa.
+ */
+export function totaisFiltrados(transacoes: TransacaoCategorizada[], categoria: string): Totais & { soMovimento: boolean } {
+  const soMovimento = FORA_DAS_SOMAS.has(categoria) || (transacoes.length > 0 && transacoes.every(foraDasSomas))
+  return { ...somarTransacoes(soMovimento ? transacoes : transacoes.filter((t) => !foraDasSomas(t))), soMovimento }
+}
+
 /**
  * Os números do período. Com meses inteiros, vêm do fechamento que a api calculou.
  * Num recorte de dias, somam as transações com as mesmas regras: sem ocultas, sem investimentos
@@ -83,12 +104,7 @@ export function totaisDoIntervalo(meses: ResumoMensal[], transacoes: TransacaoCa
     const saidas = centavos(inteiros.reduce((s, m) => s + m.saidas, 0))
     return { entradas, saidas, resultado: centavos(inteiros.reduce((s, m) => s + m.resultado, 0)) }
   }
-  const contam = transacoesNoIntervalo(transacoes, intervalo).filter(
-    (t) => !t.oculta && !(t.categoria === 'Investimentos e transferências') && !(t.valor > 0 && FORA_DAS_SOMAS.has(t.categoria)),
-  )
-  const entradas = centavos(contam.filter((t) => t.valor > 0 && !t.noCartao).reduce((s, t) => s + t.valor, 0))
-  const saidas = centavos(-contam.filter((t) => t.valor < 0 || t.noCartao).reduce((s, t) => s + t.valor, 0))
-  return { entradas, saidas, resultado: centavos(entradas - saidas) }
+  return somarTransacoes(transacoesNoIntervalo(transacoes, intervalo).filter((t) => !foraDasSomas(t)))
 }
 
 /** O mês, quando o intervalo é exatamente um mês do calendário. */

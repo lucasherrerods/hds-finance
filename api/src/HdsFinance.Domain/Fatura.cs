@@ -115,10 +115,13 @@ public sealed partial record Fatura(
     {
         // O Nubank pode já datar a parcela no ciclo da fatura; aí não há o que mover.
         var mover = Banco == Banco.Inter || linha.Data < Vencimento.AddDays(-DiasDeUmCiclo);
-        return mover && FormatoDaParcela().Match(linha.Descricao) is { Success: true } parcela
-            ? linha.Data.AddMonths(int.Parse(parcela.Groups[1].Value, CultureInfo.InvariantCulture) - 1)
-            : linha.Data;
+        return mover ? MesDaCobranca(linha.Data, linha.Descricao) : linha.Data;
     }
+
+    internal static DateOnly MesDaCobranca(DateOnly dataDaCompra, string descricao) =>
+        FormatoDaParcela().Match(descricao) is { Success: true } parcela
+            ? dataDaCompra.AddMonths(int.Parse(parcela.Groups[1].Value, CultureInfo.InvariantCulture) - 1)
+            : dataDaCompra;
 
     [GeneratedRegex(@"\bParcela (\d{1,3})\s*(?:de|/)\s*\d{1,3}\b", RegexOptions.IgnoreCase)]
     private static partial Regex FormatoDaParcela();

@@ -14,7 +14,7 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
   const cabe = p.saldoProjetado >= 0
 
   return (
-    <section aria-label="Projeção do mês" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6">
+    <section aria-label="Projeção do mês" className="flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-4 sm:gap-4 sm:p-6">
       <h3 className="flex items-center gap-2 text-sm font-medium tracking-wider text-texto-suave uppercase">
         <Telescope aria-hidden className="size-4 opacity-70" />
         Projeção do mês
@@ -22,7 +22,7 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
 
       <div role="group" aria-label="Livre até o fim do mês" className="flex flex-col gap-1">
         <span className="text-texto-suave">Livre até o fim do mês</span>
-        <span className={`text-3xl font-bold tracking-tight tabular-nums ${livrePositivo ? 'text-entrada' : 'text-saida'}`}>
+        <span className={`text-2xl sm:text-3xl font-bold tracking-tight tabular-nums ${livrePositivo ? 'text-entrada' : 'text-saida'}`}>
           {formatarMoeda(p.livre)}
         </span>
         <span className="text-sm text-texto-suave">
@@ -32,7 +32,7 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
         </span>
       </div>
 
-      <p className={`rounded-xl p-4 ${cabe ? 'bg-fundo text-texto' : 'bg-calor-1 text-texto'}`}>
+      <p className={`text-sm text-texto sm:rounded-xl sm:p-4 sm:text-base ${cabe ? 'sm:bg-fundo' : 'sm:bg-calor-1'}`}>
         {cabe ? (
           <>No seu ritmo de costume, sobram {formatarMoeda(p.saldoProjetado)} livres no fim do mês.</>
         ) : (
@@ -57,8 +57,9 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
         </span>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3">
-        <Numero rotulo="Gasto até agora" valor={p.gastoAteAgora}>
+      {/* No celular fica só o previsto: o gasto até agora é o "Saiu" do alto da tela. */}
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <Numero rotulo="Gasto até agora" valor={p.gastoAteAgora} soNoComputador>
           {p.recorrentesPendentes > 0 && <>Faltam {formatarMoeda(p.recorrentesPendentes)} de recorrentes</>}
         </Numero>
         <Numero rotulo="Resultado previsto" valor={p.sobraProjetada}>
@@ -69,12 +70,12 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
   )
 }
 
-function Numero({ rotulo, valor, children }: { rotulo: string; valor: number; children?: ReactNode }) {
+function Numero({ rotulo, valor, soNoComputador = false, children }: { rotulo: string; valor: number; soNoComputador?: boolean; children?: ReactNode }) {
   return (
-    <div role="group" aria-label={rotulo} className="flex min-w-0 flex-col gap-1 rounded-xl bg-fundo p-4">
+    <div role="group" aria-label={rotulo} className={`min-w-0 justify-between gap-1 sm:flex sm:flex-col sm:justify-start sm:rounded-xl sm:bg-fundo sm:p-4 ${soNoComputador ? 'hidden' : 'flex'}`}>
       <dt className="text-sm text-texto-suave">{rotulo}</dt>
       <dd className="font-semibold tabular-nums">{formatarMoeda(valor)}</dd>
-      {children && <dd className="text-sm text-texto-suave">{children}</dd>}
+      {children && <dd className="hidden text-sm sm:block text-texto-suave">{children}</dd>}
     </div>
   )
 }

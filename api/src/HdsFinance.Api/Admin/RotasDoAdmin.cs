@@ -81,6 +81,12 @@ public sealed record CompraDoAtalhoJson(string? Valor, string? Estabelecimento, 
 /// <summary>A compra como ficou guardada, curta para o atalho mostrar inteira numa notificação.</summary>
 public sealed record CompraDoAtalhoRegistradaJson(decimal Valor, string Estabelecimento, string? Cartao, string Categoria, int Status);
 
+/// <summary>As compras que a pessoa conferiu nos prints. O print em si nunca sai do navegador.</summary>
+public sealed record FaturaAbertaJson(IReadOnlyList<CompraLidaJson>? Compras);
+
+/// <summary>Compra é negativa e estorno é positivo; a parcela vem na descrição, como "Loja Parcela 2 de 3".</summary>
+public sealed record CompraLidaJson(DateOnly Data, string? Descricao, decimal Valor);
+
 public sealed record NovoTokenJson(string? Nome);
 
 public sealed record TokenJson(int Id, string Nome, DateTimeOffset CriadoEm, DateTimeOffset? UsadoEm);
@@ -181,6 +187,7 @@ public static class RotasDoAdmin
             .WithMetadata(new RequestSizeLimitAttribute(RotasDaDemonstracao.TamanhoMaximoDoArquivo + 64 * 1024));
         protegidas.MapPost("/faturas", AdicionarFaturaAsync)
             .WithMetadata(new RequestSizeLimitAttribute(RotasDaDemonstracao.TamanhoMaximoDoArquivo + 64 * 1024));
+        protegidas.MapPost("/faturas/aberta", RegistrarFaturaAbertaAsync);
         // POST com corpo: descrição e valor na URL iriam parar nos logs de acesso.
         protegidas.MapPost("/transacoes/apagar", ApagarTransacaoAsync);
         protegidas.MapPut("/transacoes/categoria", MudarCategoriaAsync);
@@ -455,6 +462,11 @@ public static class RotasDoAdmin
         var senha = (await requisicao.ReadFormAsync(cancelamento))["senha"].ToString();
         return RespostasHttp.De(await importar.ExecutarAsync(conteudo.ToArray(), arquivo.FileName, senha, cancelamento));
     }
+
+    private static async Task<IResult> RegistrarFaturaAbertaAsync(
+        FaturaAbertaJson pedido, RegistrarFaturaAberta registrar, CancellationToken cancelamento) =>
+        RespostasHttp.De(await registrar.ExecutarAsync(
+            (pedido.Compras ?? []).Select(c => new LinhaDaFatura(c.Data, c.Descricao ?? string.Empty, c.Valor)).ToList(), cancelamento));
 
     private static async Task<IResult> ApagarTransacaoAsync(
         TransacaoParaApagarJson transacao, ApagarDados apagar, CancellationToken cancelamento) =>

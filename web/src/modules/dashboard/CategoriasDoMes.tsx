@@ -32,14 +32,14 @@ export function CategoriasDoMes({ meses, aoEscolher }: Props) {
   const nome = formatarMes(mes.ano, mes.mes)
 
   return (
-    <div className="flex flex-col gap-6">
-      <section aria-label="Total do mês" className="flex flex-col items-center gap-6 rounded-2xl border border-borda bg-superficie p-6 sm:flex-row sm:justify-between">
-        <div className="flex flex-col items-center gap-1 sm:items-start">
-          <span className="text-3xl font-bold tracking-[-0.03em] tabular-nums sm:text-4xl">{formatarMoeda(total)}</span>
+    <div className="flex flex-col gap-4 sm:gap-6">
+      <section aria-label="Total do mês" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-borda bg-superficie p-4 sm:flex-nowrap sm:gap-6 sm:p-6">
+        <div className="flex flex-col sm:gap-1">
+          <span className="text-2xl font-bold tracking-[-0.03em] tabular-nums sm:text-4xl">{formatarMoeda(total)}</span>
           <span className="text-texto-suave">gasto em {nome}</span>
         </div>
         <Rosca grupos={grupos} total={total} />
-        <div className="flex items-center gap-1">
+        <div className="flex w-full items-center justify-between gap-1 sm:w-auto">
           <Seta rotulo="Mês anterior" icone={ChevronLeft} ativa={indice > 0} aoClicar={() => setIndice(indice - 1)} />
           <span className="min-w-40 text-center font-medium first-letter:uppercase">{nome}</span>
           <Seta rotulo="Mês seguinte" icone={ChevronRight} ativa={indice < meses.length - 1} aoClicar={() => setIndice(indice + 1)} />
@@ -56,9 +56,9 @@ export function CategoriasDoMes({ meses, aoEscolher }: Props) {
           transition={{ duration: 0.25, ease: SUAVE }}
           className="flex flex-col rounded-2xl border border-borda bg-superficie"
         >
-          <h2 className="border-b border-borda p-6 text-sm font-medium tracking-wider text-texto-suave uppercase">Categorias</h2>
+          <h2 className="border-b border-borda p-4 text-sm sm:p-6 font-medium tracking-wider text-texto-suave uppercase">Categorias</h2>
           {grupos.length === 0 ? (
-            <p className="p-6 text-texto-suave">Nenhum gasto neste mês.</p>
+            <p className="p-4 text-texto-suave sm:p-6">Nenhum gasto neste mês.</p>
           ) : (
             <ul>
               {grupos.map((g, i) => (

@@ -16,15 +16,16 @@ export function Destaque({ painel }: Props) {
   return (
     <section
       aria-label="Destaque do mês"
-      className="relative flex h-full flex-col justify-between gap-8 overflow-hidden rounded-2xl border border-borda bg-superficie p-6 sm:p-8"
+      className="relative flex h-full flex-col justify-between gap-8 overflow-hidden rounded-2xl border border-borda bg-superficie p-4 sm:p-8"
     >
       <Sparkles aria-hidden className="pointer-events-none absolute -top-8 -right-8 size-48 text-primaria opacity-5" />
-      <div className="relative flex flex-col gap-3">
-        <h3 className="text-2xl leading-tight font-semibold tracking-tight text-primaria sm:text-3xl">{titulo}</h3>
-        <p className="max-w-[60ch] text-lg text-texto-suave">{frase}</p>
+      <div className="relative flex flex-col gap-2 sm:gap-3">
+        <h3 className="text-lg leading-tight font-semibold tracking-tight text-primaria sm:text-3xl">{titulo}</h3>
+        <p className="max-w-[60ch] text-texto-suave sm:text-lg">{frase}</p>
       </div>
 
-      <div className="relative grid gap-4 sm:grid-cols-3">
+      {/* No celular, estes números já estão no alto da Visão geral. */}
+      <div className="relative hidden gap-4 sm:grid sm:grid-cols-3">
         <Indicador rotulo={`Gasto em ${nomeDoMes}`}>{formatarMoeda(painel.gastoNoMes)}</Indicador>
         <Indicador rotulo="Vs. mês anterior">
           {variacao === null ? (

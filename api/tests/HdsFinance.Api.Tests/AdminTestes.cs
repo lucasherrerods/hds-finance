@@ -482,6 +482,25 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
     }
 
     [Fact]
+    public async Task Fatura_aberta_exige_sessao_guarda_provisorias_e_nao_duplica()
+    {
+        var hoje = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+        var corpo = new { compras = new[] { new { data = hoje, descricao = "Loja Modelo", valor = -12.34m } } };
+        (await Cliente().PostAsJsonAsync("/admin/faturas/aberta", corpo)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var cliente = await ClienteLogadoAsync();
+        var primeira = await (await cliente.PostAsJsonAsync("/admin/faturas/aberta", corpo)).Content.ReadFromJsonAsync<JsonElement>();
+        var segunda = await (await cliente.PostAsJsonAsync("/admin/faturas/aberta", corpo)).Content.ReadFromJsonAsync<JsonElement>();
+
+        primeira.GetProperty("transacoesNovas").GetInt32().Should().Be(1);
+        segunda.GetProperty("transacoesNovas").GetInt32().Should().Be(0);
+        segunda.GetProperty("duplicadas").GetInt32().Should().Be(1);
+        var historico = await cliente.GetFromJsonAsync<JsonElement>("/admin/historico");
+        historico.GetProperty("transacoes").EnumerateArray().Should().ContainSingle().Which.GetProperty("provisoria").GetBoolean().Should().BeTrue();
+        (await cliente.PostAsJsonAsync("/admin/faturas/aberta", new { })).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
     public async Task Muda_a_categoria_e_oculta_uma_transacao()
     {
         var cliente = await ClienteLogadoAsync();

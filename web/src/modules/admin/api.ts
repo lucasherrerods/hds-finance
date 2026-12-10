@@ -126,8 +126,9 @@ export async function adicionarExtrato(arquivo: File, fechar = true): Promise<Re
   return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível importar o extrato.') }
 }
 
+/** `sobras`: compras lidas dos prints que a fatura fechada não confirmou. */
 export type ResultadoDaFatura =
-  | { ok: true; transacoesNovas: number; duplicadas: number }
+  | { ok: true; transacoesNovas: number; duplicadas: number; sobras?: DadosDaTransacao[] }
   | { ok: false; mensagem: string; pedeSenha: boolean }
 
 /** A senha vai no corpo e só abre o PDF: a api não guarda. */
@@ -138,7 +139,7 @@ export async function adicionarFatura(arquivo: File, senha: string): Promise<Res
 
   const resposta = await chamarAdmin('/faturas', { method: 'POST', body: corpo })
   if (!resposta) return { ...falhaSemServidor, pedeSenha: false }
-  if (resposta.ok) return { ok: true, ...((await resposta.json()) as { transacoesNovas: number; duplicadas: number }) }
+  if (resposta.ok) return { ok: true, ...((await resposta.json()) as Omit<Extract<ResultadoDaFatura, { ok: true }>, 'ok'>) }
   return {
     ok: false,
     mensagem: await mensagemDoProblema(resposta, 'Não foi possível importar a fatura.'),
@@ -146,11 +147,21 @@ export async function adicionarFatura(arquivo: File, senha: string): Promise<Res
   }
 }
 
+/** Guarda como provisórias as compras conferidas nos prints da fatura aberta. Compra é negativa; estorno, positivo. */
+export async function registrarFaturaAberta(
+  compras: DadosDaTransacao[],
+): Promise<{ ok: true; transacoesNovas: number; duplicadas: number } | Falha> {
+  const resposta = await chamarAdmin('/faturas/aberta', { method: 'POST', ...json({ compras }) })
+  if (!resposta) return falhaSemServidor
+  if (resposta.ok) return { ok: true, ...((await resposta.json()) as { transacoesNovas: number; duplicadas: number }) }
+  return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível guardar as compras.') }
+}
+
 export type ResultadoDaRemocao = { ok: true; apagadas: number } | Falha
 
-type TransacaoParaApagar = Pick<TransacaoCategorizada, 'data' | 'valor' | 'descricao'>
+export type DadosDaTransacao = Pick<TransacaoCategorizada, 'data' | 'valor' | 'descricao'>
 
-export async function apagarTransacao({ data, valor, descricao }: TransacaoParaApagar): Promise<ResultadoDaRemocao> {
+export async function apagarTransacao({ data, valor, descricao }: DadosDaTransacao): Promise<ResultadoDaRemocao> {
   // No corpo, nunca na URL: ela vai parar nos logs de acesso.
   return remover('/transacoes/apagar', { method: 'POST', ...json({ data, valor, descricao }) }, 'Não foi possível apagar a transação.')
 }

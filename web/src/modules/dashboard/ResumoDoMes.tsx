@@ -9,7 +9,7 @@ type Props = { mes: ResumoMensal }
 export function ResumoDoMes({ mes }: Props) {
   return (
     <details className="group rounded-2xl border border-borda bg-superficie">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl p-6 font-semibold [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl p-4 font-semibold sm:p-6 [&::-webkit-details-marker]:hidden">
         Categorias e investimentos do mês
         <ChevronDown aria-hidden className="size-5 text-texto-suave transition-transform group-open:rotate-180" />
       </summary>

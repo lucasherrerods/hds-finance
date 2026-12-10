@@ -34,13 +34,18 @@ public sealed class RegistrarLancamentoRapido(IRepositorioDeTransacoes transacoe
         var nome = estabelecimento.Trim();
         nome = nome[..Math.Min(nome.Length, TamanhoDoEstabelecimento)];
         var hoje = DateOnly.FromDateTime(tempo.GetLocalNow().DateTime);
-        var chave = Categorizador.ChaveDaDescricao(nome);
-        var escolhida = (await transacoes.ListarAsync(cancelamento))
-            .Where(t => t.Categoria is not null && Categorizador.ChaveDaDescricao(t.Descricao) == chave)
-            .MaxBy(t => t.Data)?.Categoria;
+        var escolhida = CategoriaDaUltimaVez(await transacoes.ListarAsync(cancelamento), nome);
 
         var lancamento = LancamentoRapido.Criar(hoje, lido, nome, cartao, Guid.NewGuid().ToString("N")) with { Categoria = escolhida };
         await transacoes.AdicionarAsync([lancamento], cancelamento);
         return new ResultadoDoLancamentoRapido.Registrado(TransacaoCategorizada.De(lancamento, categorizador));
+    }
+
+    internal static string? CategoriaDaUltimaVez(IEnumerable<Transacao> guardadas, string estabelecimento)
+    {
+        var chave = Categorizador.ChaveDaDescricao(estabelecimento);
+        return guardadas
+            .Where(t => t.Categoria is not null && Categorizador.ChaveDaDescricao(t.Descricao) == chave)
+            .MaxBy(t => t.Data)?.Categoria;
     }
 }

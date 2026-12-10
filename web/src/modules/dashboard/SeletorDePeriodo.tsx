@@ -65,7 +65,7 @@ export function SeletorDePeriodo({ escolha, atalhos, aoAplicar }: Props) {
   }
 
   return (
-    <div ref={caixa} className="relative col-span-2 lg:col-span-1">
+    <div ref={caixa} className="relative min-w-0">
       <button
         type="button"
         aria-expanded={aberto}

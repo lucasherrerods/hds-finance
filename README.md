@@ -71,6 +71,10 @@ A compra paga com a Carteira do iPhone (Apple Pay) entra no painel na hora, como
 
 A categoria é a que você escolheu da última vez no mesmo estabelecimento; sem ela, valem as regras. Só entra o que passa pela Carteira por aproximação: Pix, boleto e compra online continuam vindo do extrato. Existe um token por vez: para trocar de aparelho ou se ele vazar, revogue no mesmo lugar e crie outro.
 
+## Fatura aberta do cartão (conta)
+
+A fatura em PDF só sai no fechamento. Para ver os gastos antes disso, tire prints da fatura aberta no app do Inter, rolando a lista e deixando uma compra inteira repetida entre um print e o seguinte, e escolha todos em **Incluir extrato**. O navegador lê as imagens no próprio aparelho, sem enviá-las, e mostra as compras para conferir. O que você confirmar entra como "a confirmar", sem duplicar o que o atalho já avisou, e dá lugar à versão oficial quando você incluir a fatura fechada.
+
 ## Privacidade
 
 A página `/privacidade` do site explica, em linguagem simples, o que acontece com o extrato.

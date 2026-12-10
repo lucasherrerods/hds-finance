@@ -21,7 +21,11 @@ public interface ILeitorDeFatura
 
 public abstract record ResultadoDaFatura
 {
-    public sealed record Importada(int Novas, int Duplicadas) : ResultadoDaFatura;
+    public sealed record Importada(int Novas, int Duplicadas) : ResultadoDaFatura
+    {
+        /// <summary>Compras lidas dos prints que esta fatura não confirmou: a pessoa decide se apaga.</summary>
+        public IReadOnlyList<Transacao> Sobras { get; init; } = [];
+    }
 
     public sealed record SenhaNecessaria : ResultadoDaFatura;
 
@@ -59,6 +63,9 @@ public sealed class ImportarFatura(ILeitorDeFatura leitor, IRepositorioDeTransac
         // As marcas de pagamento não são compras, então ficam fora da contagem.
         var compras = transacoes.Count(t => t.Tipo == TipoDeTransacao.CompraNoCartao);
         var comprasNovas = novas.Count(t => t.Tipo == TipoDeTransacao.CompraNoCartao);
-        return new ResultadoDaFatura.Importada(comprasNovas, compras - comprasNovas);
+        return new ResultadoDaFatura.Importada(comprasNovas, compras - comprasNovas)
+        {
+            Sobras = FaturaAberta.Sobras(await repositorio.ListarAsync(cancelamento), fatura),
+        };
     }
 }

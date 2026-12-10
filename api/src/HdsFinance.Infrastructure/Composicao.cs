@@ -107,6 +107,7 @@ public static class Composicao
         services.AddScoped<ApagarDados>();
         services.AddScoped<AjustarTransacao>();
         services.AddScoped<RegistrarLancamentoRapido>();
+        services.AddScoped<RegistrarFaturaAberta>();
         services.AddScoped<IRepositorioDeTokens, TokensDoAtalhoPostgres>();
         services.AddScoped<TokensDoAtalho>();
 

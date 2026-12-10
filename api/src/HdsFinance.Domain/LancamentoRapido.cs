@@ -55,8 +55,7 @@ public static class LancamentoRapido
             where !todas[i].Provisoria
                 && todas[i].Tipo is TipoDeTransacao.Comum or TipoDeTransacao.CompraNoCartao
                 && todas[i].Valor == todas[p].Valor
-                && todas[i].Data >= todas[p].Data.AddDays(-DiasAntes)
-                && todas[i].Data <= todas[p].Data.AddDays(DiasDepois)
+                && DataProxima(todas[p].Data, todas[i].Data)
             orderby NomeParecido(todas[p].Descricao, todas[i].Descricao) descending,
                 Math.Abs(todas[i].Data.DayNumber - todas[p].Data.DayNumber), todas[p].Data
             select (Provisorio: p, DoBanco: i);
@@ -80,8 +79,11 @@ public static class LancamentoRapido
             .ToList();
     }
 
+    internal static bool DataProxima(DateOnly doAviso, DateOnly doBanco) =>
+        doBanco >= doAviso.AddDays(-DiasAntes) && doBanco <= doAviso.AddDays(DiasDepois);
+
     /// <summary>"Padaria Pao Quente" e "PAG*PAOQUENTE": basta uma palavra do aviso aparecer no texto do banco.</summary>
-    private static bool NomeParecido(string doAtalho, string doBanco)
+    internal static bool NomeParecido(string doAtalho, string doBanco)
     {
         var banco = TextoNormalizado.ParaComparar(doBanco).Replace(" ", string.Empty);
         return TextoNormalizado.ParaComparar(doAtalho).Split(' ').Any(p => p.Length >= 4 && banco.Contains(p, StringComparison.Ordinal));

@@ -1,0 +1,63 @@
+namespace HdsFinance.Domain;
+
+/// <summary>
+/// Compras lidas dos prints da fatura que ainda não fechou. Entram como provisórias, como o aviso do atalho,
+/// e somem quando a fatura em PDF traz as mesmas compras.
+/// </summary>
+public static class FaturaAberta
+{
+    private const string PrefixoDaChave = LancamentoRapido.PrefixoDaChave + "fatura-aberta:";
+
+    /// <summary>
+    /// Só o que o histórico ainda não tem. Cada compra guardada vale por uma lida: duas iguais no mesmo dia
+    /// continuam duas, e enviar os mesmos prints de novo não traz nada.
+    /// </summary>
+    public static IReadOnlyList<Transacao> Novas(IEnumerable<Transacao> guardadas, IEnumerable<LinhaDaFatura> lidas, Func<string> novoId)
+    {
+        var compras = lidas.Where(l => !l.EhPagamento).Select(l => new Transacao(
+            Fatura.MesDaCobranca(l.Data, l.Descricao), l.Valor, l.Descricao, TipoDeTransacao.CompraNoCartao, PrefixoDaChave + novoId())).ToList();
+        // O aviso do atalho já confirmado pelo banco sai antes, para não valer por outra compra.
+        var conhecidas = LancamentoRapido.Conciliar(guardadas)
+            .Where(t => t.Tipo == TipoDeTransacao.CompraNoCartao && t.Banco == Banco.Inter)
+            .ToList();
+
+        var pares =
+            from c in Enumerable.Range(0, compras.Count)
+            from g in Enumerable.Range(0, conhecidas.Count)
+            where conhecidas[g].Valor == compras[c].Valor && MesmoDia(conhecidas[g], compras[c].Data)
+            orderby LancamentoRapido.NomeParecido(conhecidas[g].Descricao, compras[c].Descricao) descending,
+                Math.Abs(conhecidas[g].Data.DayNumber - compras[c].Data.DayNumber)
+            select (Compra: c, Guardada: g);
+        var repetidas = new HashSet<int>();
+        var usadas = new HashSet<int>();
+        foreach (var (compra, guardada) in pares.ToList())
+        {
+            if (!repetidas.Contains(compra) && usadas.Add(guardada))
+            {
+                repetidas.Add(compra);
+            }
+        }
+
+        return compras.Where((_, i) => !repetidas.Contains(i)).ToList();
+    }
+
+    /// <summary>
+    /// Compras dos prints que a fatura fechada deveria ter trazido e não trouxe, quase sempre um valor lido errado.
+    /// As de depois da última compra dela ficam de fora: são da próxima.
+    /// </summary>
+    public static IReadOnlyList<Transacao> Sobras(IEnumerable<Transacao> guardadas, Fatura fatura)
+    {
+        var compras = fatura.Banco == Banco.Inter
+            ? fatura.ParaTransacoes().Where(t => t.Tipo == TipoDeTransacao.CompraNoCartao && t.Data < fatura.Vencimento).Select(t => t.Data).ToList()
+            : [];
+        return compras.Count == 0
+            ? []
+            : LancamentoRapido.Conciliar(guardadas).Where(t => VeioDoPrint(t) && t.Data <= compras.Max()).OrderBy(t => t.Data).ToArray();
+    }
+
+    private static bool VeioDoPrint(Transacao t) => t.IdExterno?.StartsWith(PrefixoDaChave, StringComparison.Ordinal) == true;
+
+    /// <summary>O print e a fatura trazem a data do banco; só o aviso do atalho pode divergir em alguns dias.</summary>
+    private static bool MesmoDia(Transacao guardada, DateOnly lida) =>
+        guardada.Provisoria && !VeioDoPrint(guardada) ? LancamentoRapido.DataProxima(guardada.Data, lida) : guardada.Data == lida;
+}

@@ -47,7 +47,12 @@ public static class RespostasHttp
 
     public static IResult De(ResultadoDaFatura resultado) => resultado switch
     {
-        ResultadoDaFatura.Importada i => Results.Ok(new { transacoesNovas = i.Novas, duplicadas = i.Duplicadas }),
+        ResultadoDaFatura.Importada i => Results.Ok(new
+        {
+            transacoesNovas = i.Novas,
+            duplicadas = i.Duplicadas,
+            sobras = i.Sobras.Select(s => new { s.Data, s.Descricao, s.Valor }),
+        }),
         ResultadoDaFatura.Invalida i => Results.Problem(
             title: "Fatura inválida", detail: i.Motivo, statusCode: StatusCodes.Status422UnprocessableEntity),
         _ => Results.Problem(title: "Senha necessária", detail: "A fatura tem senha, ou a senha não confere.", statusCode: StatusCodes.Status423Locked),

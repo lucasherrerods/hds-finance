@@ -1,6 +1,9 @@
 import { FilePlus2 } from 'lucide-react'
 import { useId, useState, type ChangeEvent, type FormEvent } from 'react'
-import { incluirArquivos, type ArquivoIncluido } from './lote'
+import type { DadosDaTransacao } from './api'
+import { ehImagem, incluirArquivos, type ArquivoIncluido } from './lote'
+import { PreviaDosPrints } from './PreviaDosPrints'
+import { SobrasDosPrints } from './SobrasDosPrints'
 
 type Props = {
   /** Recebe a frase do que aconteceu, para quem mostra o aviso recarregar o histórico. */
@@ -19,7 +22,7 @@ function frase({ arquivo, resultado }: ArquivoIncluido, sozinho: boolean) {
   return `${nome}${novas}, ${repetidas}.${resultado.fechamento ? ` ${resultado.fechamento}` : ''}`
 }
 
-/** Inclui extratos (.ofx, .csv) e faturas do cartão (.pdf) no histórico do admin, vários de uma vez. */
+/** Inclui extratos (.ofx, .csv), faturas do cartão (.pdf) e prints da fatura aberta no histórico do admin, vários de uma vez. */
 export function AdicionarExtrato({ aoImportar, className = '', rotulo }: Props) {
   const id = useId()
   const idDaSenha = useId()
@@ -30,6 +33,8 @@ export function AdicionarExtrato({ aoImportar, className = '', rotulo }: Props) 
   // A senha vive só enquanto a tela pede por ela.
   const [senha, setSenha] = useState('')
   const [senhaErrada, setSenhaErrada] = useState(false)
+  const [prints, setPrints] = useState<File[]>([])
+  const [sobras, setSobras] = useState<DadosDaTransacao[]>([])
 
   async function incluir(arquivos: File[], anteriores: ArquivoIncluido[], senhaUsada: string) {
     setImportando(true)
@@ -55,13 +60,16 @@ export function AdicionarExtrato({ aoImportar, className = '', rotulo }: Props) 
     const sozinho = todos.length === 1
     setErros(todos.filter((t) => !t.resultado.ok).map((t) => frase(t, sozinho)))
     const certos = todos.filter((t) => t.resultado.ok)
+    setSobras(certos.flatMap((t) => (t.resultado.ok ? (t.resultado.sobras ?? []) : [])))
     if (certos.length > 0) aoImportar(certos.map((t) => frase(t, sozinho)).join(' '))
   }
 
   function escolher(evento: ChangeEvent<HTMLInputElement>) {
     const arquivos = [...(evento.target.files ?? [])]
     evento.target.value = ''
-    if (arquivos.length > 0) void incluir(arquivos, [], '')
+    setPrints(arquivos.filter(ehImagem))
+    const outros = arquivos.filter((a) => !ehImagem(a))
+    if (outros.length > 0) void incluir(outros, [], '')
   }
 
   function enviarSenha(evento: FormEvent) {
@@ -75,8 +83,14 @@ export function AdicionarExtrato({ aoImportar, className = '', rotulo }: Props) 
         <FilePlus2 aria-hidden className="size-4" />
         {/* No cabeçalho do celular só cabe o ícone; com rótulo próprio, o texto fica. */}
         <span className={rotulo ? undefined : 'sr-only sm:not-sr-only'}>{importando ? 'Importando…' : (rotulo ?? 'Incluir extrato')}</span>
-        <input id={id} type="file" multiple accept=".ofx,.csv,.pdf" onChange={escolher} disabled={importando} className="sr-only" />
+        <input id={id} type="file" multiple accept=".ofx,.csv,.pdf,image/*" onChange={escolher} disabled={importando} className="sr-only" />
       </label>
+
+      {/* Primeiro os arquivos: a fatura fechada pode já trazer o que está nos prints. */}
+      {prints.length > 0 && !importando && esperandoSenha.length === 0 && (
+        <PreviaDosPrints imagens={prints} aoGuardar={aoImportar} aoFechar={() => setPrints([])} />
+      )}
+      {sobras.length > 0 && prints.length === 0 && <SobrasDosPrints sobras={sobras} aoApagar={aoImportar} aoFechar={() => setSobras([])} />}
 
       {(esperandoSenha.length > 0 || erros.length > 0) && (
         <div className="fixed inset-x-4 top-20 z-30 flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-4 text-left text-base sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-80">

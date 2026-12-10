@@ -7,20 +7,20 @@ const ler = (...textos: string[]) => juntarPrints(textos, hoje)
 
 describe('lerPrint', () => {
   it('lê data, loja, valor e parcela no desenho da tela do Inter', () => {
-    const texto = `all VIVO &\n\n10:52AM\n\nFaturas\n\nEVENTO MODELO\n\nMAIRIPORA\n\nBRA\n\nQuinta, 26 de nov\n\n${item('-R$ 31,00', 'BARRACA MODELO')}
-Quinta, 9 de jul\n\nOutros\n\n-R$ 30,00\n\nO\n\nPLANO Anual Sao\n\nPaulo\n\nBRA\n\nParcela 5 de 12\n\nAntecipar fatura`
+    const texto = `all VIVO &\n\n9:41AM\n\nFaturas\n\nEVENTO MODELO\n\nCIDADE MODELO\n\nBRA\n\nQuinta, 26 de nov\n\n${item('-R$ 47,20', 'BARRACA MODELO')}
+Quarta, 8 de jul\n\nOutros\n\n-R$ 45,00\n\nO\n\nCURSO Teste Sao\n\nPaulo\n\nBRA\n\nParcela 4 de 6\n\nAntecipar fatura`
 
     const { compras, topo } = lerPrint(texto, hoje)
 
     expect(compras).toEqual([
-      { data: '2026-11-26', descricao: 'BARRACA MODELO', valor: 31, estorno: false, parcela: null, conferir: false },
-      { data: '2026-07-09', descricao: 'PLANO Anual', valor: 30, estorno: false, parcela: 'Parcela 5 de 12', conferir: false },
+      { data: '2026-11-26', descricao: 'BARRACA MODELO', valor: 47.2, estorno: false, parcela: null, conferir: false },
+      { data: '2026-07-08', descricao: 'CURSO Teste', valor: 45, estorno: false, parcela: 'Parcela 4 de 6', conferir: false },
     ])
     expect(topo).toContain('EVENTO MODELO')
   })
 
   it('não confunde o total no alto da tela com uma compra', () => {
-    expect(lerPrint(`Fatura atual\nR$ 1.234,56\nQuinta, 26 de nov\n${item('-R$ 31,00', 'LOJA')}`, hoje).compras.map((c) => c.valor)).toEqual([31])
+    expect(lerPrint(`Fatura atual\nR$ 1.234,56\nQuinta, 26 de nov\n${item('-R$ 47,20', 'LOJA')}`, hoje).compras.map((c) => c.valor)).toEqual([47.2])
   })
 
   it('acha o ano pelo dia da semana', () => {
@@ -31,7 +31,7 @@ Quinta, 9 de jul\n\nOutros\n\n-R$ 30,00\n\nO\n\nPLANO Anual Sao\n\nPaulo\n\nBRA\
   })
 
   it('marca para conferir o valor ilegível e o que veio sem sinal', () => {
-    const { compras } = lerPrint(`Quinta, 26 de nov\n${item('-R$ 3100', 'LOJA UM')}${item('R$ 20,00', 'LOJA DOIS')}`, hoje)
+    const { compras } = lerPrint(`Quinta, 26 de nov\n${item('-R$ 4720', 'LOJA UM')}${item('R$ 20,00', 'LOJA DOIS')}`, hoje)
 
     expect(compras[0]).toMatchObject({ valor: null, conferir: true })
     expect(compras[1]).toMatchObject({ valor: 20, estorno: true, conferir: true })
@@ -42,7 +42,7 @@ describe('lerValor', () => {
   it.each([
     ['1.234,56', 1234.56],
     ['151/18', 151.18],
-    ['5,90', 5.9],
+    ['7,30', 7.3],
     ['3100', null],
     ['12.34,56', null],
     ['0,00', null],
@@ -87,7 +87,7 @@ describe('juntarPrints', () => {
   })
 
   it('avisa quando a primeira compra da lista está cortada no topo', () => {
-    const cortado = 'EVENTO MODELO\nMAIRIPORA\nBRA\n' + dia(25) + c
+    const cortado = 'EVENTO MODELO\nCIDADE MODELO\nBRA\n' + dia(25) + c
 
     expect(ler(cortado).comecoCortado).toBe(true)
     expect(ler(cortado, dia(26) + a + item('-R$ 20,00', 'EVENTO MODELO')).comecoCortado).toBe(false)

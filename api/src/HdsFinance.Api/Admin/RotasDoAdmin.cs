@@ -84,7 +84,7 @@ public sealed record CompraDoAtalhoRegistradaJson(decimal Valor, string Estabele
 /// <summary>As compras que a pessoa conferiu nos prints. O print em si nunca sai do navegador.</summary>
 public sealed record FaturaAbertaJson(IReadOnlyList<CompraLidaJson>? Compras);
 
-/// <summary>Compra é negativa e estorno é positivo; a parcela vem na descrição, como "Loja Parcela 5 de 12".</summary>
+/// <summary>Compra é negativa e estorno é positivo; a parcela vem na descrição, como "Loja Parcela 2 de 3".</summary>
 public sealed record CompraLidaJson(DateOnly Data, string? Descricao, decimal Valor);
 
 public sealed record NovoTokenJson(string? Nome);

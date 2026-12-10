@@ -74,7 +74,7 @@ public class FaturaAbertaTestes
 
     [Fact]
     public void A_parcela_conta_no_mes_da_cobranca() =>
-        Novas([], Lida(-30m, "PLANO ANUAL Parcela 5 de 12", new DateOnly(2026, 7, 9))).Single().Data.Should().Be(new DateOnly(2026, 11, 9));
+        Novas([], Lida(-45m, "CURSO TESTE Parcela 4 de 6", new DateOnly(2026, 7, 8))).Single().Data.Should().Be(new DateOnly(2026, 10, 8));
 
     [Fact]
     public void Pagamento_fica_de_fora_e_estorno_abate()
@@ -86,9 +86,9 @@ public class FaturaAbertaTestes
     [Fact]
     public void A_fatura_fechada_substitui_a_do_print_inclusive_a_parcela()
     {
-        var parcela = Lida(-30m, "PLANO ANUAL Parcela 5 de 12", new DateOnly(2026, 7, 9));
+        var parcela = Lida(-45m, "CURSO TESTE Parcela 4 de 6", new DateOnly(2026, 7, 8));
         var provisorias = Novas([], Lida(), parcela);
-        var fatura = FaturaCom(Lida(), parcela with { Descricao = "PLANO ANUAL (Parcela 05 de 12)" });
+        var fatura = FaturaCom(Lida(), parcela with { Descricao = "CURSO TESTE (Parcela 04 de 06)" });
         Transacao[] guardadas = [.. provisorias, .. fatura.ParaTransacoes()];
 
         LancamentoRapido.Conciliar(guardadas).Should().NotContain(t => t.Provisoria);

@@ -79,6 +79,20 @@
     scroll-padding-top: 96px;
   }
 
+  /* No celular tudo encolhe junto, texto e espaço. Em porcentagem, para respeitar o tamanho de letra do aparelho. */
+  @media (max-width: 639px) {
+    html {
+      font-size: 93.75%;
+    }
+
+    /* Abaixo de 16px, o iPhone dá zoom na página ao tocar no campo. */
+    input,
+    select,
+    textarea {
+      font-size: max(16px, 1rem) !important;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
@@ -93,7 +107,7 @@
     -webkit-font-smoothing: antialiased;
     background: var(--color-fundo);
     color: var(--color-texto);
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.5;
     /* Nada passa da largura da tela no celular; clip, e não hidden, para o cabeçalho fixo continuar fixo. */
     overflow-x: clip;
@@ -137,5 +151,5 @@
 
 /* Espaço para a barra de navegação de baixo no celular, acima da área segura do aparelho. */
 @utility pb-barra {
-  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
 }

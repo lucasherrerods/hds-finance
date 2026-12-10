@@ -24,7 +24,7 @@ import type { ResumoMensal } from '../../modules/import'
 import { BaixarRelatorio, CompartilharMes } from '../../modules/report'
 import { formatarMes, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
 import { useDashboard } from './contextoDoDashboard'
-import { Avatar, CabecalhoDaSecao, CartaoDeNumero, SemDados } from './partes'
+import { Avatar, CabecalhoDaSecao, CartaoDeNumero, GrupoDeNumeros, SemDados } from './partes'
 
 // O layout só desenha as seções quando há pelo menos um mês, então `meses.at(-1)` sempre existe.
 const useResumo = () => useDashboard().dados
@@ -57,8 +57,7 @@ export function VisaoGeral() {
         descricao="O mês mais recente do extrato, comparado com o anterior."
       />
       {resumo.saldo && <SaldoDaConta saldo={resumo.saldo} />}
-      {/* No celular, entrou e saiu lado a lado e o que sobrou embaixo, na largura toda. */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
+      <GrupoDeNumeros>
         {indicadores.map((indicador) => (
           <CartaoDeNumero
             key={indicador.rotulo}
@@ -71,7 +70,7 @@ export function VisaoGeral() {
             proporcao={indicador.tipo === 'neutro' || !maiorFluxo ? undefined : Math.abs(indicador.valor ?? 0) / maiorFluxo}
           />
         ))}
-      </div>
+      </GrupoDeNumeros>
       {ultimo.emprestimos ? (
         <p className="flex items-start gap-2 text-texto-suave">
           <HandCoins aria-hidden className="mt-1 size-4 shrink-0 opacity-70" />
@@ -81,7 +80,7 @@ export function VisaoGeral() {
       {dados.projecao && <ProjecaoDoMes projecao={dados.projecao} />}
       {/* minmax(0,1fr): sem ele, um valor longo estica a coluna para fora da tela no celular. */}
       {!arquivos && (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 lg:grid-cols-2">
           <OrcamentoDoMes
             orcamento={dados.orcamento ?? []}
             grupos={(dados.grupos ?? []).map((g) => g.nome)}
@@ -115,12 +114,12 @@ export function Evolucao() {
       {comAbas && (
         <Abas rotulo="Período da evolução" abas={recortes} selecionada={recorte.chave} aoSelecionar={setChave} idDoPainel={idDoPainel} />
       )}
-      <div id={idDoPainel} role={comAbas ? 'tabpanel' : undefined} className="flex flex-col gap-6 sm:gap-8">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div id={idDoPainel} role={comAbas ? 'tabpanel' : undefined} className="flex flex-col gap-4 sm:gap-8">
+        <GrupoDeNumeros>
           <CartaoDeNumero rotulo="Entrou no período" icone={ArrowDownLeft} valor={formatarMoedaComSinal(totais.entradas, 'entrada')} cor="text-entrada" />
           <CartaoDeNumero rotulo="Saiu no período" icone={ArrowUpRight} valor={formatarMoedaComSinal(totais.saidas, 'saida')} cor="text-saida" />
           <CartaoDeNumero rotulo="Gasto médio por mês" icone={Sigma} valor={formatarMoeda(totais.mediaDeSaidas)} />
-        </div>
+        </GrupoDeNumeros>
         {recorte.meses.length < 2 ? (
           <SemDados>
             {comAbas
@@ -151,7 +150,7 @@ function Investido({ valor }: { valor: number }) {
 function TabelaDosMeses({ meses, edicao }: { meses: ResumoMensal[]; edicao?: EdicaoDoHistorico }) {
   const destaque = melhorEPiorMes(meses)
   return (
-    <section aria-label="Resumo por mês" className="overflow-x-auto rounded-2xl border border-borda bg-superficie p-6">
+    <section aria-label="Resumo por mês" className="overflow-x-auto rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
       <table className="w-full min-w-[40rem] text-left tabular-nums">
         <thead className="text-sm text-texto-suave">
           <tr>
@@ -321,7 +320,7 @@ export function CartaoDeCredito() {
         descricao="Clique numa fatura para ver categorias e lançamentos. O pagamento é procurado no extrato da conta pelo valor e pela data."
       />
       {faturas.length === 0 ? (
-        <SemDados>Nenhuma fatura incluída. Use "Incluir extrato" e escolha o PDF da fatura do Inter ou o CSV da fatura do Nubank.</SemDados>
+        <SemDados>Nenhuma fatura incluída. Use "Incluir extrato" e escolha o PDF da fatura do Inter, prints da fatura aberta ou o CSV da fatura do Nubank.</SemDados>
       ) : (
         <FaturasDoCartao faturas={faturas} />
       )}
@@ -337,7 +336,7 @@ const itensDoPdf = [
   'Posição dos investimentos',
 ]
 
-const cartao = 'flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6'
+const cartao = 'flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6'
 
 export function Relatorio() {
   const { dados, arquivos, ajustes, envioPorEmail } = useDashboard()

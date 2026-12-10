@@ -52,7 +52,7 @@ export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraV
           <PiggyBank aria-hidden className="size-4 opacity-70" />
           Aplicado hoje
         </span>
-        <span className="text-4xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:text-5xl">{formatarMoeda(totais.total)}</span>
+        <span className="text-3xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:text-5xl">{formatarMoeda(totais.total)}</span>
         <span className="max-w-[48ch] text-texto-suave">
           {resumo.taxaDeInvestimento !== null
             ? `${resumo.taxaDeInvestimento.toLocaleString('pt-BR')}% do que entrou no período foi guardado.`

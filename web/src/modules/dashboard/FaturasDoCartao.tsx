@@ -27,7 +27,7 @@ export function FaturasDoCartao({ faturas }: { faturas: Fatura[] }) {
           <CreditCard aria-hidden className="size-4 opacity-70" />
           Fatura mais recente
         </span>
-        <span className="text-4xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:text-5xl">{formatarMoeda(valorDaFatura(maisNova))}</span>
+        <span className="text-3xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:text-5xl">{formatarMoeda(valorDaFatura(maisNova))}</span>
         <span className="text-texto-suave">Vencimento em {formatarData(maisNova.vencimento)}</span>
         <Situacao paga={maisNova.paga} />
       </section>
@@ -56,7 +56,7 @@ function CartaoDoBanco({ fatura, quantas, aoAbrir }: { fatura: Fatura; quantas: 
     <button
       type="button"
       onClick={aoAbrir}
-      className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-borda bg-superficie p-6 text-left transition-colors hover:border-primaria/40"
+      className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-borda bg-superficie p-4 text-left sm:p-6 transition-colors hover:border-primaria/40"
     >
       <span aria-hidden className="absolute -top-16 -right-12 -z-10 size-44 rounded-full bg-primaria-suave opacity-60" />
       <span className="flex items-center gap-4">

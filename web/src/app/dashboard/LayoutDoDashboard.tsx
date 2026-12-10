@@ -733,7 +733,7 @@ function Moldura({
           className="pointer-events-none absolute inset-x-0 -top-64 -z-10 mx-auto h-[28rem] max-w-4xl rounded-full bg-brilho opacity-60 blur-[120px]"
         />
         <header className="sticky top-0 z-20 border-b border-borda bg-fundo/85 backdrop-blur-xl">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
+          <div className="mx-auto flex h-14 max-w-7xl sm:h-16 items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
             <Link
               to="/"
               className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight whitespace-nowrap"
@@ -748,7 +748,7 @@ function Moldura({
             </Link>
             <div className="flex items-center gap-3 text-sm">
               <div className="hidden sm:block">{acao}</div>
-              <div className="flex items-center gap-0.5 rounded-full sm:gap-2 border border-borda bg-superficie/60 p-1 pr-1.5">
+              <div className="flex items-center gap-0.5 rounded-full sm:gap-2 sm:border sm:border-borda sm:bg-superficie/60 sm:p-1 sm:pr-1.5">
                 {assistente}
                 <BotaoDeOcultarValores />
                 <MenuDoTopo sair={sair} pessoa={conta} base={base} />
@@ -817,8 +817,8 @@ function Moldura({
           </div>
         </header>
 
-        <main className="min-w-0 px-4 pt-8 pb-barra sm:px-6 sm:pt-8 sm:pb-8 lg:py-10">
-          <div className="mx-auto flex max-w-7xl flex-col gap-6 sm:gap-8">
+        <main className="min-w-0 px-4 pt-5 pb-barra sm:px-6 sm:pt-8 sm:pb-8 lg:py-10">
+          <div className="mx-auto flex max-w-7xl flex-col gap-4 sm:gap-8">
             <AvisoFlutuante
               aviso={aviso ?? null}
               aoFechar={fecharAviso ?? (() => {})}
@@ -826,7 +826,7 @@ function Moldura({
             <AnimatePresence mode="wait">
               <motion.div
                 key={pathname}
-                className="flex flex-col gap-6 sm:gap-8"
+                className="flex flex-col gap-4 sm:gap-8"
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
@@ -854,7 +854,7 @@ function Moldura({
 }
 
 const itemDaBarra = (ativo: boolean) =>
-  `flex min-h-14 min-w-16 flex-col items-center justify-center gap-1 rounded-full px-3 text-xs font-medium transition-colors ${
+  `flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 rounded-full px-3 text-xs font-medium transition-colors ${
     ativo
       ? "bg-primaria-suave text-primaria"
       : "text-texto-suave hover:text-texto"
@@ -889,9 +889,11 @@ function BarraDoCelular({ base, secoes, acao, origem, resumo }: BarraProps) {
 
   return (
     <>
+      {/* A lista some aos poucos antes da barra, em vez de aparecer cortada em volta dela. */}
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-24 bg-linear-to-t from-fundo via-fundo/80 to-transparent sm:hidden" />
       <nav
         aria-label="Atalhos"
-        className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-around rounded-full border border-borda bg-superficie/90 p-1 backdrop-blur-xl sm:hidden"
+        className="fixed inset-x-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-around rounded-full border border-borda bg-superficie/90 p-1 backdrop-blur-xl sm:hidden"
       >
         {naBarra.map((caminho) => {
           const secao = secoes.find((s) => s.caminho === caminho)!;

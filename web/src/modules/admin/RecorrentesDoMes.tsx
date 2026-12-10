@@ -31,15 +31,15 @@ export function RecorrentesDoMes({ recorrentes, aoMudar }: Props) {
   }
 
   return (
-    <section aria-label="Recorrentes" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6">
+    <section aria-label="Recorrentes" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
       <header className="flex items-start justify-between gap-4">
         <span className="flex flex-col gap-1">
           <h3 className="flex items-center gap-2 text-sm font-medium tracking-wider text-texto-suave uppercase">
             <Repeat aria-hidden className="size-4 opacity-70" />
             Recorrentes
           </h3>
-          <span className="text-texto-suave">
-            <span className="text-2xl font-semibold tracking-tight text-texto tabular-nums">{formatarMoeda(total)}</span> fixos por mês
+          <span className="text-sm text-texto-suave sm:text-base">
+            <span className="text-xl sm:text-2xl font-semibold tracking-tight text-texto tabular-nums">{formatarMoeda(total)}</span> fixos por mês
           </span>
         </span>
         <button
@@ -64,7 +64,7 @@ export function RecorrentesDoMes({ recorrentes, aoMudar }: Props) {
                     {r.descricao}
                   </span>
                   <span className="text-sm text-texto-suave">
-                    {r.categoria} · todo dia {r.dia}
+                    {r.categoria} · <span className="hidden sm:inline">todo </span>dia {r.dia}
                   </span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">

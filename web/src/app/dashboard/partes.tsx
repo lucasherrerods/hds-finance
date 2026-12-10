@@ -8,9 +8,9 @@ type CabecalhoProps = { sobretitulo: string; titulo: string; descricao?: string;
 export function CabecalhoDaSecao({ sobretitulo, titulo, descricao, acoes }: CabecalhoProps) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium tracking-wider text-texto-suave uppercase">{sobretitulo}</span>
-        <h1 className="text-2xl leading-tight font-bold tracking-[-0.03em] first-letter:uppercase sm:text-4xl">{titulo}</h1>
+      <div className="flex flex-col sm:gap-2">
+        <span className="text-xs font-medium tracking-wider text-texto-suave uppercase sm:text-sm">{sobretitulo}</span>
+        <h1 className="text-xl leading-tight font-bold tracking-[-0.03em] first-letter:uppercase sm:text-4xl">{titulo}</h1>
         {descricao && <p className="hidden max-w-[60ch] text-texto-suave sm:block">{descricao}</p>}
       </div>
       {acoes}
@@ -30,27 +30,36 @@ type NumeroProps = {
   proporcao?: number
 }
 
-/** Um número grande com rótulo e, quando houver, a comparação com o mês anterior. */
+/** Os números lado a lado em cartões; no celular, linhas de um cartão só, para caberem sem rolar. */
+export function GrupoDeNumeros({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col divide-y divide-borda rounded-2xl border border-borda bg-superficie px-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:divide-y-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0">
+      {children}
+    </div>
+  )
+}
+
+/** Um número grande com rótulo e, quando houver, a comparação com o mês anterior. Sempre dentro de um `GrupoDeNumeros`. */
 export function CartaoDeNumero({ rotulo, icone: Icone, valor, cor = 'text-texto', variacao = null, subirEBom = true, proporcao }: NumeroProps) {
   const bom = variacao !== null && (variacao > 0) === subirEBom
   const Seta = (variacao ?? 0) > 0 ? TrendingUp : TrendingDown
 
   return (
-    <div role="group" aria-label={rotulo} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
-      <span className="flex items-center gap-2 text-sm text-texto-suave">
+    <div role="group" aria-label={rotulo} className="flex min-w-0 items-center gap-3 py-3 sm:flex-col sm:items-stretch sm:rounded-2xl sm:border sm:border-borda sm:bg-superficie sm:p-6">
+      <span className="mr-auto flex items-center gap-2 text-sm text-texto-suave sm:mr-0">
         <Icone aria-hidden className="size-4 opacity-70" />
         {rotulo}
       </span>
-      <span className={`text-xl font-semibold tracking-tight break-words tabular-nums sm:text-2xl ${cor}`}>{valor}</span>
+      <span className={`order-2 shrink-0 font-semibold tracking-tight tabular-nums sm:order-none sm:shrink sm:text-2xl sm:break-words ${cor}`}>{valor}</span>
       {proporcao !== undefined && (
-        <span aria-hidden className="h-2 overflow-hidden rounded-full bg-fundo">
+        <span aria-hidden className="hidden h-2 overflow-hidden rounded-full bg-fundo sm:block">
           <span className={`block h-full rounded-full bg-current ${cor}`} style={{ width: `${Math.max(proporcao * 100, 2)}%` }} />
         </span>
       )}
       {variacao !== null && Math.round(variacao) !== 0 && (
-        <span className={`flex items-center gap-1 text-sm ${bom ? 'text-entrada' : 'text-saida'}`}>
+        <span className={`order-1 flex items-center gap-1 text-sm sm:order-none ${bom ? 'text-entrada' : 'text-saida'}`}>
           <Seta aria-hidden className="size-4" />
-          {formatarPercentual(variacao)} <span className="text-texto-suave">vs. mês anterior</span>
+          {formatarPercentual(variacao)} <span className="sr-only text-texto-suave sm:not-sr-only">vs. mês anterior</span>
         </span>
       )}
     </div>
@@ -59,7 +68,7 @@ export function CartaoDeNumero({ rotulo, icone: Icone, valor, cor = 'text-texto'
 
 /** Quando a seção não tem o que mostrar com este extrato. */
 export function SemDados({ children }: { children: ReactNode }) {
-  return <p className="rounded-2xl border border-borda bg-superficie p-8 text-texto-suave">{children}</p>
+  return <p className="rounded-2xl border border-borda bg-superficie p-4 sm:p-8 text-texto-suave">{children}</p>
 }
 
 /** A foto do Google; sem ela, a inicial do nome. */

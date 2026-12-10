@@ -1,6 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight, Clock, CreditCard, Equal, Eye, EyeOff, Hash, Search, SlidersHorizontal, Trash2, X, type LucideIcon } from 'lucide-react'
-import { useId, useState, type MouseEvent, type ReactNode } from 'react'
-import { Dialogo, formatarData, formatarDiaEMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco } from '../../shared'
+import { Fragment, useId, useState, type MouseEvent, type ReactNode } from 'react'
+import { Dialogo, formatarData, formatarDiaEMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco, useTelaPequena } from '../../shared'
 import type { GrupoDeCategoria, TransacaoCategorizada } from '../import'
 import type { Totais } from './intervalo'
 import { IconeDaCategoria } from './IconeDaCategoria'
@@ -8,6 +8,7 @@ import { tomDaCategoria } from './iconesDeCategoria'
 import { Seletor } from './Seletor'
 import { Etiqueta } from './CategoriaDaTransacao'
 import { DetalheDaTransacao } from './DetalheDaTransacao'
+import { agruparPorDia } from './painel'
 import { bancosDe, categoriasDe, filtrarTransacoes, type Filtros, type Ordem, type TipoDeFiltro } from './periodos'
 
 /** Trocar a categoria e ocultar. Apagar só existe na área admin, onde há histórico guardado. */
@@ -54,7 +55,7 @@ const tipos: { valor: TipoDeFiltro; rotulo: string }[] = [
 
 // No celular cada linha é nome e valor, com categoria e data embaixo, como no app do banco; as ações ficam nos detalhes.
 // Os papéis de tabela são escritos porque o grid os apaga.
-const linha = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-borda py-4 last:border-0 md:table-row md:py-0'
+const linha = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 md:table-row md:py-0'
 const celula = 'md:border-b md:border-borda md:py-3 md:pr-4 md:group-last:border-0'
 
 export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', periodo, edicao, filtroInicial, historico = transacoes }: Props) {
@@ -65,6 +66,8 @@ export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', peri
   const ocultas = transacoes.filter((t) => t.oculta).length
   const temCartao = transacoes.some((t) => t.noCartao)
   const visiveis = filtrarTransacoes(transacoes, filtros)
+  // Por valor, os dias se misturam: aí a data volta para cada linha.
+  const porDia = useTelaPequena() && (filtros.ordem === 'recentes' || filtros.ordem === 'antigas')
   const idDaBusca = useId()
   const [filtrando, setFiltrando] = useState(false)
   const ativos = [filtros.banco, filtros.tipo, filtros.categoria, filtros.grupo, filtros.ordem !== 'recentes'].filter(Boolean).length
@@ -132,7 +135,7 @@ export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', peri
   return (
     <>
       {/* No computador os filtros ficam na linha; no celular, num painel que sobe de baixo. */}
-      <div className="grid grid-cols-2 gap-3 lg:flex lg:flex-wrap lg:items-center">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:gap-3 lg:flex lg:flex-wrap lg:items-center">
         {periodo}
         <button
           type="button"
@@ -156,18 +159,18 @@ export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', peri
         </Dialogo>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Indicador rotulo="Total" icone={Hash}>
+      <div className="grid grid-cols-3 rounded-2xl border border-borda bg-superficie py-1 sm:grid-cols-2 sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:py-0 lg:grid-cols-4">
+        <Indicador rotulo="Total" icone={Hash} soNoComputador>
           {visiveis.length}
         </Indicador>
-        <Indicador rotulo={`Receitas ${sufixo}`} icone={ArrowDownLeft} cor="text-entrada">
+        <Indicador rotulo="Receitas" sufixo={sufixo} icone={ArrowDownLeft} cor="text-entrada">
           {formatarMoedaComSinal(totais.entradas, 'entrada')}
         </Indicador>
-        <Indicador rotulo={`Despesas ${sufixo}`} icone={ArrowUpRight} cor="text-saida">
+        <Indicador rotulo="Despesas" sufixo={sufixo} icone={ArrowUpRight} cor="text-saida">
           {formatarMoedaComSinal(totais.saidas, 'saida')}
         </Indicador>
         {/* A cor segue o que venceu: sobrou é verde como as receitas, faltou é vermelho como as despesas. */}
-        <Indicador rotulo={`Resultado ${sufixo}`} icone={Equal} cor={totais.resultado > 0 ? 'text-entrada' : totais.resultado < 0 ? 'text-saida' : ''}>
+        <Indicador rotulo="Resultado" sufixo={sufixo} icone={Equal} cor={totais.resultado > 0 ? 'text-entrada' : totais.resultado < 0 ? 'text-saida' : ''}>
           {formatarMoeda(totais.resultado)}
         </Indicador>
       </div>
@@ -183,7 +186,7 @@ export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', peri
             placeholder="Buscar transações…"
             value={filtros.busca}
             onChange={(e) => mudar({ busca: e.target.value })}
-            className="h-12 w-full rounded-full border border-borda bg-superficie pr-4 pl-10 sm:h-10 sm:bg-fundo outline-none placeholder:text-texto-suave focus-visible:border-primaria focus-visible:ring-2 focus-visible:ring-primaria/30"
+            className="h-10 w-full rounded-full border border-borda bg-superficie pr-4 pl-10 sm:bg-fundo outline-none placeholder:text-texto-suave focus-visible:border-primaria focus-visible:ring-2 focus-visible:ring-primaria/30"
           />
         </label>
 
@@ -206,8 +209,19 @@ export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', peri
               </tr>
             </thead>
             <tbody role="rowgroup" className="block md:table-row-group">
-              {visiveis.map((t, i) => (
-                <Linha key={t.chave ?? `${t.data}-${t.descricao}-${i}`} transacao={t} edicao={edicao} aoAbrir={() => setAberta(t)} />
+              {(porDia ? agruparPorDia(visiveis) : [{ data: 'todas', rotulo: '', transacoes: visiveis }]).map((grupo) => (
+                <Fragment key={grupo.data}>
+                  {porDia && (
+                    <tr role="row" className="block pt-4 pb-1">
+                      <th role="rowheader" className="text-sm font-medium text-texto-suave first-letter:uppercase">
+                        {grupo.rotulo}
+                      </th>
+                    </tr>
+                  )}
+                  {grupo.transacoes.map((t, i) => (
+                    <Linha key={t.chave ?? `${t.data}-${t.descricao}-${i}`} transacao={t} edicao={edicao} semData={porDia} aoAbrir={() => setAberta(t)} />
+                  ))}
+                </Fragment>
               ))}
             </tbody>
           </table>
@@ -227,9 +241,9 @@ function Coluna({ children, className = '' }: { children: ReactNode; className?:
   )
 }
 
-type LinhaProps = { transacao: TransacaoCategorizada; edicao?: EdicaoDoHistorico; aoAbrir: () => void }
+type LinhaProps = { transacao: TransacaoCategorizada; edicao?: EdicaoDoHistorico; /** O dia já está no título do grupo. */ semData: boolean; aoAbrir: () => void }
 
-function Linha({ transacao: t, edicao, aoAbrir }: LinhaProps) {
+function Linha({ transacao: t, edicao, semData, aoAbrir }: LinhaProps) {
   const entrada = t.valor > 0
   const banco = t.banco ?? 'Inter'
   // A linha toda abre os detalhes, menos os controles que já têm ação própria.
@@ -243,7 +257,7 @@ function Linha({ transacao: t, edicao, aoAbrir }: LinhaProps) {
           <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${tomDaCategoria(t.categoria, t.grupo)}`}>
             <IconeDaCategoria categoria={t.categoria} grupo={t.grupo} className="size-4 opacity-70" />
           </span>
-          <span className="flex min-w-0 flex-col gap-1 md:gap-0">
+          <span className="flex min-w-0 flex-col">
             <button
               type="button"
               onClick={aoAbrir}
@@ -254,7 +268,7 @@ function Linha({ transacao: t, edicao, aoAbrir }: LinhaProps) {
               {t.descricao}
             </button>
             <span className="text-sm text-texto-suave md:hidden">
-              {formatarDiaEMes(t.data)} · {t.categoria}
+              {semData ? t.categoria : `${formatarDiaEMes(t.data)} · ${t.categoria}`}
             </span>
             {t.oculta && (
               <span className="flex items-center gap-1 text-sm text-texto-suave">
@@ -335,15 +349,18 @@ function Filtro({ rotulo, valor, aoMudar, children }: FiltroProps) {
   )
 }
 
-type IndicadorProps = { rotulo: string; icone: LucideIcon; cor?: string; children: ReactNode }
+type IndicadorProps = { rotulo: string; sufixo?: string; soNoComputador?: boolean; icone: LucideIcon; cor?: string; children: ReactNode }
 
-function Indicador({ rotulo, icone: Icone, cor = '', children }: IndicadorProps) {
+function Indicador({ rotulo, sufixo, soNoComputador = false, icone: Icone, cor = '', children }: IndicadorProps) {
   return (
-    <div role="group" aria-label={rotulo} className="flex items-center gap-3 rounded-2xl border border-borda bg-superficie p-4">
+    <div role="group" aria-label={[rotulo, sufixo].filter(Boolean).join(' ')} className={`items-center gap-3 px-2.5 py-2 sm:flex sm:rounded-2xl sm:border sm:border-borda sm:bg-superficie sm:p-4 ${soNoComputador ? 'hidden' : 'flex'}`}>
       <Icone aria-hidden className={`hidden size-5 shrink-0 sm:block opacity-70 ${cor}`} />
       <span className="flex flex-col">
-        <span className="text-sm text-texto-suave">{rotulo}</span>
-        <span className={`font-semibold tabular-nums sm:text-lg ${cor}`}>{children}</span>
+        <span className="text-xs text-texto-suave sm:text-sm">
+          {rotulo}
+          {sufixo && <span className="hidden sm:inline"> {sufixo}</span>}
+        </span>
+        <span className={`text-sm font-semibold tracking-tight tabular-nums sm:text-lg sm:tracking-normal ${cor}`}>{children}</span>
       </span>
     </div>
   )

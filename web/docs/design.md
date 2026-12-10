@@ -70,8 +70,18 @@ Nenhuma regra é obrigatória: quebre qualquer uma quando houver um bom motivo. 
 
 As regras 1, 2, 4, 6, 7, 9 e 11 são conferidas por `src/shared/styles/tokens.test.ts`. O PDF usa as mesmas cores, em `CoresDoRelatorio.cs`.
 
+## No celular
+
+Abaixo de 640px, o painel mostra o mesmo com menos peso:
+
+- **Escala:** tudo encolhe junto para 93,75%, texto e espaço, em porcentagem para respeitar o tamanho de letra do aparelho. Campo de formulário continua com 16px, porque abaixo disso o iPhone dá zoom na página.
+- **Menos molduras:** cartão com `p-4`, evitando bloco com fundo dentro de cartão. Números que se comparam são linhas ou colunas de um cartão só (`GrupoDeNumeros`), não um cartão cada.
+- **Sem repetir:** um número aparece uma vez por tela. O que já está no alto some dos blocos de baixo.
+- **O dia a dia primeiro:** a lista de transações vem agrupada por dia, e as análises da Visão geral abrem com um toque.
+
 ## Exceções, e por quê
 
+- **15px** no corpo do painel no celular, pela escala de 93,75% acima.
 - **14px** (`text-sm`) em rótulo, legenda, data e etiqueta: são apoio, e o corpo continua em 16px. **12px** só nos números do mapa de calor, que não cabem maiores.
 - **Saturação até 7%** nos neutros perto do preto: nessa faixa, um único passo de cor já vale mais de 5%.
 - **Laranja do Inter e roxo do Nubank** são quentes e frios ao mesmo tempo: identificam o banco e ficam iguais nos dois temas.

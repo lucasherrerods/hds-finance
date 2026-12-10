@@ -71,6 +71,15 @@ A compra paga com a Carteira do iPhone (Apple Pay) entra no painel na hora, como
 
 A categoria é a que você escolheu da última vez no mesmo estabelecimento; sem ela, valem as regras. Só entra o que passa pela Carteira por aproximação: Pix, boleto e compra online continuam vindo do extrato. Existe um token por vez: para trocar de aparelho ou se ele vazar, revogue no mesmo lugar e crie outro.
 
+## Notificações no celular (conta)
+
+O site avisa quando uma compra do atalho faz um grupo passar de 80% ou chegar ao limite do mês, traz o resumo da semana na segunda e conta quando o mês fica completo. Os avisos nunca mostram valores, porque aparecem na tela bloqueada.
+
+1. No iPhone (iOS 16.4 ou mais novo), abra o site no Safari e toque em Compartilhar → **Adicionar à Tela de Início**. No Android e no computador, esse passo é opcional.
+2. Abra pelo ícone novo, entre na conta e toque em **Ativar notificações**, em Seu perfil.
+
+Para ligar no servidor, gere o par de chaves uma vez com `dotnet run --project src/HdsFinance.Cli -- chaves-de-notificacao` e defina as duas variáveis que ele mostra. Trocar as chaves depois obriga cada aparelho a ativar de novo.
+
 ## Fatura aberta do cartão (conta)
 
 A fatura em PDF só sai no fechamento. Para ver os gastos antes disso, tire prints da fatura aberta no app do Inter, rolando a lista e deixando uma compra inteira repetida entre um print e o seguinte, e escolha todos em **Incluir extrato**. O navegador lê as imagens no próprio aparelho, sem enviá-las, e mostra as compras para conferir. O que você confirmar entra como "a confirmar", sem duplicar o que o atalho já avisou, e dá lugar à versão oficial quando você incluir a fatura fechada.

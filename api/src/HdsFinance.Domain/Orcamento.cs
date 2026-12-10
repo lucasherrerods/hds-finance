@@ -37,4 +37,8 @@ public static class Orcamento
             })
             .ToList();
     }
+
+    /// <summary>Os grupos que pioraram de situação de um momento para o outro: entraram em atenção ou estouraram.</summary>
+    public static IReadOnlyList<OrcamentoDoGrupo> QuePioraram(IReadOnlyList<OrcamentoDoGrupo> antes, IReadOnlyList<OrcamentoDoGrupo> depois) =>
+        depois.Where(d => antes.FirstOrDefault(a => a.Grupo == d.Grupo) is { } a && d.Situacao > a.Situacao).ToList();
 }

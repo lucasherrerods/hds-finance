@@ -25,3 +25,8 @@ services:
         sync: false
       - key: Email__Remetente
         sync: false
+      # O par das notificações sai da CLI (chaves-de-notificacao). Sem ele, o painel não oferece notificações.
+      - key: Notificacoes__ChavePublica
+        sync: false
+      - key: Notificacoes__ChavePrivada
+        sync: false

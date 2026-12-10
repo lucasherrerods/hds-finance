@@ -119,6 +119,17 @@ public static class Composicao
                 .ToList()));
         services.AddScoped<CorrigirCategoria>();
 
+        // Notificações no celular: sem chaves configuradas, o painel nem oferece.
+        services.AddSingleton(new ConfiguracaoDoPush(ChavesDoPush.De(
+            configuracao.GetSection(OpcoesDoPush.Secao).Get<OpcoesDoPush>())));
+        // O endereço do aparelho é um segredo: não vai para o log, e um redirecionamento não leva o aviso para outro lugar.
+        services.AddHttpClient<ICanalDePush, CanalWebPush>(cliente => cliente.Timeout = TimeSpan.FromSeconds(5))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
+            .RemoveAllLoggers();
+        services.AddScoped<IRepositorioDeAparelhos, AparelhosPostgres>();
+        services.AddScoped<NotificarAparelhos>();
+        services.AddScoped<AvisosDaConta>();
+
         // IA e Telegram só no admin. Sem chave ou token, os adaptadores ficam mudos e o resto funciona igual.
         services.Configure<OpcoesDoAssistente>(configuracao.GetSection(OpcoesDoAssistente.Secao));
         services.AddHttpClient<IAssistente, AssistenteGemini>(cliente =>

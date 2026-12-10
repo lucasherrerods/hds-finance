@@ -46,6 +46,7 @@ import {
   apagarConta,
   baixarMeusDados,
   buscarConta,
+  desativarNotificacoes,
   enderecoDeEntrar,
   sair,
   salvarDaDemonstracao,
@@ -421,6 +422,8 @@ function DashboardDoAdmin() {
   }
 
   async function sairDaConta() {
+    // Antes de sair: sem sessão, o servidor não aceitaria mais esquecer este aparelho.
+    await desativarNotificacoes();
     await sair();
     navegar("/entrar", { replace: true });
   }
@@ -445,6 +448,7 @@ function DashboardDoAdmin() {
       return;
     const resultado = await apagarConta();
     if (!resultado.ok) return mostrar(resultado.mensagem);
+    await desativarNotificacoes();
     navegar("/entrar", { replace: true });
   }
 

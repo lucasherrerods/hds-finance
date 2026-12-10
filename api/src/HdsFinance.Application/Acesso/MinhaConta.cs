@@ -11,7 +11,8 @@ public sealed record DadosDaConta(
     IReadOnlyList<Transacao> Transacoes,
     IReadOnlyDictionary<string, decimal> Orcamentos,
     IReadOnlyList<RecorrenteDefinida> Recorrentes,
-    IReadOnlyList<CategoriaAprendida> CategoriasAprendidas);
+    IReadOnlyList<CategoriaAprendida> CategoriasAprendidas,
+    IReadOnlyList<AparelhoSalvo> Aparelhos);
 
 /// <summary>Os direitos de quem tem conta: ver e levar os próprios dados, e apagar a conta com tudo dentro.</summary>
 public sealed class MinhaConta(
@@ -20,7 +21,8 @@ public sealed class MinhaConta(
     IRepositorioDeTransacoes transacoes,
     IRepositorioDeOrcamentos orcamentos,
     IRepositorioDeRecorrentes recorrentes,
-    ICategoriasAprendidas aprendidas)
+    ICategoriasAprendidas aprendidas,
+    IRepositorioDeAparelhos aparelhos)
 {
     public async Task<Usuario?> UsuarioAsync(CancellationToken cancelamento = default) =>
         usuario.Definido ? await usuarios.ObterAsync(usuario.Id, cancelamento) : null;
@@ -32,7 +34,8 @@ public sealed class MinhaConta(
                 await transacoes.ListarAsync(cancelamento),
                 await orcamentos.ListarAsync(cancelamento),
                 await recorrentes.ListarAsync(cancelamento),
-                await aprendidas.ListarAsync(cancelamento))
+                await aprendidas.ListarAsync(cancelamento),
+                await aparelhos.ListarAsync(cancelamento))
             : null;
 
     public async Task<bool> ApagarAsync(CancellationToken cancelamento = default)

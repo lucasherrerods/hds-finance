@@ -156,6 +156,8 @@ public class NotificadorEmailTestes
 
 internal sealed class UsuariosEmMemoria : IRepositorioDeUsuarios
 {
+    public Task<IReadOnlyList<Guid>> ComAparelhosAsync(CancellationToken cancelamento = default) => throw new NotSupportedException();
+
     private readonly List<Usuario> _usuarios = [];
 
     public Task<Entrada> EntrarAsync(IdentidadeDoGoogle identidade, CancellationToken cancelamento = default)

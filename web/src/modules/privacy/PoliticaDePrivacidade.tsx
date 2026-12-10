@@ -18,7 +18,11 @@ const detalhes = [
   },
   {
     titulo: 'O que a conta guarda',
-    texto: 'Nome, e-mail e foto do Google; as transações dos extratos e faturas que você incluir; as compras que você confirmar dos prints da fatura aberta (a imagem é lida no seu navegador e não é enviada); as categorias, limites e recorrentes que você definir; e, se criar, o token do atalho do iPhone, guardado só como resumo. A sessão dura 7 dias num cookie que o JavaScript não lê. Nada disso é usado para outra coisa nem passado a ninguém.',
+    texto: 'Nome, e-mail e foto do Google; as transações dos extratos e faturas que você incluir; as compras que você confirmar dos prints da fatura aberta (a imagem é lida no seu navegador e não é enviada); as categorias, limites e recorrentes que você definir; e, se criar, o token do atalho do iPhone, guardado só como resumo. Se ativar as notificações, guarda também o endereço e as chaves de cada aparelho, até você desativar ou sair da conta nele. A sessão dura 7 dias num cookie que o JavaScript não lê. Nada disso é usado para outra coisa nem passado a ninguém.',
+  },
+  {
+    titulo: 'Notificações no aparelho',
+    texto: 'Só existem se você ativar. Cada aviso passa pelo serviço de notificações do seu navegador (Apple, Google, Mozilla ou Microsoft), cifrado de um jeito que só o seu aparelho abre. Como ele aparece na tela bloqueada, traz nomes de grupos, quantidades e porcentagens, nunca valores.',
   },
   {
     titulo: 'Seus direitos',

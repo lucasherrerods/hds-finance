@@ -128,6 +128,20 @@ public sealed class TokenDoAtalhoSalvo : IDoUsuario
     public DateTimeOffset? UsadoEm { get; set; }
 }
 
+/// <summary>Um navegador que recebe as notificações da conta.</summary>
+public sealed class AparelhoDaConta : IDoUsuario
+{
+    public Guid UsuarioId { get; set; }
+
+    public required string Endereco { get; set; }
+
+    public required string ChavePublica { get; set; }
+
+    public required string Segredo { get; set; }
+
+    public DateTimeOffset CriadoEm { get; set; }
+}
+
 /// <summary>
 /// O banco Postgres das contas. Guarda só o que quem entrou escolheu salvar, nunca o que passa pela demonstração.
 /// Toda consulta enxerga só as linhas do <see cref="UsuarioAtual"/>, e toda linha nova ganha o id dele.
@@ -154,6 +168,8 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
 
     public DbSet<RecorrenteSalvo> Recorrentes => Set<RecorrenteSalvo>();
 
+    public DbSet<AparelhoDaConta> Aparelhos => Set<AparelhoDaConta>();
+
     protected override void OnModelCreating(ModelBuilder modelo)
     {
         modelo.Entity<TransacaoSalva>(t =>
@@ -167,6 +183,7 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
         modelo.Entity<CategoriaAprendidaSalva>().HasKey(c => new { c.UsuarioId, c.Chave });
         modelo.Entity<OrcamentoSalvo>().HasKey(o => new { o.UsuarioId, o.Grupo });
         modelo.Entity<RecorrenteSalvo>().HasKey(r => new { r.UsuarioId, r.Chave });
+        modelo.Entity<AparelhoDaConta>().HasKey(a => new { a.UsuarioId, a.Endereco });
         modelo.Entity<TokenDoAtalhoSalvo>().HasIndex(t => t.Resumo).IsUnique();
         modelo.Entity<ExtratoImportado>().HasIndex(e => e.UsuarioId);
         modelo.Entity<TokenDoAtalhoSalvo>().HasIndex(t => t.UsuarioId);
@@ -183,6 +200,7 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
         Filtrar<OrcamentoSalvo>(modelo);
         Filtrar<TokenDoAtalhoSalvo>(modelo);
         Filtrar<RecorrenteSalvo>(modelo);
+        Filtrar<AparelhoDaConta>(modelo);
     }
 
     // O filtro lê o usuário desta instância a cada consulta, inclusive em ExecuteUpdate e ExecuteDelete.

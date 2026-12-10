@@ -41,6 +41,9 @@ public sealed class UsuariosPostgres(BancoDoAdmin banco, TimeProvider? tempo = n
             : null;
     }
 
+    public async Task<IReadOnlyList<Guid>> ComAparelhosAsync(CancellationToken cancelamento = default) =>
+        await banco.Aparelhos.IgnoreQueryFilters().Select(a => a.UsuarioId).Distinct().ToListAsync(cancelamento);
+
     public async Task AdotarDadosSemDonoAsync(Guid id, CancellationToken cancelamento = default)
     {
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
@@ -51,6 +54,7 @@ public sealed class UsuariosPostgres(BancoDoAdmin banco, TimeProvider? tempo = n
         await Mudar<OrcamentoSalvo>(Guid.Empty, id, cancelamento);
         await Mudar<RecorrenteSalvo>(Guid.Empty, id, cancelamento);
         await Mudar<TokenDoAtalhoSalvo>(Guid.Empty, id, cancelamento);
+        await Mudar<AparelhoDaConta>(Guid.Empty, id, cancelamento);
         await transacao.CommitAsync(cancelamento);
     }
 
@@ -64,6 +68,7 @@ public sealed class UsuariosPostgres(BancoDoAdmin banco, TimeProvider? tempo = n
         await Apagar<OrcamentoSalvo>(id, cancelamento);
         await Apagar<RecorrenteSalvo>(id, cancelamento);
         await Apagar<TokenDoAtalhoSalvo>(id, cancelamento);
+        await Apagar<AparelhoDaConta>(id, cancelamento);
         await banco.Usuarios.Where(u => u.Id == id).ExecuteDeleteAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
     }

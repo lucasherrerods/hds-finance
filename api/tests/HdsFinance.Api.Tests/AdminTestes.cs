@@ -75,6 +75,22 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         }
     }
 
+    private sealed class PushFalso : ICanalDePush
+    {
+        public List<(string Endereco, Aviso Aviso)> Enviados { get; } = [];
+
+        public string? ChavePublica => "chave-publica";
+
+        public bool Aceita(Aparelho aparelho) => aparelho.Endereco.StartsWith("https://", StringComparison.Ordinal);
+
+        public Task<EntregaDoAviso> EnviarAsync(Aparelho aparelho, Aviso aviso, CancellationToken cancelamento = default)
+        {
+            Enviados.Add((aparelho.Endereco, aviso));
+            return Task.FromResult(EntregaDoAviso.Entregue);
+        }
+    }
+
+    private readonly PushFalso _push = new();
     private readonly IndicesFixos _indices = new();
     private readonly NotificadorSemanalFalso _notificadorSemanal = new();
 
@@ -103,6 +119,7 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
             s.AddSingleton<INotificador>(_notificador);
             s.AddSingleton<INotificadorSemanal>(_notificadorSemanal);
             s.AddSingleton<IFonteDeIndices>(_indices);
+            s.AddSingleton<ICanalDePush>(_push);
             s.AddSingleton<IProvedorDeIdentidade>(_google);
         });
     });
@@ -611,6 +628,53 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         (await ClienteDoAtalho(null).PostAsync("/admin/atalho/resumo-semanal", null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await ClienteDoAtalho(token).PostAsync("/admin/atalho/resumo-semanal", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         _notificadorSemanal.Enviados.Should().ContainSingle().Which[0].Should().StartWith("Sua semana de ");
+    }
+
+    [Fact]
+    public async Task Cada_conta_ativa_ve_e_desativa_so_os_proprios_aparelhos()
+    {
+        (await Cliente().GetAsync("/admin/notificacoes")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var ana = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        var beto = await ClienteLogadoAsync(email: "beto@exemplo.com");
+        var celular = new { endereco = "https://push.exemplo/ana", chavePublica = "chave", segredo = "segredo" };
+
+        (await ana.PostAsJsonAsync("/admin/notificacoes/ativar", celular with { endereco = "http://interno" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ana.PostAsJsonAsync("/admin/notificacoes/ativar", celular)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await ana.GetStringAsync("/admin/notificacoes")).Should().Be("""{"chavePublica":"chave-publica","aparelhos":["https://push.exemplo/ana"]}""");
+        (await beto.GetStringAsync("/admin/notificacoes")).Should().Contain("\"aparelhos\":[]");
+        (await ana.GetStringAsync("/admin/conta/dados")).Should().Contain("https://push.exemplo/ana").And.NotContain("segredo");
+
+        await ana.PostAsJsonAsync("/admin/notificacoes/desativar", new { endereco = celular.endereco });
+        (await ana.GetStringAsync("/admin/notificacoes")).Should().Contain("\"aparelhos\":[]");
+    }
+
+    [Fact]
+    public async Task O_resumo_semanal_avisa_o_celular_de_cada_conta_com_a_semana_dela()
+    {
+        var dono = await ClienteLogadoAsync();
+        var token = await CriarTokenAsync(dono);
+        foreach (var (email, compras) in new[] { ("ana@exemplo.com", 2), ("beto@exemplo.com", 1) })
+        {
+            var cliente = await ClienteLogadoAsync(email: email);
+            await cliente.PostAsJsonAsync("/admin/notificacoes/ativar", new { endereco = $"https://push.exemplo/{email}", chavePublica = "c", segredo = "s" });
+            var hoje = DateOnly.FromDateTime(DateTime.Now);
+            var domingo = hoje.AddDays(-(((int)hoje.DayOfWeek + 6) % 7) - 1);
+            await cliente.PostAsJsonAsync("/admin/faturas/aberta", new
+            {
+                compras = Enumerable.Range(1, compras).Select(i => new { data = domingo, descricao = $"Loja {i}", valor = -10m * i }),
+            });
+        }
+
+        _push.Enviados.Clear();
+
+        (await ClienteDoAtalho(token).PostAsync("/admin/atalho/resumo-semanal", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        _push.Enviados.Select(e => (e.Endereco, e.Aviso.Texto)).Should().BeEquivalentTo(new[]
+        {
+            ("https://push.exemplo/ana@exemplo.com", "2 compras na semana. Toque para ver."),
+            ("https://push.exemplo/beto@exemplo.com", "1 compra na semana. Toque para ver."),
+        });
     }
 
     [Fact]

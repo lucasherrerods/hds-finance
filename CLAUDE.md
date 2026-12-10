@@ -68,7 +68,7 @@ Valem para a api e para o web.
 Regra central do projeto: **o servidor só guarda dados financeiros de quem entrou com uma conta e escolheu guardar.** Quem só testa não deixa nada no servidor.
 - Na demonstração não existe banco, arquivo temporário nem cache no servidor. Upload é lido direto do stream e o PDF é gerado em `byte[]`.
 - A demonstração não envia e-mail nem guarda endereço de ninguém.
-- Toda linha do banco tem `UsuarioId`, e o `BancoDoAdmin` filtra toda consulta pelo `UsuarioAtual` da requisição e marca o dono em toda linha nova. Repositório não repete o filtro e não usa `IgnoreQueryFilters`, exceto `UsuariosPostgres` e a busca do token do atalho. Toda mudança que grava dado novo testa que uma conta não vê a outra.
+- Toda linha do banco tem `UsuarioId`, e o `BancoDoAdmin` filtra toda consulta pelo `UsuarioAtual` da requisição e marca o dono em toda linha nova. Repositório não repete o filtro e não usa `IgnoreQueryFilters`, exceto `UsuariosPostgres` (que também diz quais contas têm aparelho para avisar) e a busca do token do atalho. Toda mudança que grava dado novo testa que uma conta não vê a outra.
 - O `UsuarioAtual` é preenchido no middleware `UsarContas`, antes de qualquer serviço ser montado: pela sessão, ou só pelo token nas rotas do atalho. Toda rota do `/admin` da api exige o cabeçalho `X-Hds-Admin`, que um site de fora não consegue mandar sem passar pelo CORS; as únicas fora disso são a ida e a volta do Google, que são navegações.
 - A conta tem "Baixar meus dados" e "Apagar minha conta", que apaga tudo na hora. Dado novo guardado por conta entra nos dois.
 - Logs nunca contêm valores, descrições de transações, nomes, e-mails, telefones ou trechos do arquivo. Erro de parser diz a linha, não o conteúdo.
@@ -114,6 +114,7 @@ dotnet run --project src/HdsFinance.Api        # sobe a API (contas só com Conn
 dotnet run --project src/HdsFinance.Cli -- importar caminho/extrato.ofx
 dotnet run --project src/HdsFinance.Cli -- conferir caminho/fatura.pdf   # só confere a leitura, sem gravar
 dotnet run --project src/HdsFinance.Cli -- relatorio --mes 2026-10
+dotnet run --project src/HdsFinance.Cli -- chaves-de-notificacao         # gera o par das notificações no celular
 dotnet ef migrations add <Nome> -p src/HdsFinance.Infrastructure -s src/HdsFinance.Api -o Repositorios/Migracoes
 dotnet format                                  # o CI falha se houver diferença
 ```
@@ -124,10 +125,10 @@ O domínio fica no centro e não conhece arquivo, banco, HTTP, PDF nem e-mail. O
 
 ```
 Domain          Transacao, Categoria, PosicaoDeInvestimento, ResumoMensal, regras de cálculo
-Application        casos de uso (ImportarExtrato, ResumirExtrato, FecharMes, GerarRelatorio, ApagarDados, AcessoComGoogle, MinhaConta, RegistrarLancamentoRapido, RegistrarFaturaAberta, TokensDoAtalho) e portas:
-                 ILeitorDeExtrato, ILeitorDeFatura, IRepositorioDeTransacoes, IRepositorioDeUsuarios, IProvedorDeIdentidade, IGeradorDeRelatorio, INotificador, INotificadorSemanal, IFonteDeIndices, IEnvioDeEmail, IAssinador, TimeProvider
+Application        casos de uso (ImportarExtrato, ResumirExtrato, FecharMes, GerarRelatorio, ApagarDados, AcessoComGoogle, MinhaConta, RegistrarLancamentoRapido, RegistrarFaturaAberta, TokensDoAtalho, NotificarAparelhos, AvisosDaConta) e portas:
+                 ILeitorDeExtrato, ILeitorDeFatura, IRepositorioDeTransacoes, IRepositorioDeUsuarios, IProvedorDeIdentidade, IGeradorDeRelatorio, INotificador, INotificadorSemanal, ICanalDePush, IRepositorioDeAparelhos, IFonteDeIndices, IEnvioDeEmail, IAssinador, TimeProvider
 Infrastructure   LeitorOfx, LeitorCsvInter, LeitorCsvPorBanco (Inter ou Nubank), LeitorDeFaturas (PDF do Inter com PdfPig, CSV do Nubank), RepositorioPostgres, RepositorioEmMemoria,
-                 UsuariosPostgres, ProvedorGoogle, RelatorioQuestPdf, NotificadorEmail, AssinadorHmac
+                 UsuariosPostgres, ProvedorGoogle, RelatorioQuestPdf, NotificadorEmail, CanalWebPush, AssinadorHmac
 Api/Cli          só montam tudo e traduzem entrada e saída
 ```
 
@@ -157,6 +158,7 @@ Regras:
 - A compra avisada pelo atalho do iPhone (`POST /admin/atalho/lancamentos`, só com o token do atalho, nunca com a sessão) é provisória: gasto no dia, sem mexer no saldo. Ela some, na leitura, quando o extrato ou a fatura trazem a mesma compra (mesmo valor, de 2 dias antes a 5 depois, nome parecido primeiro), e a categoria escolhida nela passa para a do banco. Ela não leva a etiqueta "Cartão" nem entra no filtro "Só no cartão", que são só do que veio de print ou de fatura. Quando um print mostra a mesma compra, o aviso passa a ser do print, com a data da fatura, e ganha a etiqueta. O relatório e o fechamento por e-mail saem sem provisórias. Existe um token por vez, guardado só pelo SHA-256; para trocar, revoga no painel e cria outro.
 - Print da fatura aberta do Inter: o navegador lê a imagem (`lerImagem.ts`, tesseract.js servido pelo próprio site, baixado só ao escolher um print) e ela nunca vai para a api. A pessoa confere a prévia, e só o que ela confirma vai para `POST /admin/faturas/aberta`, como compra provisória (`FaturaAberta`). Prints rolados se juntam pelas compras em comum, e o que já existe (aviso do atalho, print anterior ou fatura) não entra de novo. Ao incluir a fatura fechada, as compras de print que ela não confirmou voltam como `sobras`, para a pessoa apagar ou manter.
 - O mesmo token do atalho lê o resumo do widget (`GET /admin/atalho/resumo`: livre do mês, quanto dá para gastar hoje e dias que faltam) e pede o resumo semanal (`POST /admin/atalho/resumo-semanal`), que um cron do GitHub Actions chama toda segunda. O script do widget (Scriptable) sai do painel com só o endereço da api; o token fica no Keychain do iPhone.
+- Notificações no celular (Web Push): cada conta ativa os próprios aparelhos em "Seu perfil". Avisam a compra do atalho que faz um grupo passar de 80% ou chegar ao limite, a semana que passou (junto do resumo semanal, para toda conta com aparelho, não só a do dono) e o mês completo. O texto aparece na tela bloqueada: usa nomes de grupo, quantidades e porcentagens, nunca valores. A api só chama serviços de push conhecidos (Apple, Google, Mozilla e Microsoft), e o aviso que falha nunca derruba a compra ou o extrato. Sair da conta desativa o aparelho. O `web/public/avisos.js` só recebe avisos: não guarda páginas nem dados para uso sem internet. Liga com `Notificacoes:ChavePublica` e `Notificacoes:ChavePrivada`, geradas pela CLI (`chaves-de-notificacao`).
 - CDI e IPCA vêm do SGS do Banco Central (público, sem chave), guardados em memória por 12 horas, e aparecem só no resumo semanal. Sem a fonte, o resumo sai sem eles.
 - Recorrentes: a api sugere pela repetição (mesmo gasto em 3 dos últimos meses, valor parecido), e o admin decide pela descrição: confirma (podendo corrigir valor e dia), diz que não é recorrente (some de vez) ou adiciona um que ainda não se repetiu. Sugestão sem resposta conta na projeção como antes.
 - Categorização por regras configuráveis (palavras na descrição → categoria), com "Sem categoria" como padrão.

@@ -46,6 +46,9 @@ public interface IRepositorioDeUsuarios
 
     Task<Usuario?> PorEmailAsync(string email, CancellationToken cancelamento = default);
 
+    /// <summary>As contas que ativaram as notificações em algum aparelho.</summary>
+    Task<IReadOnlyList<Guid>> ComAparelhosAsync(CancellationToken cancelamento = default);
+
     /// <summary>Os dados gravados antes de existirem contas passam para este usuário.</summary>
     Task AdotarDadosSemDonoAsync(Guid id, CancellationToken cancelamento = default);
 

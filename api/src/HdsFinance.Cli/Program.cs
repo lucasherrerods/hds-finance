@@ -6,6 +6,7 @@ using HdsFinance.Application.Relatorios;
 using HdsFinance.Domain;
 using HdsFinance.Infrastructure;
 using HdsFinance.Infrastructure.Extratos;
+using HdsFinance.Infrastructure.Notificacoes;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -16,6 +17,7 @@ const string Uso = """
       importar <extrato .ofx ou .csv>
       conferir <arquivo> [...]   (só lê e confere, sem gravar)
       relatorio [--mes AAAA-MM] [--saida arquivo.pdf] [--enviar] [--forcar]
+      chaves-de-notificacao      (gera o par de chaves das notificações no celular)
     """;
 
 var ptBr = CultureInfo.GetCultureInfo("pt-BR");
@@ -23,6 +25,14 @@ var ptBr = CultureInfo.GetCultureInfo("pt-BR");
 if (args is ["conferir", .. var faturas] && faturas.Length > 0)
 {
     return Conferir(faturas);
+}
+
+if (args is ["chaves-de-notificacao"])
+{
+    var (publica, privada) = ChavesDoPush.Gerar();
+    Console.WriteLine($"Notificacoes__ChavePublica={publica}");
+    Console.WriteLine($"Notificacoes__ChavePrivada={privada}");
+    return 0;
 }
 
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { ContentRootPath = AppContext.BaseDirectory });

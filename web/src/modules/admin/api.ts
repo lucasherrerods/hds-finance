@@ -295,6 +295,30 @@ export async function perguntar(pergunta: string): Promise<{ ok: true; resposta:
   return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível responder.') }
 }
 
+/** Sem chave, o servidor não tem notificações. Os aparelhos são os endereços de push que a conta já ativou. */
+export type NotificacoesDaConta = { chavePublica: string | null; aparelhos: string[] }
+
+export type Aparelho = { endereco: string; chavePublica: string; segredo: string }
+
+export async function buscarNotificacoes(): Promise<{ ok: true; notificacoes: NotificacoesDaConta } | Falha> {
+  const resposta = await chamarAdmin('/notificacoes')
+  if (!resposta) return falhaSemServidor
+  if (resposta.ok) return { ok: true, notificacoes: (await resposta.json()) as NotificacoesDaConta }
+  return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível ler as notificações.') }
+}
+
+export async function ativarAparelho(aparelho: Aparelho): Promise<{ ok: true } | Falha> {
+  const resposta = await chamarAdmin('/notificacoes/ativar', { method: 'POST', ...json(aparelho) })
+  if (!resposta) return falhaSemServidor
+  return resposta.ok ? { ok: true } : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível ativar as notificações.') }
+}
+
+export async function desativarAparelho(endereco: string): Promise<{ ok: true } | Falha> {
+  const resposta = await chamarAdmin('/notificacoes/desativar', { method: 'POST', ...json({ endereco }) })
+  if (!resposta) return falhaSemServidor
+  return resposta.ok ? { ok: true } : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível desativar as notificações.') }
+}
+
 export type TokenDoAtalho = { id: number; nome: string; criadoEm: string; usadoEm: string | null }
 
 export async function listarTokens(): Promise<{ ok: true; tokens: TokenDoAtalho[] } | Falha> {

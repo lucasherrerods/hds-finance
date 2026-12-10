@@ -33,6 +33,19 @@ public class TransacaoCategorizadaTestes
     }
 
     [Fact]
+    public void So_o_que_veio_do_print_ou_da_fatura_aparece_como_cartao_o_aviso_do_atalho_nao()
+    {
+        var dia = new DateOnly(2026, 11, 3);
+        var doAtalho = LancamentoRapido.Criar(dia, 30m, "Padaria Ficticia", null, "1");
+        var doPrint = FaturaAberta.Comparar([], [new LinhaDaFatura(dia, "LOJA FICTICIA", -45m)], () => "2").Novas.Single();
+        var daFatura = Em(3, -60m, "MERCADO FICTICIO", TipoDeTransacao.CompraNoCartao);
+
+        TransacaoCategorizada.De(doAtalho, Categorizador).NoCartao.Should().BeFalse();
+        TransacaoCategorizada.De(doPrint, Categorizador).NoCartao.Should().BeTrue();
+        TransacaoCategorizada.De(daFatura, Categorizador).NoCartao.Should().BeTrue();
+    }
+
+    [Fact]
     public void A_lista_vem_da_mais_nova_para_a_mais_antiga_mantendo_a_ordem_do_arquivo_no_mesmo_dia()
     {
         var lista = TransacaoCategorizada.Listar([Em(1, -1m, "A"), Em(3, -1m, "B"), Em(3, -1m, "C"), Em(2, -1m, "D")], Categorizador);

@@ -28,7 +28,7 @@ public sealed record TransacaoCategorizada(DateOnly Data, string Descricao, stri
             : !visivel.EhGasto ? transacao.Categoria ?? CategoriaDeEntrada
             : categorizador.Categorizar(transacao);
         return new TransacaoCategorizada(
-            transacao.Data, transacao.Descricao, categoria, transacao.Valor, transacao.Tipo == TipoDeTransacao.CompraNoCartao)
+            transacao.Data, transacao.Descricao, categoria, transacao.Valor, EhDaFatura(transacao))
         {
             Chave = transacao.ChaveDeDeduplicacao,
             Oculta = transacao.Oculta,
@@ -37,6 +37,10 @@ public sealed record TransacaoCategorizada(DateOnly Data, string Descricao, stri
             Investimento = transacao.Tipo == TipoDeTransacao.MovimentacaoDeInvestimento,
         };
     }
+
+    /// <summary>O atalho avisa qualquer pagamento por aproximação, então só o print ou a fatura dizem que foi no cartão de crédito.</summary>
+    private static bool EhDaFatura(Transacao t) =>
+        t.Tipo == TipoDeTransacao.CompraNoCartao && (!t.Provisoria || FaturaAberta.VeioDoPrint(t));
 
     /// <summary>Da mais nova para a mais antiga; no mesmo dia, na ordem em que vieram no arquivo.</summary>
     public static IReadOnlyList<TransacaoCategorizada> Listar(IEnumerable<Transacao> transacoes, Categorizador categorizador) =>

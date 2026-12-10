@@ -29,6 +29,8 @@ public class RegistrarFaturaAbertaTestes
         resultado.Should().Be(new ResultadoDaFatura.Importada(1, 1));
         await _repositorio.Received(1).AdicionarAsync(
             Arg.Is<IReadOnlyCollection<Transacao>>(l => l.Single().Valor == -35m && l.Single().Categoria == "Lazer"), Arg.Any<CancellationToken>());
+        await _repositorio.Received(1).DefinirOrigemAsync(
+            anterior.ChaveDeDeduplicacao, Arg.Is<string>(id => id.StartsWith("atalho:fatura-aberta:")), Hoje.AddDays(-1), Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -11,7 +11,10 @@ public class FaturaAbertaTestes
     private static LinhaDaFatura Lida(decimal valor = -10m, string nome = "PADARIA MODELO", DateOnly? data = null) => new(data ?? Dia, nome, valor);
 
     private IReadOnlyList<Transacao> Novas(IEnumerable<Transacao> guardadas, params LinhaDaFatura[] lidas) =>
-        FaturaAberta.Novas(guardadas, lidas, () => (++_ids).ToString());
+        Comparar(guardadas, lidas).Novas;
+
+    private ComprasDosPrints Comparar(IEnumerable<Transacao> guardadas, params LinhaDaFatura[] lidas) =>
+        FaturaAberta.Comparar(guardadas, lidas, () => (++_ids).ToString());
 
     private static Transacao DoBanco(DateOnly data, decimal valor = -10m, string nome = "PADARIA MODELO") =>
         new(data, valor, nome, TipoDeTransacao.CompraNoCartao, "fatura|2026-12-10|compra|0");
@@ -54,6 +57,24 @@ public class FaturaAbertaTestes
 
         Novas([aviso], Lida(data: Dia.AddDays(1))).Should().BeEmpty();
         Novas([aviso], Lida(data: Dia.AddDays(1)), Lida(data: Dia)).Should().ContainSingle().Which.Data.Should().Be(Dia.AddDays(1));
+    }
+
+    [Fact]
+    public void O_aviso_do_atalho_que_aparece_no_print_vira_compra_do_print()
+    {
+        var aviso = LancamentoRapido.Criar(Dia, 10m, "Padaria Modelo", "Inter", "1") with { Categoria = "Lazer", Oculta = true };
+        var lida = Lida(nome: "PADARIA MODELO LTDA", data: Dia.AddDays(1));
+
+        var (chave, compra) = Comparar([aviso], lida).DoAtalho.Should().ContainSingle().Subject;
+
+        chave.Should().Be(aviso.ChaveDeDeduplicacao);
+        compra.Should().Be(aviso with { Data = lida.Data, IdExterno = compra.IdExterno });
+        compra.Provisoria.Should().BeTrue("a fatura fechada ainda vai confirmar");
+        TransacaoCategorizada.De(compra, new Categorizador([])).NoCartao.Should().BeTrue();
+
+        var deNovo = Comparar([compra], lida);
+        deNovo.Novas.Should().BeEmpty();
+        deNovo.DoAtalho.Should().BeEmpty();
     }
 
     [Fact]

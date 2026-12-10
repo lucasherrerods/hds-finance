@@ -157,6 +157,23 @@ public sealed class RepositorioPostgresTestes : IDisposable
     }
 
     [Fact]
+    public async Task Troca_a_origem_e_a_data_sem_mexer_no_resto()
+    {
+        var aviso = LancamentoRapido.Criar(new DateOnly(2026, 10, 5), 10m, "Padaria Modelo", "Inter", "1") with { Categoria = "Lazer" };
+        var data = new DateOnly(2026, 10, 6);
+        await using (var banco = NovoBanco())
+        {
+            var repositorio = new RepositorioPostgres(banco);
+            await repositorio.AdicionarAsync([aviso]);
+            (await repositorio.DefinirOrigemAsync(aviso.ChaveDeDeduplicacao, "novo", data)).Should().BeTrue();
+            (await repositorio.DefinirOrigemAsync(aviso.ChaveDeDeduplicacao, "outro", data)).Should().BeFalse();
+        }
+
+        await using var outro = NovoBanco();
+        (await new RepositorioPostgres(outro).ListarAsync()).Should().Equal(aviso with { Data = data, IdExterno = "novo" });
+    }
+
+    [Fact]
     public async Task Guarda_o_banco_da_transacao()
     {
         var nubank = Aplicacao with { Banco = Banco.Nubank };

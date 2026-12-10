@@ -18,6 +18,9 @@ public interface IRepositorioDeTransacoes
 
     Task<bool> DefinirOcultaAsync(string chave, bool oculta, CancellationToken cancelamento = default);
 
+    /// <summary>A compra passa a ser a desse id, com a data dele. Categoria, nome e o resto ficam. Falso se ela não existe.</summary>
+    Task<bool> DefinirOrigemAsync(string chave, string idExterno, DateOnly data, CancellationToken cancelamento = default);
+
     /// <summary>Apaga todas as transações do mês e devolve quantas saíram.</summary>
     Task<int> RemoverMesAsync(MesDeReferencia mes, CancellationToken cancelamento = default);
 }

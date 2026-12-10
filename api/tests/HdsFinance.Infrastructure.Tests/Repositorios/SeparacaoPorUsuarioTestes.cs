@@ -56,6 +56,7 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
             var repositorio = new RepositorioPostgres(banco);
             (await repositorio.ListarAsync()).Should().BeEmpty();
             (await repositorio.ChavesExistentesAsync([Mercado.ChaveDeDeduplicacao])).Should().BeEmpty();
+            (await repositorio.DefinirOrigemAsync(Mercado.ChaveDeDeduplicacao, "outro", Mercado.Data)).Should().BeFalse();
             await repositorio.AdicionarAsync([Mercado]);
             (await repositorio.RemoverMesAsync(new MesDeReferencia(2026, 10))).Should().Be(1);
         }

@@ -67,6 +67,17 @@ public sealed class RepositorioPostgres(BancoDoAdmin banco) : IRepositorioDeTran
     public Task<bool> DefinirOcultaAsync(string chave, bool oculta, CancellationToken cancelamento = default) =>
         AlterarAsync(chave, t => t.Oculta = oculta, cancelamento);
 
+    public Task<bool> DefinirOrigemAsync(string chave, string idExterno, DateOnly data, CancellationToken cancelamento = default) =>
+        AlterarAsync(
+            chave,
+            t =>
+            {
+                t.Chave = idExterno;
+                t.IdExterno = idExterno;
+                t.Data = data;
+            },
+            cancelamento);
+
     private async Task<bool> AlterarAsync(string chave, Action<TransacaoSalva> alterar, CancellationToken cancelamento)
     {
         if (await banco.Transacoes.FirstOrDefaultAsync(t => t.Chave == chave, cancelamento) is not { } salva)

@@ -40,6 +40,9 @@ public sealed class RepositorioEmMemoria : IRepositorioDeTransacoes
     public Task<bool> DefinirOcultaAsync(string chave, bool oculta, CancellationToken cancelamento = default) =>
         Task.FromResult(Alterar(chave, t => t with { Oculta = oculta }));
 
+    public Task<bool> DefinirOrigemAsync(string chave, string idExterno, DateOnly data, CancellationToken cancelamento = default) =>
+        Task.FromResult(Alterar(chave, t => t with { IdExterno = idExterno, Data = data }));
+
     private bool Alterar(string chave, Func<Transacao, Transacao> alterar)
     {
         var indice = _transacoes.FindIndex(t => t.ChaveDeDeduplicacao == chave);

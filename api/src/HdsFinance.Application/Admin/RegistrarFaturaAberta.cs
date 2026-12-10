@@ -26,12 +26,18 @@ public sealed class RegistrarFaturaAberta(IRepositorioDeTransacoes transacoes, T
 
         var guardadas = await transacoes.ListarAsync(cancelamento);
         var linhas = lidas.Select(l => l with { Descricao = l.Descricao.Trim() }).ToList();
-        var novas = FaturaAberta.Novas(guardadas, linhas, () => Guid.NewGuid().ToString("N"))
+        var compras = FaturaAberta.Comparar(guardadas, linhas, () => Guid.NewGuid().ToString("N"));
+        var novas = compras.Novas
             .Select(t => t with { Categoria = RegistrarLancamentoRapido.CategoriaDaUltimaVez(guardadas, t.Descricao) })
             .ToList();
         if (novas.Count > 0)
         {
             await transacoes.AdicionarAsync(novas, cancelamento);
+        }
+
+        foreach (var (chave, compra) in compras.DoAtalho)
+        {
+            await transacoes.DefinirOrigemAsync(chave, compra.IdExterno!, compra.Data, cancelamento);
         }
 
         return new ResultadoDaFatura.Importada(novas.Count, linhas.Count(l => !l.EhPagamento) - novas.Count);

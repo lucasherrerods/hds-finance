@@ -112,6 +112,9 @@ public class ImportarExtratoTestes
         public Task<bool> DefinirOcultaAsync(string chave, bool oculta, CancellationToken cancelamento = default) =>
             throw new NotSupportedException();
 
+        public Task<bool> DefinirOrigemAsync(string chave, string idExterno, DateOnly data, CancellationToken cancelamento = default) =>
+            throw new NotSupportedException();
+
         public Task<int> RemoverMesAsync(MesDeReferencia mes, CancellationToken cancelamento = default) =>
             throw new NotSupportedException();
     }

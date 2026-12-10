@@ -1,4 +1,5 @@
 import { ArrowDownLeft, ArrowUpRight, Clock, CreditCard, Equal, Eye, EyeOff, Hash, Search, SlidersHorizontal, Trash2, X, type LucideIcon } from 'lucide-react'
+import { motion } from 'motion/react'
 import { Fragment, useId, useState, type MouseEvent, type ReactNode } from 'react'
 import { Dialogo, formatarData, formatarDiaEMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco, useTelaPequena } from '../../shared'
 import type { GrupoDeCategoria, TransacaoCategorizada } from '../import'
@@ -58,6 +59,10 @@ const tipos: { valor: TipoDeFiltro; rotulo: string }[] = [
 const linha = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 md:table-row md:py-0'
 const celula = 'md:border-b md:border-borda md:py-3 md:pr-4 md:group-last:border-0'
 
+// Ao filtrar, a lista nova surge subindo de leve e os números trocam no lugar.
+const suave = [0.22, 1, 0.36, 1] as const
+const surgir = { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.3, ease: suave } }
+
 export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo: sufixoDoPeriodo = 'do mês', periodo, edicao, filtroInicial, historico = transacoes }: Props) {
   const [aberta, setAberta] = useState<TransacaoCategorizada | null>(null)
   const [filtros, setFiltros] = useState<Filtros>({ busca: '', categoria: '', ordem: 'recentes', banco: '', tipo: '', comOcultas: false, ...filtroInicial })
@@ -68,6 +73,9 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
   const visiveis = filtrarTransacoes(transacoes, filtros)
   const filtrada = temFiltro(filtros)
   const { soMovimento, ...totais } = filtrada ? totaisFiltrados(visiveis, filtros.categoria) : { ...totaisDoPeriodo, soMovimento: false }
+  // Na busca, só anima quando o resultado muda, para a lista não piscar a cada letra.
+  const daBusca = filtros.busca.trim() && visiveis.length
+  const chaveDaLista = [daBusca, filtros.categoria, filtros.grupo, filtros.banco, filtros.tipo, filtros.ordem, filtros.comOcultas].join('|')
   const sufixo = filtrada ? 'do filtro' : sufixoDoPeriodo
   // Por valor, os dias se misturam: aí a data volta para cada linha.
   const porDia = useTelaPequena() && (filtros.ordem === 'recentes' || filtros.ordem === 'antigas')
@@ -194,7 +202,9 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
         </label>
 
         {visiveis.length === 0 ? (
-          <p className="py-8 text-center text-texto-suave">Nenhuma transação encontrada.</p>
+          <motion.p {...surgir} className="py-8 text-center text-texto-suave">
+            Nenhuma transação encontrada.
+          </motion.p>
         ) : (
           <table role="table" aria-label="Transações" className="block w-full text-left md:table md:border-separate md:border-spacing-0">
             <thead role="rowgroup" className="hidden text-sm tracking-wider text-texto-suave uppercase md:table-header-group">
@@ -211,7 +221,7 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
                 )}
               </tr>
             </thead>
-            <tbody role="rowgroup" className="block md:table-row-group">
+            <motion.tbody key={chaveDaLista} {...surgir} role="rowgroup" className="block md:table-row-group">
               {(porDia ? agruparPorDia(visiveis) : [{ data: 'todas', rotulo: '', transacoes: visiveis }]).map((grupo) => (
                 <Fragment key={grupo.data}>
                   {porDia && (
@@ -226,7 +236,7 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
                   ))}
                 </Fragment>
               ))}
-            </tbody>
+            </motion.tbody>
           </table>
         )}
       </section>
@@ -363,7 +373,11 @@ function Indicador({ rotulo, sufixo, soNoComputador = false, icone: Icone, cor =
           {rotulo}
           {sufixo && <span className="hidden sm:inline"> {sufixo}</span>}
         </span>
-        <span className={`text-sm font-semibold tracking-tight tabular-nums sm:text-lg sm:tracking-normal ${cor}`}>{children}</span>
+        <span className={`text-sm font-semibold tracking-tight tabular-nums sm:text-lg sm:tracking-normal ${cor}`}>
+          <motion.span key={String(children)} {...surgir} className="inline-block">
+            {children}
+          </motion.span>
+        </span>
       </span>
     </div>
   )

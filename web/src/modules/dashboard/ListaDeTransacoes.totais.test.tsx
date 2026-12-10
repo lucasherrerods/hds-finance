@@ -57,6 +57,21 @@ describe('números da lista de transações', () => {
     expect(indicador('Despesas do filtro')).toHaveTextContent('150,50')
   })
 
+  it('a lista só é trocada, com a animação, quando o resultado muda', () => {
+    abrir()
+    const corpo = () => screen.getAllByRole('rowgroup').at(-1)
+    const busca = screen.getByRole('searchbox')
+
+    const inteira = corpo()
+    escolher('Categoria', 'Supermercado')
+    expect(corpo()).not.toBe(inteira)
+
+    fireEvent.change(busca, { target: { value: 'mercado' } })
+    const daBusca = corpo()
+    fireEvent.change(busca, { target: { value: 'mercado ' } })
+    expect(corpo()).toBe(daBusca)
+  })
+
   it('filtrando só investimentos, soma o que entrou e saiu, sem chamar de receita', () => {
     abrir()
     escolher('Categoria', 'Investimentos e transferências')

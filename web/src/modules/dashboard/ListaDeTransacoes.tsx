@@ -2,14 +2,14 @@ import { ArrowDownLeft, ArrowUpRight, Clock, CreditCard, Equal, Eye, EyeOff, Has
 import { Fragment, useId, useState, type MouseEvent, type ReactNode } from 'react'
 import { Dialogo, formatarData, formatarDiaEMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco, useTelaPequena } from '../../shared'
 import type { GrupoDeCategoria, TransacaoCategorizada } from '../import'
-import type { Totais } from './intervalo'
+import { totaisFiltrados, type Totais } from './intervalo'
 import { IconeDaCategoria } from './IconeDaCategoria'
 import { tomDaCategoria } from './iconesDeCategoria'
 import { Seletor } from './Seletor'
 import { Etiqueta } from './CategoriaDaTransacao'
 import { DetalheDaTransacao } from './DetalheDaTransacao'
 import { agruparPorDia } from './painel'
-import { bancosDe, categoriasDe, filtrarTransacoes, type Filtros, type Ordem, type TipoDeFiltro } from './periodos'
+import { bancosDe, categoriasDe, filtrarTransacoes, temFiltro, type Filtros, type Ordem, type TipoDeFiltro } from './periodos'
 
 /** Trocar a categoria e ocultar. Apagar só existe na área admin, onde há histórico guardado. */
 export type EdicaoDoHistorico = {
@@ -28,7 +28,7 @@ type Props = {
   transacoes: TransacaoCategorizada[]
   /** Vindo de outra aba, como Categorias: a lista já abre filtrada. */
   filtroInicial?: Partial<Filtros>
-  /** Os números do período, que vêm do fechamento da api quando o período é de meses inteiros. */
+  /** Os números do período sem filtro, que vêm do fechamento da api quando o período é de meses inteiros. */
   totais: Totais
   /** "do mês" ou "no período". */
   sufixo?: string
@@ -58,7 +58,7 @@ const tipos: { valor: TipoDeFiltro; rotulo: string }[] = [
 const linha = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 md:table-row md:py-0'
 const celula = 'md:border-b md:border-borda md:py-3 md:pr-4 md:group-last:border-0'
 
-export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', periodo, edicao, filtroInicial, historico = transacoes }: Props) {
+export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo: sufixoDoPeriodo = 'do mês', periodo, edicao, filtroInicial, historico = transacoes }: Props) {
   const [aberta, setAberta] = useState<TransacaoCategorizada | null>(null)
   const [filtros, setFiltros] = useState<Filtros>({ busca: '', categoria: '', ordem: 'recentes', banco: '', tipo: '', comOcultas: false, ...filtroInicial })
   const mudar = (parte: Partial<Filtros>) => setFiltros({ ...filtros, ...parte })
@@ -66,6 +66,9 @@ export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', peri
   const ocultas = transacoes.filter((t) => t.oculta).length
   const temCartao = transacoes.some((t) => t.noCartao)
   const visiveis = filtrarTransacoes(transacoes, filtros)
+  const filtrada = temFiltro(filtros)
+  const { soMovimento, ...totais } = filtrada ? totaisFiltrados(visiveis, filtros.categoria) : { ...totaisDoPeriodo, soMovimento: false }
+  const sufixo = filtrada ? 'do filtro' : sufixoDoPeriodo
   // Por valor, os dias se misturam: aí a data volta para cada linha.
   const porDia = useTelaPequena() && (filtros.ordem === 'recentes' || filtros.ordem === 'antigas')
   const idDaBusca = useId()
@@ -163,10 +166,10 @@ export function ListaDeTransacoes({ transacoes, totais, sufixo = 'do mês', peri
         <Indicador rotulo="Total" icone={Hash} soNoComputador>
           {visiveis.length}
         </Indicador>
-        <Indicador rotulo="Receitas" sufixo={sufixo} icone={ArrowDownLeft} cor="text-entrada">
+        <Indicador rotulo={soMovimento ? 'Entradas' : 'Receitas'} sufixo={sufixo} icone={ArrowDownLeft} cor="text-entrada">
           {formatarMoedaComSinal(totais.entradas, 'entrada')}
         </Indicador>
-        <Indicador rotulo="Despesas" sufixo={sufixo} icone={ArrowUpRight} cor="text-saida">
+        <Indicador rotulo={soMovimento ? 'Saídas' : 'Despesas'} sufixo={sufixo} icone={ArrowUpRight} cor="text-saida">
           {formatarMoedaComSinal(totais.saidas, 'saida')}
         </Indicador>
         {/* A cor segue o que venceu: sobrou é verde como as receitas, faltou é vermelho como as despesas. */}

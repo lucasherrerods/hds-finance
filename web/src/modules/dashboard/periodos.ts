@@ -67,6 +67,9 @@ function doTipo(t: TransacaoCategorizada, tipo: TipoDeFiltro = '') {
   }
 }
 
+/** Ordenar e mostrar ocultas não contam: não escolhem quais transações entram nas somas. */
+export const temFiltro = (f: Filtros) => Boolean(f.busca.trim() || f.categoria || f.grupo || f.banco || f.tipo)
+
 /** A api já manda da mais nova para a mais antiga; "antigas" inverte por data mantendo a ordem do mesmo dia. */
 export function filtrarTransacoes(transacoes: TransacaoCategorizada[], filtros: Filtros): TransacaoCategorizada[] {
   const busca = semAcento(filtros.busca.trim())

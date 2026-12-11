@@ -73,7 +73,7 @@ A categoria é a que você escolheu da última vez no mesmo estabelecimento; sem
 
 ## Notificações no celular (conta)
 
-O site avisa quando uma compra do atalho faz um grupo passar de 80% ou chegar ao limite do mês, traz o resumo da semana na segunda e conta quando o mês fica completo. Os avisos nunca mostram valores, porque aparecem na tela bloqueada.
+O site avisa quando uma compra do atalho faz um grupo passar de 80% ou chegar ao limite do mês, resume o dia à noite, lembra da conta que costuma cair amanhã, traz o resumo da semana na segunda e conta quando o mês fica completo. Cada tipo pode ser desligado em Seu perfil. Os avisos nunca mostram valores, porque aparecem na tela bloqueada.
 
 1. No iPhone (iOS 16.4 ou mais novo), abra o site no Safari e toque em Compartilhar → **Adicionar à Tela de Início**. No Android e no computador, esse passo é opcional.
 2. Abra pelo ícone novo, entre na conta e toque em **Ativar notificações**, em Seu perfil.

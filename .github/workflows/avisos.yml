@@ -1,18 +1,25 @@
-name: Resumo semanal
+name: Avisos
 
-# Toda segunda às 8h de Brasília. A api no Render dorme depois de 15 minutos parada e não tem relógio próprio,
-# então é este agendador que pede o resumo. Sem os segredos configurados, o job só avisa e termina.
+# Todo dia às 20h e toda segunda às 8h, de Brasília. A api no Render dorme depois de 15 minutos parada e não tem relógio próprio,
+# então é este agendador que pede os resumos. Sem os segredos configurados, o job só avisa e termina.
 on:
   schedule:
     - cron: "0 11 * * 1"
+    - cron: "0 23 * * *"
   workflow_dispatch:
+    inputs:
+      resumo:
+        description: Qual resumo pedir
+        type: choice
+        options: [resumo-diario, resumo-semanal]
 
 jobs:
   enviar:
     runs-on: ubuntu-latest
     steps:
-      - name: Pede o resumo da semana
+      - name: Pede o resumo
         env:
+          RESUMO: ${{ inputs.resumo || (github.event.schedule == '0 11 * * 1' && 'resumo-semanal' || 'resumo-diario') }}
           URL_DA_API: ${{ secrets.HDS_URL_DA_API }}
           TOKEN_DO_ATALHO: ${{ secrets.HDS_TOKEN_DO_ATALHO }}
         run: |
@@ -25,4 +32,4 @@ jobs:
           curl -sf -o /dev/null -w "%{http_code}\n" --max-time 90 -X POST \
             -H "Authorization: Bearer $TOKEN_DO_ATALHO" \
             -H "X-Hds-Admin: 1" \
-            "$URL_DA_API/admin/atalho/resumo-semanal"
+            "$URL_DA_API/admin/atalho/$RESUMO"

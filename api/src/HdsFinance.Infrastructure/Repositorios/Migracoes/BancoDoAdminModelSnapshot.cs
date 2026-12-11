@@ -46,6 +46,19 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.ToTable("Aparelhos");
                 });
 
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.AvisoDesligado", b =>
+                {
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Tipo")
+                        .HasColumnType("text");
+
+                    b.HasKey("UsuarioId", "Tipo");
+
+                    b.ToTable("AvisosDesligados");
+                });
+
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.CategoriaAprendidaSalva", b =>
                 {
                     b.Property<Guid>("UsuarioId")

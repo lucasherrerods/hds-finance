@@ -1,4 +1,5 @@
 using HdsFinance.Application.Acesso;
+using HdsFinance.Application.Admin;
 using HdsFinance.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -142,6 +143,14 @@ public sealed class AparelhoDaConta : IDoUsuario
     public DateTimeOffset CriadoEm { get; set; }
 }
 
+/// <summary>Um tipo de notificação que a conta não quer. Sem linha, está ligado.</summary>
+public sealed class AvisoDesligado : IDoUsuario
+{
+    public Guid UsuarioId { get; set; }
+
+    public TipoDeAviso Tipo { get; set; }
+}
+
 /// <summary>
 /// O banco Postgres das contas. Guarda só o que quem entrou escolheu salvar, nunca o que passa pela demonstração.
 /// Toda consulta enxerga só as linhas do <see cref="UsuarioAtual"/>, e toda linha nova ganha o id dele.
@@ -170,6 +179,8 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
 
     public DbSet<AparelhoDaConta> Aparelhos => Set<AparelhoDaConta>();
 
+    public DbSet<AvisoDesligado> AvisosDesligados => Set<AvisoDesligado>();
+
     protected override void OnModelCreating(ModelBuilder modelo)
     {
         modelo.Entity<TransacaoSalva>(t =>
@@ -184,6 +195,11 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
         modelo.Entity<OrcamentoSalvo>().HasKey(o => new { o.UsuarioId, o.Grupo });
         modelo.Entity<RecorrenteSalvo>().HasKey(r => new { r.UsuarioId, r.Chave });
         modelo.Entity<AparelhoDaConta>().HasKey(a => new { a.UsuarioId, a.Endereco });
+        modelo.Entity<AvisoDesligado>(a =>
+        {
+            a.HasKey(x => new { x.UsuarioId, x.Tipo });
+            a.Property(x => x.Tipo).HasConversion<string>();
+        });
         modelo.Entity<TokenDoAtalhoSalvo>().HasIndex(t => t.Resumo).IsUnique();
         modelo.Entity<ExtratoImportado>().HasIndex(e => e.UsuarioId);
         modelo.Entity<TokenDoAtalhoSalvo>().HasIndex(t => t.UsuarioId);
@@ -201,6 +217,7 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
         Filtrar<TokenDoAtalhoSalvo>(modelo);
         Filtrar<RecorrenteSalvo>(modelo);
         Filtrar<AparelhoDaConta>(modelo);
+        Filtrar<AvisoDesligado>(modelo);
     }
 
     // O filtro lê o usuário desta instância a cada consulta, inclusive em ExecuteUpdate e ExecuteDelete.

@@ -55,6 +55,7 @@ public sealed class UsuariosPostgres(BancoDoAdmin banco, TimeProvider? tempo = n
         await Mudar<RecorrenteSalvo>(Guid.Empty, id, cancelamento);
         await Mudar<TokenDoAtalhoSalvo>(Guid.Empty, id, cancelamento);
         await Mudar<AparelhoDaConta>(Guid.Empty, id, cancelamento);
+        await Mudar<AvisoDesligado>(Guid.Empty, id, cancelamento);
         await transacao.CommitAsync(cancelamento);
     }
 
@@ -69,6 +70,7 @@ public sealed class UsuariosPostgres(BancoDoAdmin banco, TimeProvider? tempo = n
         await Apagar<RecorrenteSalvo>(id, cancelamento);
         await Apagar<TokenDoAtalhoSalvo>(id, cancelamento);
         await Apagar<AparelhoDaConta>(id, cancelamento);
+        await Apagar<AvisoDesligado>(id, cancelamento);
         await banco.Usuarios.Where(u => u.Id == id).ExecuteDeleteAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
     }

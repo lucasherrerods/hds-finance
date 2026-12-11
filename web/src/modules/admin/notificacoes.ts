@@ -1,4 +1,4 @@
-import { ativarAparelho, buscarNotificacoes, desativarAparelho } from './api'
+import { ativarAparelho, buscarNotificacoes, desativarAparelho, type TipoDeAviso } from './api'
 
 /**
  * - desligada: o servidor não tem as chaves, então não há o que oferecer.
@@ -7,7 +7,7 @@ import { ativarAparelho, buscarNotificacoes, desativarAparelho } from './api'
  */
 export type SituacaoDasNotificacoes = 'desligada' | 'instalar' | 'sem-suporte' | 'bloqueada' | 'inativa' | 'ativa'
 
-export type EstadoDasNotificacoes = { situacao: SituacaoDasNotificacoes; chave: string | null }
+export type EstadoDasNotificacoes = { situacao: SituacaoDasNotificacoes; chave: string | null; desligados: TipoDeAviso[] }
 
 const NAO_DEU = 'Não foi possível ativar as notificações neste aparelho. Tente de novo.'
 
@@ -25,8 +25,8 @@ async function inscricaoAtual(): Promise<PushSubscription | null> {
 export async function lerNotificacoes(): Promise<{ ok: true; estado: EstadoDasNotificacoes } | { ok: false; mensagem: string }> {
   const resposta = await buscarNotificacoes()
   if (!resposta.ok) return resposta
-  const { chavePublica: chave, aparelhos } = resposta.notificacoes
-  return { ok: true, estado: { chave, situacao: await situacaoAtual(chave, aparelhos) } }
+  const { chavePublica: chave, aparelhos, desligados } = resposta.notificacoes
+  return { ok: true, estado: { chave, desligados, situacao: await situacaoAtual(chave, aparelhos) } }
 }
 
 async function situacaoAtual(chave: string | null, aparelhos: string[]): Promise<SituacaoDasNotificacoes> {

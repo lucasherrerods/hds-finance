@@ -6,6 +6,7 @@ using HdsFinance.Api.Admin;
 using HdsFinance.Application.Acesso;
 using HdsFinance.Application.Admin;
 using HdsFinance.Domain;
+using HdsFinance.Infrastructure;
 using HdsFinance.Infrastructure.Repositorios;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -641,7 +642,7 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         (await ana.PostAsJsonAsync("/admin/notificacoes/ativar", celular with { endereco = "http://interno" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await ana.PostAsJsonAsync("/admin/notificacoes/ativar", celular)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        (await ana.GetStringAsync("/admin/notificacoes")).Should().Be("""{"chavePublica":"chave-publica","aparelhos":["https://push.exemplo/ana"]}""");
+        (await ana.GetStringAsync("/admin/notificacoes")).Should().Be("""{"chavePublica":"chave-publica","aparelhos":["https://push.exemplo/ana"],"desligados":[]}""");
         (await beto.GetStringAsync("/admin/notificacoes")).Should().Contain("\"aparelhos\":[]");
         (await ana.GetStringAsync("/admin/conta/dados")).Should().Contain("https://push.exemplo/ana").And.NotContain("segredo");
 
@@ -658,7 +659,7 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         {
             var cliente = await ClienteLogadoAsync(email: email);
             await cliente.PostAsJsonAsync("/admin/notificacoes/ativar", new { endereco = $"https://push.exemplo/{email}", chavePublica = "c", segredo = "s" });
-            var hoje = DateOnly.FromDateTime(DateTime.Now);
+            var hoje = DateOnly.FromDateTime(new RelogioDeBrasilia().GetLocalNow().DateTime);
             var domingo = hoje.AddDays(-(((int)hoje.DayOfWeek + 6) % 7) - 1);
             await cliente.PostAsJsonAsync("/admin/faturas/aberta", new
             {
@@ -675,6 +676,29 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
             ("https://push.exemplo/ana@exemplo.com", "2 compras na semana. Toque para ver."),
             ("https://push.exemplo/beto@exemplo.com", "1 compra na semana. Toque para ver."),
         });
+    }
+
+    [Fact]
+    public async Task O_resumo_diario_avisa_so_quem_teve_compra_e_nao_desligou_o_aviso()
+    {
+        var dono = await ClienteLogadoAsync();
+        var token = await CriarTokenAsync(dono);
+        await ClienteDoAtalho(token).PostAsJsonAsync("/admin/atalho/lancamentos", new { valor = "R$ 10,00", estabelecimento = "Padaria" });
+        await dono.PostAsJsonAsync("/admin/notificacoes/ativar", new { endereco = "https://push.exemplo/dono", chavePublica = "c", segredo = "s" });
+        var semCompra = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        await semCompra.PostAsJsonAsync("/admin/notificacoes/ativar", new { endereco = "https://push.exemplo/ana", chavePublica = "c", segredo = "s" });
+        _push.Enviados.Clear();
+
+        (await ClienteDoAtalho(null).PostAsync("/admin/atalho/resumo-diario", null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await ClienteDoAtalho(token).PostAsync("/admin/atalho/resumo-diario", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        _push.Enviados.Should().ContainSingle().Which.Aviso.Texto.Should().Be("1 compra no Apple Pay hoje.");
+
+        (await dono.PutAsJsonAsync("/admin/notificacoes/avisos", new { tipo = "Dia", ligado = false })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await dono.PutAsJsonAsync("/admin/notificacoes/avisos", new { tipo = "1", ligado = false })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await dono.GetStringAsync("/admin/notificacoes")).Should().Contain("\"desligados\":[\"Dia\"]");
+        (await dono.GetStringAsync("/admin/conta/dados")).Should().Contain("\"avisosDesligados\":[\"Dia\"]");
+        await ClienteDoAtalho(token).PostAsync("/admin/atalho/resumo-diario", null);
+        _push.Enviados.Should().ContainSingle();
     }
 
     [Fact]

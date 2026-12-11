@@ -59,18 +59,23 @@ public class AvisosDaContaTestes
     private readonly IRepositorioDeTransacoes _transacoes = Substitute.For<IRepositorioDeTransacoes>();
     private readonly IRepositorioDeOrcamentos _orcamentos = Substitute.For<IRepositorioDeOrcamentos>();
 
+    private readonly IRepositorioDeRecorrentes _recorrentes = Substitute.For<IRepositorioDeRecorrentes>();
+    private readonly IRepositorioDeAvisosDesligados _desligados = Substitute.For<IRepositorioDeAvisosDesligados>();
+
     // Segunda-feira.
     private readonly FakeTimeProvider _tempo = new(new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero));
 
     public AvisosDaContaTestes()
     {
         _transacoes.ListarAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _recorrentes.ListarAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _desligados.ListarAsync(Arg.Any<CancellationToken>()).Returns([]);
         _orcamentos.ListarAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<string, decimal> { ["Transporte"] = 100m });
     }
 
     private NotificarAparelhos Notificar() => new(_aparelhos, _canal, _tempo);
 
-    private AvisosDaConta Avisos() => new(Notificar(), _transacoes, _orcamentos, _registro, Categorizador.Padrao, _tempo);
+    private AvisosDaConta Avisos() => new(Notificar(), _transacoes, _orcamentos, _recorrentes, _desligados, _registro, Categorizador.Padrao, _tempo);
 
     private Task ComCelularAsync() => _aparelhos.GuardarAsync(Celular, _tempo.GetUtcNow());
 
@@ -137,6 +142,53 @@ public class AvisosDaContaTestes
         await Avisos().SemanaAsync();
 
         _canal.Enviados.Should().ContainSingle().Which.Aviso.Should().Be(new Aviso("Sua semana de 30/11 a 06/12", esperado, "/painel"));
+    }
+
+    [Fact]
+    public async Task O_aviso_do_dia_junta_as_compras_e_a_conta_de_amanha()
+    {
+        await ComCelularAsync();
+        _transacoes.ListarAsync(Arg.Any<CancellationToken>()).Returns([LancamentoRapido.Criar(new DateOnly(2026, 12, 7), 10m, "Padaria", null, "a")]);
+        _recorrentes.ListarAsync(Arg.Any<CancellationToken>()).Returns([new RecorrenteDefinida("Internet", Valor: 100m, Dia: 8)]);
+
+        await Avisos().DiaAsync();
+
+        _canal.Enviados.Should().ContainSingle().Which.Aviso.Should().Be(
+            new Aviso("Seu dia", "1 compra no Apple Pay hoje. Amanhã costuma cair: Internet.", "/painel"));
+    }
+
+    [Fact]
+    public async Task Dia_sem_compra_nem_conta_chegando_nao_gera_aviso()
+    {
+        await ComCelularAsync();
+
+        await Avisos().DiaAsync();
+
+        _canal.Enviados.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(3, true, 60, 0, "Seu dia", "3 compras no Apple Pay hoje, 60% do que dava para gastar.")]
+    [InlineData(1, false, 130, 0, "Seu dia", "1 compra hoje, acima do que dava para gastar.")]
+    [InlineData(0, false, null, 2, "Conta chegando", "Amanhã costuma cair: Conta 1 e Conta 2.")]
+    [InlineData(0, false, null, 4, "Conta chegando", "Amanhã costuma cair: Conta 1, Conta 2 e mais 2.")]
+    public void O_texto_do_dia_nao_traz_valores(int compras, bool soDoAtalho, int? percentual, int contas, string titulo, string texto) =>
+        TextoDosAvisos.Dia(new ResumoDoDia(compras, soDoAtalho, percentual, Enumerable.Range(1, contas).Select(i => $"Conta {i}").ToList()))
+            .Should().Be(new Aviso(titulo, texto, "/painel"));
+
+    [Fact]
+    public async Task Cada_tipo_desligado_para_de_avisar()
+    {
+        await ComCelularAsync();
+        _desligados.ListarAsync(Arg.Any<CancellationToken>()).Returns(Enum.GetValues<TipoDeAviso>());
+        _transacoes.ListarAsync(Arg.Any<CancellationToken>()).Returns([Viagem(50, 2), Viagem(50, 7)]);
+
+        await Avisos().OrcamentoAsync([], Viagem(200));
+        await Avisos().DiaAsync();
+        await Avisos().SemanaAsync();
+        await Avisos().FechamentoAsync(new ResultadoDoFechamento.Enviado(new MesDeReferencia(2026, 11)), recebeEmail: true);
+
+        _canal.Enviados.Should().BeEmpty();
     }
 
     [Fact]

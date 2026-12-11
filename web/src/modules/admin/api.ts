@@ -296,7 +296,9 @@ export async function perguntar(pergunta: string): Promise<{ ok: true; resposta:
 }
 
 /** Sem chave, o servidor não tem notificações. Os aparelhos são os endereços de push que a conta já ativou. */
-export type NotificacoesDaConta = { chavePublica: string | null; aparelhos: string[] }
+export type NotificacoesDaConta = { chavePublica: string | null; aparelhos: string[]; desligados: TipoDeAviso[] }
+
+export type TipoDeAviso = 'Limite' | 'Dia' | 'Semana' | 'Fechamento'
 
 export type Aparelho = { endereco: string; chavePublica: string; segredo: string }
 
@@ -305,6 +307,13 @@ export async function buscarNotificacoes(): Promise<{ ok: true; notificacoes: No
   if (!resposta) return falhaSemServidor
   if (resposta.ok) return { ok: true, notificacoes: (await resposta.json()) as NotificacoesDaConta }
   return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível ler as notificações.') }
+}
+
+/** Vale para todos os aparelhos da conta. */
+export async function ligarAviso(tipo: TipoDeAviso, ligado: boolean): Promise<{ ok: true } | Falha> {
+  const resposta = await chamarAdmin('/notificacoes/avisos', { method: 'PUT', ...json({ tipo, ligado }) })
+  if (!resposta) return falhaSemServidor
+  return resposta.ok ? { ok: true } : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível mudar este aviso.') }
 }
 
 export async function ativarAparelho(aparelho: Aparelho): Promise<{ ok: true } | Falha> {

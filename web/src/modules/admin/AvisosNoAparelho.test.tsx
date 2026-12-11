@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AvisosNoAparelho } from './AvisosNoAparelho'
 import { desativarNotificacoes } from './notificacoes'
 
-vi.mock('./api', () => ({ buscarNotificacoes: vi.fn(), ativarAparelho: vi.fn(), desativarAparelho: vi.fn() }))
+vi.mock('./api', () => ({ buscarNotificacoes: vi.fn(), ligarAviso: vi.fn(), ativarAparelho: vi.fn(), desativarAparelho: vi.fn() }))
 const api = await import('./api')
 
 const ENDERECO = 'https://push.exemplo/novo'
@@ -29,7 +29,7 @@ function comPush({ permissao = 'default', resposta = 'granted', inscricao = null
 }
 
 const servidor = (chavePublica: string | null, aparelhos: string[] = []) =>
-  vi.mocked(api.buscarNotificacoes).mockResolvedValue({ ok: true, notificacoes: { chavePublica, aparelhos } })
+  vi.mocked(api.buscarNotificacoes).mockResolvedValue({ ok: true, notificacoes: { chavePublica, aparelhos, desligados: ['Semana'] } })
 
 beforeEach(() => {
   vi.mocked(api.ativarAparelho).mockResolvedValue({ ok: true })
@@ -89,6 +89,26 @@ describe('AvisosNoAparelho', () => {
     render(<AvisosNoAparelho />)
 
     expect(await screen.findByRole('button', { name: 'Desativar' })).toBeInTheDocument()
+  })
+
+  it('liga e desliga cada aviso, e volta atrás quando o servidor recusa', async () => {
+    comPush({ permissao: 'granted', inscricao: criarInscricao(ENDERECO) })
+    servidor('chave', [ENDERECO])
+    vi.mocked(api.ligarAviso).mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, mensagem: 'Não mudou.' })
+    render(<AvisosNoAparelho />)
+
+    const semana = await screen.findByRole('switch', { name: 'Resumo da semana' })
+    const dia = screen.getByRole('switch', { name: 'Seu dia' })
+    expect(semana).not.toBeChecked()
+    expect(dia).toBeChecked()
+
+    fireEvent.click(semana)
+    expect(semana).toBeChecked()
+    expect(api.ligarAviso).toHaveBeenCalledWith('Semana', true)
+
+    fireEvent.click(dia)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não mudou.')
+    expect(dia).toBeChecked()
   })
 
   it('explica o que fazer quando a pessoa nega a permissão', async () => {

@@ -40,7 +40,7 @@ public static class FaturaAberta
             if (!repetidas.Contains(compra) && usadas.Add(guardada))
             {
                 repetidas.Add(compra);
-                if (conhecidas[guardada] is { Provisoria: true } aviso && !VeioDoPrint(aviso))
+                if (conhecidas[guardada] is var aviso && LancamentoRapido.VeioDoAtalho(aviso))
                 {
                     doAtalho[aviso.ChaveDeDeduplicacao] = aviso with { Data = compras[compra].Data, IdExterno = compras[compra].IdExterno };
                 }
@@ -68,5 +68,5 @@ public static class FaturaAberta
 
     /// <summary>O print e a fatura trazem a data do banco; só o aviso do atalho pode divergir em alguns dias.</summary>
     private static bool MesmoDia(Transacao guardada, DateOnly lida) =>
-        guardada.Provisoria && !VeioDoPrint(guardada) ? LancamentoRapido.DataProxima(guardada.Data, lida) : guardada.Data == lida;
+        LancamentoRapido.VeioDoAtalho(guardada) ? LancamentoRapido.DataProxima(guardada.Data, lida) : guardada.Data == lida;
 }

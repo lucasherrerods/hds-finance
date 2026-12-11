@@ -35,7 +35,7 @@ public static class Composicao
         services.AddSingleton<ILeitorDeExtrato, LeitorCsvPorBanco>();
         services.AddSingleton(new ClassificadorDeTipo(configuracao.GetSection("TermosDeTransferenciaPropria").Get<string[]>()));
         services.AddSingleton(RegrasDaConfiguracao(configuracao));
-        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<TimeProvider, RelogioDeBrasilia>();
         services.AddSingleton<IGeradorDeRelatorio, RelatorioQuestPdf>();
         services.AddSingleton<GerarRelatorio>();
 
@@ -127,6 +127,7 @@ public static class Composicao
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
             .RemoveAllLoggers();
         services.AddScoped<IRepositorioDeAparelhos, AparelhosPostgres>();
+        services.AddScoped<IRepositorioDeAvisosDesligados, AvisosDesligadosPostgres>();
         services.AddScoped<NotificarAparelhos>();
         services.AddScoped<AvisosDaConta>();
 

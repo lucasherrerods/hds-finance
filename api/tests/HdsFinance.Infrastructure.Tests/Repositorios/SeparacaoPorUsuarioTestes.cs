@@ -141,6 +141,7 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
             await new RegistroPostgres(banco).RegistrarExtratoAsync(new DateOnly(2026, 10, 31), 10m);
             await new TokensDoAtalhoPostgres(banco).CriarAsync("Atalho", $"resumo-{id}", DateTimeOffset.UnixEpoch);
             await new AparelhosPostgres(banco).GuardarAsync(Celular, DateTimeOffset.UnixEpoch);
+            await new AvisosDesligadosPostgres(banco).DefinirAsync(TipoDeAviso.Dia, ligado: false);
         }
 
         await using (var banco = NovoBanco(null))
@@ -154,6 +155,7 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
             (await new RepositorioPostgres(daAna).ListarAsync()).Should().BeEmpty();
             (await new OrcamentosPostgres(daAna).ListarAsync()).Should().BeEmpty();
             (await new AparelhosPostgres(daAna).ListarAsync()).Should().BeEmpty();
+            (await new AvisosDesligadosPostgres(daAna).ListarAsync()).Should().BeEmpty();
             (await new RegistroPostgres(daAna).CoberturaAsync()).CobertoAte.Should().BeNull();
         }
 
@@ -184,6 +186,30 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
         (await new AparelhosPostgres(daAna).ListarAsync()).Should().Equal(new AparelhoSalvo(Celular with { Segredo = "outro" }, DateTimeOffset.UnixEpoch));
         await using var semUsuario = NovoBanco(null);
         (await new UsuariosPostgres(semUsuario).ComAparelhosAsync()).Should().Equal(ana);
+    }
+
+    [Fact]
+    public async Task Desligar_um_aviso_vale_so_para_a_propria_conta()
+    {
+        var ana = await EntrarAsync(Ana);
+        var beto = await EntrarAsync(Beto);
+        await using (var banco = NovoBanco(ana))
+        {
+            await new AvisosDesligadosPostgres(banco).DefinirAsync(TipoDeAviso.Dia, ligado: false);
+            await new AvisosDesligadosPostgres(banco).DefinirAsync(TipoDeAviso.Dia, ligado: false);
+            await new AvisosDesligadosPostgres(banco).DefinirAsync(TipoDeAviso.Semana, ligado: true);
+        }
+
+        await using (var banco = NovoBanco(beto))
+        {
+            (await new AvisosDesligadosPostgres(banco).ListarAsync()).Should().BeEmpty();
+            await new AvisosDesligadosPostgres(banco).DefinirAsync(TipoDeAviso.Dia, ligado: true);
+        }
+
+        await using var daAna = NovoBanco(ana);
+        (await new AvisosDesligadosPostgres(daAna).ListarAsync()).Should().Equal(TipoDeAviso.Dia);
+        await new AvisosDesligadosPostgres(daAna).DefinirAsync(TipoDeAviso.Dia, ligado: true);
+        (await new AvisosDesligadosPostgres(daAna).ListarAsync()).Should().BeEmpty();
     }
 
     [Fact]

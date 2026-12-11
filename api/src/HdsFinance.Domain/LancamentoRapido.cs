@@ -79,6 +79,9 @@ public static class LancamentoRapido
             .ToList();
     }
 
+    /// <summary>O print também é provisório, mas não foi avisado na hora.</summary>
+    internal static bool VeioDoAtalho(Transacao t) => t.Provisoria && !FaturaAberta.VeioDoPrint(t);
+
     internal static bool DataProxima(DateOnly doAviso, DateOnly doBanco) =>
         doBanco >= doAviso.AddDays(-DiasAntes) && doBanco <= doAviso.AddDays(DiasDepois);
 

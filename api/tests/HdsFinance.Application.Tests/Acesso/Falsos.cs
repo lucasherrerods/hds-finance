@@ -59,6 +59,9 @@ internal sealed class UsuariosFalsos : IRepositorioDeUsuarios
     public Task<Usuario?> PorEmailAsync(string email, CancellationToken cancelamento = default) =>
         Task.FromResult(PorGoogle.Values.FirstOrDefault(u => u.Email == email.Trim().ToLowerInvariant()));
 
+    public Task<IReadOnlyList<Guid>> ComAparelhosAsync(CancellationToken cancelamento = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>([]);
+
     public Task AdotarDadosSemDonoAsync(Guid id, CancellationToken cancelamento = default)
     {
         Adotaram.Add(id);

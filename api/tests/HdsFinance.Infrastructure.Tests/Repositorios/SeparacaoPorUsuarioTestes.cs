@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using FluentAssertions;
 using HdsFinance.Application.Acesso;
+using HdsFinance.Application.Admin;
 using HdsFinance.Domain;
 using HdsFinance.Infrastructure.Repositorios;
 using Microsoft.Data.Sqlite;
@@ -14,6 +15,8 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
     private static readonly IdentidadeDoGoogle Ana = new("google-ana", "ana@exemplo.com", "Ana", "https://exemplo.com/ana.png");
     private static readonly IdentidadeDoGoogle Beto = new("google-beto", "beto@exemplo.com", "Beto", null);
     private static readonly Transacao Mercado = new(new DateOnly(2026, 10, 3), -80m, "Mercado", TipoDeTransacao.Comum);
+
+    private static readonly Aparelho Celular = new("https://web.push.apple.com/abc", "chave", "segredo");
 
     public SeparacaoPorUsuarioTestes()
     {
@@ -137,6 +140,8 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
             await new OrcamentosPostgres(banco).DefinirAsync("Casa", 500m);
             await new RegistroPostgres(banco).RegistrarExtratoAsync(new DateOnly(2026, 10, 31), 10m);
             await new TokensDoAtalhoPostgres(banco).CriarAsync("Atalho", $"resumo-{id}", DateTimeOffset.UnixEpoch);
+            await new AparelhosPostgres(banco).GuardarAsync(Celular, DateTimeOffset.UnixEpoch);
+            await new AvisosDesligadosPostgres(banco).DefinirAsync(TipoDeAviso.Dia, ligado: false);
         }
 
         await using (var banco = NovoBanco(null))
@@ -149,12 +154,62 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
         {
             (await new RepositorioPostgres(daAna).ListarAsync()).Should().BeEmpty();
             (await new OrcamentosPostgres(daAna).ListarAsync()).Should().BeEmpty();
+            (await new AparelhosPostgres(daAna).ListarAsync()).Should().BeEmpty();
+            (await new AvisosDesligadosPostgres(daAna).ListarAsync()).Should().BeEmpty();
             (await new RegistroPostgres(daAna).CoberturaAsync()).CobertoAte.Should().BeNull();
         }
 
         await using var doBeto = NovoBanco(beto);
         (await new RepositorioPostgres(doBeto).ListarAsync()).Should().Equal(Mercado);
         (await new TokensDoAtalhoPostgres(doBeto).ListarAsync()).Should().HaveCount(1);
+        (await new AparelhosPostgres(doBeto).ListarAsync()).Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task Cada_usuario_ve_e_remove_so_os_proprios_aparelhos()
+    {
+        var ana = await EntrarAsync(Ana);
+        var beto = await EntrarAsync(Beto);
+        await using (var banco = NovoBanco(ana))
+        {
+            await new AparelhosPostgres(banco).GuardarAsync(Celular, DateTimeOffset.UnixEpoch);
+            await new AparelhosPostgres(banco).GuardarAsync(Celular with { Segredo = "outro" }, DateTimeOffset.UnixEpoch);
+        }
+
+        await using (var banco = NovoBanco(beto))
+        {
+            (await new AparelhosPostgres(banco).ListarAsync()).Should().BeEmpty();
+            await new AparelhosPostgres(banco).RemoverAsync(Celular.Endereco);
+        }
+
+        await using var daAna = NovoBanco(ana);
+        (await new AparelhosPostgres(daAna).ListarAsync()).Should().Equal(new AparelhoSalvo(Celular with { Segredo = "outro" }, DateTimeOffset.UnixEpoch));
+        await using var semUsuario = NovoBanco(null);
+        (await new UsuariosPostgres(semUsuario).ComAparelhosAsync()).Should().Equal(ana);
+    }
+
+    [Fact]
+    public async Task Desligar_um_aviso_vale_so_para_a_propria_conta()
+    {
+        var ana = await EntrarAsync(Ana);
+        var beto = await EntrarAsync(Beto);
+        await using (var banco = NovoBanco(ana))
+        {
+            await new AvisosDesligadosPostgres(banco).DefinirAsync(TipoDeAviso.Dia, ligado: false);
+            await new AvisosDesligadosPostgres(banco).DefinirAsync(TipoDeAviso.Dia, ligado: false);
+            await new AvisosDesligadosPostgres(banco).DefinirAsync(TipoDeAviso.Semana, ligado: true);
+        }
+
+        await using (var banco = NovoBanco(beto))
+        {
+            (await new AvisosDesligadosPostgres(banco).ListarAsync()).Should().BeEmpty();
+            await new AvisosDesligadosPostgres(banco).DefinirAsync(TipoDeAviso.Dia, ligado: true);
+        }
+
+        await using var daAna = NovoBanco(ana);
+        (await new AvisosDesligadosPostgres(daAna).ListarAsync()).Should().Equal(TipoDeAviso.Dia);
+        await new AvisosDesligadosPostgres(daAna).DefinirAsync(TipoDeAviso.Dia, ligado: true);
+        (await new AvisosDesligadosPostgres(daAna).ListarAsync()).Should().BeEmpty();
     }
 
     [Fact]

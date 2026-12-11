@@ -58,7 +58,19 @@ public sealed record TransacaoExportadaJson(DateOnly Data, string Descricao, dec
 
 public sealed record DadosDaContaJson(
     UsuarioJson Usuario, IReadOnlyList<TransacaoExportadaJson> Transacoes, IReadOnlyDictionary<string, decimal> Orcamentos,
-    IReadOnlyList<RecorrenteDefinida> Recorrentes, IReadOnlyList<CategoriaAprendida> CategoriasAprendidas);
+    IReadOnlyList<RecorrenteDefinida> Recorrentes, IReadOnlyList<CategoriaAprendida> CategoriasAprendidas,
+    IReadOnlyList<AparelhoExportadoJson> Aparelhos, IReadOnlyList<string> AvisosDesligados);
+
+/// <summary>Sem as chaves do aparelho: elas só servem para cifrar os avisos.</summary>
+public sealed record AparelhoExportadoJson(string Endereco, DateTimeOffset Desde);
+
+/// <summary>A chave é nula quando o servidor não tem notificações. Os endereços dizem se este navegador já está ativo na conta.</summary>
+public sealed record NotificacoesJson(string? ChavePublica, IReadOnlyList<string> Aparelhos, IReadOnlyList<string> Desligados);
+
+/// <summary>Tipo é Limite, Dia, Semana ou Fechamento.</summary>
+public sealed record AvisoLigadoJson(string? Tipo, bool Ligado);
+
+public sealed record AparelhoJson(string? Endereco, string? ChavePublica, string? Segredo);
 
 public sealed record CategoriaDaTransacaoJson(string Chave, string? Categoria);
 
@@ -107,7 +119,7 @@ public static class RotasDoAdmin
 
     /// <summary>As rotas que o atalho do iPhone chama com o token dele; o resto do /admin só abre com a sessão.</summary>
     private static readonly HashSet<string> RotasDoToken =
-        ["/admin/atalho/lancamentos", "/admin/atalho/resumo", "/admin/atalho/resumo-semanal"];
+        ["/admin/atalho/lancamentos", "/admin/atalho/resumo", "/admin/atalho/resumo-semanal", "/admin/atalho/resumo-diario"];
 
     /// <summary>
     /// Toda rota do admin exige este cabeçalho. Um site de fora não consegue mandá-lo sem passar pelo CORS,
@@ -173,8 +185,9 @@ public static class RotasDoAdmin
         var atalho = admin.MapGroup("/atalho").AddEndpointFilter(ExigirTokenDoAtalhoAsync);
         atalho.MapPost("/lancamentos", RegistrarCompraDoAtalhoAsync);
         atalho.MapGet("/resumo", ResumoDoWidgetAsync);
-        // Chamado toda segunda por um agendador de fora: a api pode estar dormindo e não tem relógio próprio.
+        // Chamados por um agendador de fora: a api pode estar dormindo e não tem relógio próprio.
         atalho.MapPost("/resumo-semanal", EnviarResumoSemanalAsync).AddEndpointFilter(ExigirDonoAsync);
+        atalho.MapPost("/resumo-diario", EnviarResumoDiarioAsync).AddEndpointFilter(ExigirDonoAsync);
 
         var protegidas = admin.MapGroup(string.Empty).AddEndpointFilter(ExigirUsuarioAsync);
         protegidas.MapGet("/conta/dados", ExportarAsync);
@@ -182,6 +195,11 @@ public static class RotasDoAdmin
         protegidas.MapGet("/atalho/tokens", ListarTokensAsync);
         protegidas.MapPost("/atalho/tokens", CriarTokenAsync);
         protegidas.MapDelete("/atalho/tokens/{id:int}", RevogarTokenAsync);
+        protegidas.MapGet("/notificacoes", NotificacoesAsync);
+        protegidas.MapPost("/notificacoes/ativar", AtivarNotificacoesAsync);
+        protegidas.MapPut("/notificacoes/avisos", LigarAvisoAsync);
+        // POST com corpo: o endereço do aparelho na URL iria parar nos logs de acesso.
+        protegidas.MapPost("/notificacoes/desativar", DesativarNotificacoesAsync);
         protegidas.MapGet("/historico", HistoricoAsync);
         protegidas.MapPost("/extratos", AdicionarExtratoAsync)
             .WithMetadata(new RequestSizeLimitAttribute(RotasDaDemonstracao.TamanhoMaximoDoArquivo + 64 * 1024));
@@ -236,7 +254,7 @@ public static class RotasDoAdmin
     private static async ValueTask<object?> ExigirDonoAsync(EndpointFilterInvocationContext contexto, EndpointFilterDelegate proximo) =>
         contexto.HttpContext.RequestServices.GetRequiredService<UsuarioAtual>().Dono
             ? await proximo(contexto)
-            : Results.Problem(title: "Envio por e-mail indisponível", detail: "O envio por e-mail é só da conta do dono.", statusCode: StatusCodes.Status403Forbidden);
+            : Results.Problem(title: "Envio indisponível", detail: "Só a conta do dono pede este envio.", statusCode: StatusCodes.Status403Forbidden);
 
     private static IResult NaoAutenticado() =>
         Results.Problem(title: "Não autenticado", detail: "Entre com a sua conta do Google.", statusCode: StatusCodes.Status401Unauthorized);
@@ -304,7 +322,9 @@ public static class RotasDoAdmin
             ? Results.Json(
                 new DadosDaContaJson(UsuarioJsonDe(dados.Usuario, atual.Dono), dados.Transacoes
                     .Select(t => new TransacaoExportadaJson(t.Data, t.Descricao, t.Valor, t.Tipo.ToString(), t.Categoria, t.Oculta, t.Banco.ToString())).ToList(), dados.Orcamentos,
-                    dados.Recorrentes, dados.CategoriasAprendidas),
+                    dados.Recorrentes, dados.CategoriasAprendidas,
+                    dados.Aparelhos.Select(a => new AparelhoExportadoJson(a.Aparelho.Endereco, a.CriadoEm)).ToList(),
+                    Nomes(dados.AvisosDesligados)),
                 contentType: "application/json",
                 statusCode: StatusCodes.Status200OK)
             : NaoAutenticado();
@@ -372,10 +392,65 @@ public static class RotasDoAdmin
             : new WidgetJson(null, null, null, null, null));
     }
 
-    private static async Task<IResult> EnviarResumoSemanalAsync(EnviarResumoSemanal enviar, CancellationToken cancelamento) =>
-        await enviar.ExecutarAsync(cancelamento) is ResultadoDoEnvio.Falha falha
+    /// <summary>O e-mail é só do dono, mas o aviso no celular sai para toda conta que ativou.</summary>
+    private static async Task<IResult> EnviarResumoSemanalAsync(
+        EnviarResumoSemanal enviar, IRepositorioDeUsuarios usuarios, IServiceScopeFactory escopos, CancellationToken cancelamento)
+    {
+        await AvisarContasAsync(usuarios, escopos, avisos => avisos.SemanaAsync(cancelamento), cancelamento);
+        return await enviar.ExecutarAsync(cancelamento) is ResultadoDoEnvio.Falha falha
             ? Results.Problem(title: "Resumo não enviado", detail: falha.Motivo, statusCode: StatusCodes.Status502BadGateway)
             : Results.NoContent();
+    }
+
+    private static async Task<IResult> EnviarResumoDiarioAsync(
+        IRepositorioDeUsuarios usuarios, IServiceScopeFactory escopos, CancellationToken cancelamento)
+    {
+        await AvisarContasAsync(usuarios, escopos, avisos => avisos.DiaAsync(cancelamento), cancelamento);
+        return Results.NoContent();
+    }
+
+    private static async Task AvisarContasAsync(
+        IRepositorioDeUsuarios usuarios, IServiceScopeFactory escopos, Func<AvisosDaConta, Task> avisar, CancellationToken cancelamento)
+    {
+        foreach (var conta in await usuarios.ComAparelhosAsync(cancelamento))
+        {
+            // Um escopo por conta: cada uma só enxerga os próprios dados.
+            await using var escopo = escopos.CreateAsyncScope();
+            escopo.ServiceProvider.GetRequiredService<UsuarioAtual>().Definir(conta);
+            await avisar(escopo.ServiceProvider.GetRequiredService<AvisosDaConta>());
+        }
+    }
+
+    private static async Task<IResult> NotificacoesAsync(
+        NotificarAparelhos notificar, IRepositorioDeAvisosDesligados desligados, CancellationToken cancelamento) =>
+        Results.Ok(new NotificacoesJson(
+            notificar.ChavePublica, await notificar.EnderecosAsync(cancelamento), Nomes(await desligados.ListarAsync(cancelamento))));
+
+    private static List<string> Nomes(IEnumerable<TipoDeAviso> tipos) => tipos.Select(t => t.ToString()).ToList();
+
+    private static async Task<IResult> LigarAvisoAsync(
+        AvisoLigadoJson pedido, IRepositorioDeAvisosDesligados desligados, CancellationToken cancelamento)
+    {
+        if (!Enum.TryParse<TipoDeAviso>(pedido.Tipo, out var tipo) || tipo.ToString() != pedido.Tipo)
+        {
+            return Results.Problem(title: "Aviso desconhecido", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        await desligados.DefinirAsync(tipo, pedido.Ligado, cancelamento);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> AtivarNotificacoesAsync(AparelhoJson pedido, NotificarAparelhos notificar, CancellationToken cancelamento) =>
+        await notificar.AtivarAsync(
+            new Aparelho(pedido.Endereco ?? string.Empty, pedido.ChavePublica ?? string.Empty, pedido.Segredo ?? string.Empty), cancelamento)
+            ? Results.NoContent()
+            : Results.Problem(title: "Aparelho não aceito", detail: "Este navegador não pôde ser registrado para notificações.", statusCode: StatusCodes.Status400BadRequest);
+
+    private static async Task<IResult> DesativarNotificacoesAsync(AparelhoJson pedido, NotificarAparelhos notificar, CancellationToken cancelamento)
+    {
+        await notificar.DesativarAsync(pedido.Endereco ?? string.Empty, cancelamento);
+        return Results.NoContent();
+    }
 
     private static async Task<IResult> RegistrarCompraDoAtalhoAsync(
         CompraDoAtalhoJson compra, RegistrarLancamentoRapido registrar, CancellationToken cancelamento)

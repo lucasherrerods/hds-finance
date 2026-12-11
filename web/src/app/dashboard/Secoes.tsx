@@ -1,7 +1,7 @@
 import { ArrowDownLeft, Crown, Download, ShieldCheck, ArrowUpRight, Check, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { AtalhoDoIphone, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugestoesDeCategoria } from '../../modules/admin'
+import { AtalhoDoIphone, AvisosNoAparelho, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugestoesDeCategoria } from '../../modules/admin'
 import {
   Abas,
   CategoriasDoMes,
@@ -469,6 +469,8 @@ export function Perfil() {
           </span>
         </span>
       </section>
+
+      <AvisosNoAparelho className={cartao} />
 
       <section aria-label="Seus dados" className={cartao}>
         <span className="flex items-start gap-3">

@@ -48,16 +48,16 @@ A conta fica em `/painel`, com a entrada em `/entrar` (link "Entrar" no cabeçal
 - Se o domínio do front mudar, atualize `Cors__OrigensPermitidas__0` no Render.
 - O CI monta a mesma imagem, sobe o contêiner e gera um PDF a partir do extrato fictício, para garantir que o QuestPDF funciona no Linux antes de cada merge.
 
-## 4. Resumo semanal (opcional)
+## 4. Resumos do dia e da semana (opcional)
 
-O workflow `.github/workflows/resumo-semanal.yml` pede o resumo da semana toda segunda às 8h de Brasília. Ele acorda a api pelo `/health` e chama `POST /admin/atalho/resumo-semanal` com o token do atalho. Em **Settings → Secrets and variables → Actions** do repositório, crie:
+O workflow `.github/workflows/avisos.yml` pede o resumo da semana toda segunda às 8h e o aviso do dia às 20h, de Brasília (o GitHub pode atrasar). Ele acorda a api pelo `/health` e chama `POST /admin/atalho/resumo-semanal` ou `POST /admin/atalho/resumo-diario` com o token do atalho. Em **Settings → Secrets and variables → Actions** do repositório, crie:
 
 | Segredo | Valor |
 |---|---|
 | `HDS_URL_DA_API` | `https://<sua-api>.onrender.com` (sem barra no fim) |
 | `HDS_TOKEN_DO_ATALHO` | o mesmo token criado no painel para o atalho |
 
-Revogar o token no painel corta o resumo também: crie outro e atualize o segredo. Sem os segredos, o job só avisa e termina. Para testar na hora, rode o workflow pelo botão **Run workflow**.
+Revogar o token no painel corta os resumos também: crie outro e atualize o segredo. Sem os segredos, o job só avisa e termina. Para testar na hora, rode o workflow pelo botão **Run workflow**.
 
 ## Privacidade na nuvem
 

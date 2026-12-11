@@ -26,6 +26,17 @@ public class OrcamentoTestes
             new OrcamentoDoGrupo("Lazer", 100m, 0m, 0m, SituacaoDoOrcamento.Tranquilo));
     }
 
+    [Fact]
+    public void Aponta_so_os_grupos_que_pioraram()
+    {
+        static OrcamentoDoGrupo Grupo(string nome, SituacaoDoOrcamento situacao) => new(nome, 100m, 0m, 0m, situacao);
+
+        Orcamento.QuePioraram(
+            [Grupo("Lazer", SituacaoDoOrcamento.Tranquilo), Grupo("Saúde", SituacaoDoOrcamento.Atencao), Grupo("Pets", SituacaoDoOrcamento.Estourou)],
+            [Grupo("Lazer", SituacaoDoOrcamento.Estourou), Grupo("Saúde", SituacaoDoOrcamento.Atencao), Grupo("Pets", SituacaoDoOrcamento.Atencao)])
+            .Select(g => g.Grupo).Should().Equal("Lazer");
+    }
+
     [Theory]
     [InlineData(79.9, SituacaoDoOrcamento.Tranquilo)]
     [InlineData(80, SituacaoDoOrcamento.Atencao)]

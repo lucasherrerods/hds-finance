@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowUpRight, Clock, CreditCard, Equal, Eye, EyeOff, Hash, Search, SlidersHorizontal, Trash2, X, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Fragment, useId, useState, type MouseEvent, type ReactNode } from 'react'
-import { Dialogo, formatarData, formatarDiaEMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco, useTelaPequena } from '../../shared'
+import { Dialogo, formatarData, formatarDiaEMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco, Interruptor, useTelaPequena } from '../../shared'
 import type { GrupoDeCategoria, TransacaoCategorizada } from '../import'
 import { totaisFiltrados, type Totais } from './intervalo'
 import { IconeDaCategoria } from './IconeDaCategoria'
@@ -127,18 +127,9 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
           </button>
         )}
         {ocultas > 0 && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={filtros.comOcultas}
-            onClick={() => mudar({ comOcultas: !filtros.comOcultas })}
-            className="col-span-2 flex h-10 items-center gap-2 rounded-full px-2 text-texto-suave transition-colors hover:text-texto"
-          >
-            <span aria-hidden className={`flex h-6 w-10 items-center rounded-full p-1 transition-colors ${filtros.comOcultas ? 'bg-primaria' : 'bg-borda'}`}>
-              <span className={`size-4 rounded-full bg-superficie transition-transform ${filtros.comOcultas ? 'translate-x-4' : ''}`} />
-            </span>
+          <Interruptor ligado={!!filtros.comOcultas} aoMudar={(comOcultas) => mudar({ comOcultas })} className="col-span-2">
             Mostrar ocultas ({ocultas})
-          </button>
+          </Interruptor>
         )}
     </>
   )

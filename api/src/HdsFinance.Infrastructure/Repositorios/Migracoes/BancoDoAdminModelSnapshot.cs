@@ -22,6 +22,43 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.AparelhoDaConta", b =>
+                {
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Endereco")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ChavePublica")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("CriadoEm")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Segredo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("UsuarioId", "Endereco");
+
+                    b.ToTable("Aparelhos");
+                });
+
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.AvisoDesligado", b =>
+                {
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Tipo")
+                        .HasColumnType("text");
+
+                    b.HasKey("UsuarioId", "Tipo");
+
+                    b.ToTable("AvisosDesligados");
+                });
+
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.CategoriaAprendidaSalva", b =>
                 {
                     b.Property<Guid>("UsuarioId")

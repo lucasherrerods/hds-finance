@@ -35,7 +35,7 @@ public static class Composicao
         services.AddSingleton<ILeitorDeExtrato, LeitorCsvPorBanco>();
         services.AddSingleton(new ClassificadorDeTipo(configuracao.GetSection("TermosDeTransferenciaPropria").Get<string[]>()));
         services.AddSingleton(RegrasDaConfiguracao(configuracao));
-        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<TimeProvider, RelogioDeBrasilia>();
         services.AddSingleton<IGeradorDeRelatorio, RelatorioQuestPdf>();
         services.AddSingleton<GerarRelatorio>();
 
@@ -118,6 +118,18 @@ public static class Composicao
                 .Select(c => new CategoriaAprendida(c.Descricao, c.Categoria))
                 .ToList()));
         services.AddScoped<CorrigirCategoria>();
+
+        // Notificações no celular: sem chaves configuradas, o painel nem oferece.
+        services.AddSingleton(new ConfiguracaoDoPush(ChavesDoPush.De(
+            configuracao.GetSection(OpcoesDoPush.Secao).Get<OpcoesDoPush>())));
+        // O endereço do aparelho é um segredo: não vai para o log, e um redirecionamento não leva o aviso para outro lugar.
+        services.AddHttpClient<ICanalDePush, CanalWebPush>(cliente => cliente.Timeout = TimeSpan.FromSeconds(5))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
+            .RemoveAllLoggers();
+        services.AddScoped<IRepositorioDeAparelhos, AparelhosPostgres>();
+        services.AddScoped<IRepositorioDeAvisosDesligados, AvisosDesligadosPostgres>();
+        services.AddScoped<NotificarAparelhos>();
+        services.AddScoped<AvisosDaConta>();
 
         // IA e Telegram só no admin. Sem chave ou token, os adaptadores ficam mudos e o resto funciona igual.
         services.Configure<OpcoesDoAssistente>(configuracao.GetSection(OpcoesDoAssistente.Secao));

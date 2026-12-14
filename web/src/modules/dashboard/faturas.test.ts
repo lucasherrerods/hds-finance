@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { janelaDeFaturas, ultimaDeCadaBanco, type Fatura } from './faturas'
+import { janelaDeFaturas, textoDoVencimento, ultimaDeCadaBanco, type Fatura } from './faturas'
 
 const fatura = (vencimento: string, banco?: Fatura['banco']): Fatura => ({ vencimento, total: 1, gasto: 1, paga: true, compras: [], banco })
 const oito = ['08', '07', '06', '05', '04', '03', '02', '01'].map((m) => fatura(`2026-${m}-02`))
@@ -26,5 +26,17 @@ describe('ultimaDeCadaBanco', () => {
     const faturas = [fatura('2026-02-02'), fatura('2026-01-02', 'Inter'), fatura('2024-06-22', 'Nubank'), fatura('2024-05-22', 'Nubank')]
 
     expect(ultimaDeCadaBanco(faturas)).toEqual([faturas[0], faturas[2]])
+  })
+})
+
+describe('textoDoVencimento', () => {
+  const base = { vencimento: '2026-11-02', total: null, gasto: 50, paga: false, compras: [] }
+
+  it('na fatura fechada, é o vencimento do banco', () => {
+    expect(textoDoVencimento(base)).toBe('Vencimento em 02/11/2026')
+  })
+
+  it('na fatura aberta, o vencimento é previsto', () => {
+    expect(textoDoVencimento({ ...base, aberta: true })).toBe('Vencimento previsto em 02/11/2026')
   })
 })

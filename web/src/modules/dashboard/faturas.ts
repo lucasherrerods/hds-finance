@@ -1,4 +1,4 @@
-import type { NomeDoBanco } from '../../shared'
+import { formatarData, type NomeDoBanco } from '../../shared'
 import type { GastoPorCategoria, TransacaoCategorizada } from '../import'
 
 export type Fatura = {
@@ -10,6 +10,8 @@ export type Fatura = {
   compras: TransacaoCategorizada[]
   banco?: NomeDoBanco
   gastosPorCategoria?: GastoPorCategoria[]
+  /** Montada com os prints da fatura que ainda não fechou: vencimento previsto e sem total. */
+  aberta?: boolean
 }
 
 export const FATURAS_NO_GRAFICO = 6
@@ -17,6 +19,7 @@ export const FATURAS_NO_GRAFICO = 6
 export const bancoDaFatura = (f: Fatura): NomeDoBanco => f.banco ?? 'Inter'
 export const chaveDaFatura = (f: Fatura) => `${bancoDaFatura(f)}-${f.vencimento}`
 export const valorDaFatura = (f: Fatura) => f.total ?? f.gasto
+export const textoDoVencimento = (f: Fatura) => `Vencimento ${f.aberta ? 'previsto ' : ''}em ${formatarData(f.vencimento)}`
 export const mesDaFatura = (f: Fatura) => f.vencimento.split('-').map(Number) as [number, number, number]
 
 /** A mais nova de cada banco. A api já manda da mais nova para a mais antiga. */

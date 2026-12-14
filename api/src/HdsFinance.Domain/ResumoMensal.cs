@@ -30,6 +30,8 @@ public sealed record ResumoMensal(
     /// <summary>O que foi gasto no cartão no mês, já com os estornos abatidos.</summary>
     public decimal ComprasNoCartao { get; init; }
 
+    public SaidasPorMeio SaidasPorMeio { get; init; } = SaidasPorMeio.Zeradas;
+
     public IReadOnlyList<GastoPorCategoria> GastosPorCategoria { get; init; } = [];
 
     public PosicaoDeInvestimento Investimentos { get; init; } = PosicaoDeInvestimento.Zerada;
@@ -45,14 +47,16 @@ public sealed record ResumoMensal(
         var fluxo = doMes.Where(t => t.ContaNoFluxoDeCaixa).ToList();
 
         var entradas = fluxo.Where(t => !t.EhGasto).Sum(t => t.Valor);
-        var saidas = -fluxo.Where(t => t.EhGasto).Sum(t => t.Valor);
+        var gastosDoMes = fluxo.Where(t => t.EhGasto).ToList();
+        var saidas = -gastosDoMes.Sum(t => t.Valor);
         var internas = doMes.Where(t => !t.Oculta && !t.ContaNoFluxoDeCaixa && !t.EhEmprestimoRecebido).Sum(t => t.Valor);
 
-        var gastos = GastoPorCategoria.Somar(fluxo.Where(t => t.EhGasto), categorizador ?? Categorizador.Padrao);
+        var gastos = GastoPorCategoria.Somar(gastosDoMes, categorizador ?? Categorizador.Padrao);
 
         return new ResumoMensal(mes, saldoInicial, entradas, saidas, internas)
         {
             GastosPorCategoria = gastos,
+            SaidasPorMeio = SaidasPorMeio.Separar(gastosDoMes),
             Emprestimos = doMes.Where(t => !t.Oculta && t.EhEmprestimoRecebido).Sum(t => t.Valor),
             ComprasNoCartao = -doMes.Where(t => !t.Oculta && t.Tipo == TipoDeTransacao.CompraNoCartao).Sum(t => t.Valor),
             OutrosBancos = -doMes.Where(t => !t.Oculta && t.Banco != Banco.Inter && t.Tipo != TipoDeTransacao.CompraNoCartao).Sum(t => t.Valor),

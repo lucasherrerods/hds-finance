@@ -244,6 +244,17 @@ public class DemonstracaoAjustesTestes(WebApplicationFactory<Program> fabrica) :
     private static string Json(params object[] ajustes) => System.Text.Json.JsonSerializer.Serialize(ajustes);
 
     [Fact]
+    public async Task Na_demonstracao_toda_saida_e_na_conta()
+    {
+        var mes = (await LerAsync(await EnviarAsync(null))).GetProperty("meses")[0];
+
+        var porMeio = mes.GetProperty("saidasPorMeio");
+        porMeio.GetProperty("naConta").GetDecimal().Should().Be(mes.GetProperty("saidas").GetDecimal());
+        porMeio.GetProperty("noCartao").GetDecimal().Should().Be(0m);
+        porMeio.GetProperty("aConfirmar").GetDecimal().Should().Be(0m);
+    }
+
+    [Fact]
     public async Task Marcar_um_pix_como_emprestimo_tira_da_receita()
     {
         var json = await LerAsync(await EnviarAsync(Json(new { chave = await ChaveAsync("Fulano"), categoria = "Empréstimos" })));

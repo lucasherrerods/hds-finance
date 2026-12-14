@@ -1,6 +1,8 @@
 import { formularioDoExtrato, type Ajuste } from './ajustes'
 import { MENSAGEM_SEM_SERVIDOR, mensagemDoProblema } from '../../shared'
 
+export type SaidasPorMeio = { naConta: number; noCartao: number; aConfirmar: number }
+
 export type ResumoMensal = {
   ano: number
   mes: number
@@ -14,6 +16,8 @@ export type ResumoMensal = {
   investimentos: Investimentos
   /** O que entrou emprestado: não é receita. */
   emprestimos?: number
+  /** As saídas pelo meio de pagamento; as três somam `saidas`. */
+  saidasPorMeio?: SaidasPorMeio
 }
 
 /** O extrato da conta não traz rendimentos: é só o que saiu para investir e o que voltou. */

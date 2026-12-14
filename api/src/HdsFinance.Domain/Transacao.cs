@@ -46,6 +46,12 @@ public sealed record Transacao(
     /// <summary>Veio do atalho do iPhone ou de um print da fatura aberta e ainda espera o extrato ou a fatura confirmar.</summary>
     public bool Provisoria => IdExterno?.StartsWith(LancamentoRapido.PrefixoDaChave, StringComparison.Ordinal) == true;
 
+    /// <summary>O atalho avisa qualquer pagamento por aproximação, então só o print ou a fatura dizem que foi no cartão de crédito.</summary>
+    public bool EhDoCartao => Tipo == TipoDeTransacao.CompraNoCartao && (!Provisoria || FaturaAberta.VeioDoPrint(this));
+
+    /// <summary>Avisada pelo atalho: ainda não se sabe se foi no débito ou no crédito.</summary>
+    public bool AConfirmar => LancamentoRapido.VeioDoAtalho(this);
+
     /// <summary>O saldo acompanhado é o da conta do Inter; os outros bancos entram só nas somas.</summary>
     public bool MexeNoSaldo => Banco == Banco.Inter && Tipo != TipoDeTransacao.CompraNoCartao;
 

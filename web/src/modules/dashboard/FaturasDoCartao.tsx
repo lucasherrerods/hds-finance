@@ -1,9 +1,9 @@
 import { ChevronLeft, ChevronRight, CreditCard } from 'lucide-react'
 import { useId, useState } from 'react'
-import { formatarData, formatarMes, formatarMesCurto, formatarMoeda, IconeDoBanco, type NomeDoBanco } from '../../shared'
+import { formatarMes, formatarMesCurto, formatarMoeda, IconeDoBanco, type NomeDoBanco } from '../../shared'
 import { Cartao } from './Cartao'
 import { DetalheDaFatura } from './DetalheDaFatura'
-import { bancoDaFatura, chaveDaFatura, janelaDeFaturas, mesDaFatura, ultimaDeCadaBanco, valorDaFatura, type Fatura } from './faturas'
+import { bancoDaFatura, chaveDaFatura, janelaDeFaturas, mesDaFatura, textoDoVencimento, ultimaDeCadaBanco, valorDaFatura, type Fatura } from './faturas'
 import { Seletor } from './Seletor'
 import { Seta } from './Seta'
 import { Situacao } from './Situacao'
@@ -28,8 +28,8 @@ export function FaturasDoCartao({ faturas }: { faturas: Fatura[] }) {
           Fatura mais recente
         </span>
         <span className="text-3xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:text-5xl">{formatarMoeda(valorDaFatura(maisNova))}</span>
-        <span className="text-texto-suave">Vencimento em {formatarData(maisNova.vencimento)}</span>
-        <Situacao paga={maisNova.paga} />
+        <span className="text-texto-suave">{textoDoVencimento(maisNova)}</span>
+        <Situacao fatura={maisNova} />
       </section>
 
       <section aria-label="Seus cartões" className="flex flex-col gap-4">
@@ -71,8 +71,8 @@ function CartaoDoBanco({ fatura, quantas, aoAbrir }: { fatura: Fatura; quantas: 
         <span className="text-2xl font-semibold tracking-tight tabular-nums">{formatarMoeda(valorDaFatura(fatura))}</span>
       </span>
       <span className="flex flex-wrap items-center justify-between gap-2 border-t border-borda pt-4 text-sm text-texto-suave">
-        Vencimento em {formatarData(fatura.vencimento)}
-        <Situacao paga={fatura.paga} />
+        {textoDoVencimento(fatura)}
+        <Situacao fatura={fatura} />
       </span>
     </button>
   )

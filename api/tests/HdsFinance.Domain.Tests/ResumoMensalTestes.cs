@@ -162,3 +162,32 @@ public class ResumoMensalCategoriasTestes
         resumo.GastosPorCategoria.Sum(g => g.Valor).Should().Be(resumo.Saidas);
     }
 }
+
+public class ResumoMensalSaidasPorMeioTestes
+{
+    private static readonly MesDeReferencia Outubro = new(2026, 10);
+
+    private static Transacao Nova(decimal valor) => new(new DateOnly(2026, 10, 5), valor, "Descrição fictícia", TipoDeTransacao.Comum);
+
+    private static Transacao NoCartao(decimal valor, string? id = null) =>
+        new(new DateOnly(2026, 10, 5), valor, "Loja fictícia", TipoDeTransacao.CompraNoCartao, id ?? "INTER|2026-11-02|compra|" + valor);
+
+    [Fact]
+    public void Separa_as_saidas_entre_conta_cartao_e_a_confirmar_e_as_partes_fecham_o_total()
+    {
+        var resumo = ResumoMensal.Calcular(Outubro, 100m,
+        [
+            Nova(1000m),
+            Nova(-200m),
+            NoCartao(-150m),
+            NoCartao(30m),
+            NoCartao(-40m, "atalho:fatura-aberta:1"),
+            NoCartao(-25m, "atalho:2"),
+            Nova(-999m) with { Oculta = true },
+            NoCartao(-999m) with { Oculta = true },
+        ]);
+
+        resumo.SaidasPorMeio.Should().Be(new SaidasPorMeio(NaConta: 200m, NoCartao: 160m, AConfirmar: 25m));
+        resumo.SaidasPorMeio.Total.Should().Be(resumo.Saidas);
+    }
+}

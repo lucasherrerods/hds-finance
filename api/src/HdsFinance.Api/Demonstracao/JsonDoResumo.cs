@@ -34,7 +34,11 @@ public sealed record MesJson(
     decimal? SaldoFinal,
     IReadOnlyList<GastoJson> GastosPorCategoria,
     InvestimentosJson Investimentos,
-    decimal Emprestimos);
+    decimal Emprestimos,
+    SaidasPorMeioJson SaidasPorMeio);
+
+/// <summary>As saídas pelo meio de pagamento; as três somam Saidas.</summary>
+public sealed record SaidasPorMeioJson(decimal NaConta, decimal NoCartao, decimal AConfirmar);
 
 /// <summary>Aplicado e resgatado no mês e o aplicado líquido desde o início do histórico, sem rendimentos.</summary>
 public sealed record InvestimentosJson(decimal Aplicado, decimal Resgatado, decimal AplicadoAcumulado);
@@ -90,7 +94,8 @@ public static class JsonDoResumo
         m.InvestimentosETransferencias, m.SaldoInicial, m.SaldoFinal,
         m.GastosPorCategoria.Select(GastoJson.De).ToList(),
         new InvestimentosJson(m.Investimentos.Aplicado, m.Investimentos.Resgatado, m.Investimentos.AplicadoAcumulado),
-        m.Emprestimos);
+        m.Emprestimos,
+        new SaidasPorMeioJson(m.SaidasPorMeio.NaConta, m.SaidasPorMeio.NoCartao, m.SaidasPorMeio.AConfirmar));
 
     internal static PainelJson De(PainelDoMes p) => new(
         p.Mes.Ano,

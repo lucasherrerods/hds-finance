@@ -9,6 +9,9 @@ public sealed record FaturaDoHistorico(
 {
     public Banco Banco { get; init; } = Banco.Inter;
 
+    /// <summary>Montada com os prints da fatura que ainda não fechou: o vencimento é previsto e ela ainda não foi paga.</summary>
+    public bool Aberta { get; init; }
+
     public IReadOnlyList<GastoPorCategoria> GastosPorCategoria { get; init; } = [];
 
     private const int DiasAteAFaturaSeguinte = 45;
@@ -20,13 +23,38 @@ public sealed record FaturaDoHistorico(
         var marcasPagas = ConciliacaoDaFatura.Conciliar(todas).MarcasPagas;
         var marcasDeTodos = todas.Where(t => t.Tipo == TipoDeTransacao.PagamentoDeFatura).ToList();
 
-        return todas
+        var fechadas = todas
             .Where(t => t.Tipo == TipoDeTransacao.CompraNoCartao)
             .GroupBy(t => (Vencimento: ConciliacaoDaFatura.VencimentoDe(t), t.Banco))
             .Where(g => g.Key.Vencimento is not null)
             .OrderByDescending(g => g.Key.Vencimento)
             .Select(g => Montar(g.Key.Vencimento!.Value, g.Key.Banco, g.ToList()))
             .ToList();
+
+        // Os prints que a fatura fechada já confirmou saem aqui, e só sobra o que ainda vai ser cobrado.
+        var dosPrints = LancamentoRapido.Conciliar(todas).Where(FaturaAberta.VeioDoPrint).ToList();
+        return dosPrints.Count == 0 ? fechadas : [Aberta(dosPrints), .. fechadas];
+
+        FaturaDoHistorico Aberta(List<Transacao> compras)
+        {
+            var ultimaCompra = compras.Max(c => c.Data);
+            var vencimento = fechadas.FirstOrDefault(f => f.Banco == Banco.Inter)?.Vencimento ?? ultimaCompra;
+            while (vencimento <= ultimaCompra)
+            {
+                vencimento = vencimento.AddMonths(1);
+            }
+
+            return new FaturaDoHistorico(
+                vencimento,
+                null,
+                -compras.Where(c => !c.Oculta).Sum(c => c.Valor),
+                false,
+                TransacaoCategorizada.Listar(compras, categorizador))
+            {
+                Aberta = true,
+                GastosPorCategoria = GastoPorCategoria.Somar(compras.Where(c => !c.Oculta), categorizador),
+            };
+        }
 
         FaturaDoHistorico Montar(DateOnly vencimento, Banco banco, List<Transacao> compras)
         {

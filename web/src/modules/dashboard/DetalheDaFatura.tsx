@@ -1,5 +1,5 @@
 import { Dialogo, formatarData, formatarMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco } from '../../shared'
-import { bancoDaFatura, mesDaFatura, valorDaFatura, type Fatura } from './faturas'
+import { bancoDaFatura, mesDaFatura, textoDoVencimento, valorDaFatura, type Fatura } from './faturas'
 import { IconeDaCategoria } from './IconeDaCategoria'
 import { Situacao } from './Situacao'
 
@@ -21,7 +21,7 @@ export function DetalheDaFatura({ fatura, aoFechar }: { fatura: Fatura; aoFechar
           <span className="flex min-w-0 flex-1 flex-col">
             <h2 className="text-lg font-semibold tracking-tight first-letter:uppercase">{formatarMes(ano, mes)}</h2>
             <span className="text-sm text-texto-suave">
-              {bancoDaFatura(fatura)} · Vencimento em {formatarData(fatura.vencimento)}
+              {bancoDaFatura(fatura)} · {textoDoVencimento(fatura)}
             </span>
           </span>
         </>
@@ -30,7 +30,7 @@ export function DetalheDaFatura({ fatura, aoFechar }: { fatura: Fatura; aoFechar
       <div className="flex flex-col gap-1 rounded-xl bg-fundo p-4">
         <span className="text-sm text-texto-suave">Valor da fatura</span>
         <span className="text-3xl font-bold tracking-tight tabular-nums">{formatarMoeda(valorDaFatura(fatura))}</span>
-        <Situacao paga={fatura.paga} />
+        <Situacao fatura={fatura} />
       </div>
 
       {gastos.length > 0 && (

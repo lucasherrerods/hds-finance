@@ -12,6 +12,7 @@
 - **Também:** em 09/12/2026, falhou na etapa "Categorias" ("Gastos por grupo" não apareceu) numa rodada da suíte inteira; o arquivo sozinho passou, com e sem as mudanças do login pelo Google.
 - **Também:** em 09/12/2026, na suíte inteira, falharam junto "trocar a categoria vale só para a transação" e "sair, no menu da conta"; o `App.test.tsx` sozinho passou inteiro (35 de 35), com as mudanças do perfil e do widget.
 - **Também:** em 10/12/2026, falhou em três de três rodadas da suíte inteira na `main` sem mudanças, numa delas junto com "trocar a categoria vale só para a transação". Com a leitura dos prints, uma rodada também falhou em "Salvar na minha conta" e outra em "sair, no menu da conta"; o arquivo sozinho passa (35 de 35).
+- **Também:** em 14/12/2026, falhou "a demonstração oferece salvar na conta" rodando dashboard, admin e app juntos, e na suíte inteira falharam "a sidebar leva a cada seção", "trocar a categoria vale só para a transação" e o perfil, com as mudanças da divisão das saídas; o arquivo sozinho passou (35 de 35).
 - **Suspeita:** a mesma do teste do painel da conta: máquina carregada e o `findByRole` sem folga para a seção carregar.
 - **Próximo passo:** tratar junto com o `testTimeout` do item acima.
 

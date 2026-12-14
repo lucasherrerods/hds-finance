@@ -84,4 +84,44 @@ public class FaturaDoHistoricoTestes
 
         fatura.ParaTransacoes()[0].Data.Should().Be(new DateOnly(2026, 9, 9));
     }
+
+    private static Transacao DoPrint(DateOnly data, decimal valor, string id = "1") =>
+        new(data, valor, "LOJA DO PRINT", TipoDeTransacao.CompraNoCartao, "atalho:fatura-aberta:" + id);
+
+    [Fact]
+    public void Compras_dos_prints_formam_a_fatura_aberta_ainda_nao_paga()
+    {
+        var faturas = Listar([.. Outubro.ParaTransacoes(), DoPrint(new DateOnly(2026, 10, 10), -30m), DoPrint(new DateOnly(2026, 10, 12), -20m, "2")]);
+
+        var aberta = faturas[0];
+        aberta.Aberta.Should().BeTrue();
+        aberta.Paga.Should().BeFalse();
+        aberta.Total.Should().BeNull();
+        aberta.Gasto.Should().Be(50m);
+        aberta.Vencimento.Should().Be(new DateOnly(2026, 11, 2));
+        aberta.Compras.Should().HaveCount(2).And.OnlyContain(c => c.NoCartao);
+        faturas[1].Aberta.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Sem_fatura_fechada_o_vencimento_previsto_e_o_mes_seguinte_a_ultima_compra()
+    {
+        Listar(DoPrint(new DateOnly(2026, 10, 10), -30m)).Single().Vencimento.Should().Be(new DateOnly(2026, 11, 10));
+    }
+
+    [Fact]
+    public void Compra_do_print_que_a_fatura_fechada_confirmou_nao_fica_na_aberta()
+    {
+        var faturas = Listar([.. Outubro.ParaTransacoes(), DoPrint(new DateOnly(2026, 9, 12), -100m)]);
+
+        faturas.Should().ContainSingle().Which.Aberta.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Aviso_do_atalho_nao_entra_na_fatura_aberta()
+    {
+        var atalho = new Transacao(new DateOnly(2026, 10, 10), -30m, "LOJA", TipoDeTransacao.CompraNoCartao, "atalho:1");
+
+        Listar(atalho).Should().BeEmpty();
+    }
 }

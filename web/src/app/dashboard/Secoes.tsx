@@ -5,6 +5,7 @@ import { AtalhoDoIphone, AvisosNoAparelho, EnviarFechamento, OrcamentoDoMes, Pro
 import {
   Abas,
   CategoriasDoMes,
+  DivisaoDasSaidas,
   InvestimentosDoPeriodo,
   FaturasDoCartao,
   GraficosDoPeriodo,
@@ -71,6 +72,7 @@ export function VisaoGeral() {
           />
         ))}
       </GrupoDeNumeros>
+      <DivisaoDasSaidas porMeio={ultimo.saidasPorMeio} />
       {ultimo.emprestimos ? (
         <p className="flex items-start gap-2 text-texto-suave">
           <HandCoins aria-hidden className="mt-1 size-4 shrink-0 opacity-70" />
@@ -376,6 +378,7 @@ export function Relatorio() {
             <NumeroDoRelatorio rotulo="Saiu" icone={ArrowUpRight} valor={formatarMoedaComSinal(mes.saidas, 'saida')} cor="text-saida" />
             <NumeroDoRelatorio rotulo="Sobrou" icone={Equal} valor={formatarMoedaComSinal(mes.resultado, mes.resultado >= 0 ? 'entrada' : 'saida')} />
           </dl>
+          <DivisaoDasSaidas porMeio={mes.saidasPorMeio} />
         </div>
         <div className="flex flex-col gap-4 border-borda pt-6 max-md:border-t md:border-l md:pt-0 md:pl-8">
           <h3 className="text-sm font-medium tracking-wider text-texto-suave uppercase">O que vai no PDF</h3>

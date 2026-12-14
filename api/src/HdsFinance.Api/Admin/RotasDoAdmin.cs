@@ -41,7 +41,7 @@ public sealed record ProjecaoJson(int Ano, int Mes, int DiasPassados, int DiasNo
 public sealed record LimiteJson(string Grupo, decimal? Limite);
 
 public sealed record FaturaJson(DateOnly Vencimento, decimal? Total, decimal Gasto, bool? Paga, IReadOnlyList<TransacaoJson> Compras, string Banco,
-    IReadOnlyList<GastoJson> GastosPorCategoria);
+    IReadOnlyList<GastoJson> GastosPorCategoria, bool Aberta);
 
 public sealed record SaldoJson(decimal Valor, DateOnly Em, bool Informado, decimal? AntesDoHistorico);
 
@@ -371,7 +371,7 @@ public static class RotasDoAdmin
             categorizador.Categorias,
             historico.Saldo is { } s ? new SaldoJson(s.Valor, s.Em, s.Informado, s.AntesDoHistorico) : null,
             historico.Faturas.Select(f => new FaturaJson(f.Vencimento, f.Total, f.Gasto, f.Paga, f.Compras.Select(JsonDoResumo.De).ToList(), f.Banco.ToString(),
-                f.GastosPorCategoria.Select(GastoJson.De).ToList())).ToList(),
+                f.GastosPorCategoria.Select(GastoJson.De).ToList(), f.Aberta)).ToList(),
             GruposDeCategoria.Todos,
             historico.Orcamento.Select(o => new OrcamentoJson(o.Grupo, o.Limite, o.Gasto, o.Percentual, o.Situacao.ToString())).ToList(),
             historico.Recorrentes.Select(r => new RecorrenteJson(

@@ -14,5 +14,6 @@ export type {
   PontoDoRitmo,
   ResumoDoExtrato,
   ResumoMensal,
+  SaidasPorMeio,
   TransacaoCategorizada,
 } from './api'

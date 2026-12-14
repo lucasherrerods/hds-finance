@@ -5,12 +5,12 @@ import type { Fatura } from './faturas'
 export function Situacao({ fatura }: { fatura: Fatura }) {
   if (fatura.paga === null) return null
   const [Icone, texto] = fatura.aberta
-    ? [Clock, 'Aberta, ainda não paga']
+    ? [Clock, 'Aberta']
     : fatura.paga
       ? [CircleCheck, 'Paga']
       : [CircleHelp, 'Pagamento não encontrado']
   return (
-    <span className={`flex items-center gap-1 text-sm ${fatura.paga ? 'text-entrada' : 'text-texto-suave'}`}>
+    <span className={`flex items-center gap-1 text-sm ${fatura.aberta ? 'text-atencao' : fatura.paga ? 'text-entrada' : 'text-texto-suave'}`}>
       <Icone aria-hidden className="size-4 opacity-80" />
       {texto}
     </span>

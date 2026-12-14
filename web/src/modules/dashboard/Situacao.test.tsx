@@ -5,9 +5,9 @@ import { Situacao } from './Situacao'
 const fatura = { vencimento: '2026-11-02', total: 100, gasto: 100, paga: false, compras: [] }
 
 describe('Situacao', () => {
-  it('a fatura aberta aparece como ainda não paga', () => {
+  it('a fatura aberta aparece como aberta, em amarelo', () => {
     render(<Situacao fatura={{ ...fatura, total: null, aberta: true }} />)
-    expect(screen.getByText('Aberta, ainda não paga')).toBeInTheDocument()
+    expect(screen.getByText('Aberta').closest('span')).toHaveClass('text-atencao')
   })
 
   it('a fechada sem pagamento no extrato continua como antes', () => {

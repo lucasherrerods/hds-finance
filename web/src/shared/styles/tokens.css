@@ -17,6 +17,7 @@
   --color-primaria-texto: #f5f7fa;
   --color-entrada: #0f7a52;
   --color-saida: #c0392f;
+  --color-atencao: #8a5d00;
   --color-brilho: color-mix(in oklab, var(--color-primaria) 18%, transparent);
 
   --color-grafico-1: #1d4593;
@@ -67,6 +68,7 @@
     --color-primaria-suave: #131c2e;
     --color-entrada: #3ddc97;
     --color-saida: #f2665c;
+    --color-atencao: #f5c866;
     --color-brilho: color-mix(in oklab, var(--color-primaria) 22%, transparent);
     --color-grafico-1: #5585e0;
     --color-grafico-2: #f5c866;

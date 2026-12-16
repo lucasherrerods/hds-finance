@@ -51,15 +51,68 @@ describe('AssistenteDoMes', () => {
     expect(screen.getByText(/Nenhum gasto fora do padrão/)).toBeInTheDocument()
   })
 
-  it('responde a pergunta', async () => {
+  function escrever(texto: string) {
+    fireEvent.change(screen.getByLabelText('Pergunte'), { target: { value: texto } })
+    fireEvent.keyDown(screen.getByLabelText('Pergunte'), { key: 'Enter' })
+  }
+
+  it('ao perguntar, o modal vira uma conversa com a pergunta e a resposta', async () => {
     vi.mocked(api.perguntar).mockResolvedValue({ ok: true, resposta: 'Alimentação: R$ 300,00 em 2026.' })
     abrir()
 
     fireEvent.change(screen.getByLabelText('Pergunte'), { target: { value: 'quanto gastei com comida?' } })
     fireEvent.click(screen.getByRole('button', { name: 'Perguntar' }))
 
+    const conversa = screen.getByRole('log', { name: 'Conversa' })
+    expect(conversa).toHaveTextContent('quanto gastei com comida?')
+    expect(screen.getByRole('status', { name: 'Pensando' })).toBeInTheDocument()
+    expect(screen.queryByText('Análise do mês')).not.toBeInTheDocument()
     expect(await screen.findByText('Alimentação: R$ 300,00 em 2026.')).toBeInTheDocument()
-    expect(api.perguntar).toHaveBeenCalledWith('quanto gastei com comida?')
+    expect(screen.queryByRole('status', { name: 'Pensando' })).not.toBeInTheDocument()
+    expect(api.perguntar).toHaveBeenCalledWith('quanto gastei com comida?', [])
+  })
+
+  it('a pergunta seguinte leva a conversa, sem as falhas', async () => {
+    vi.mocked(api.perguntar)
+      .mockResolvedValueOnce({ ok: true, resposta: 'Foram R$ 300,00.' })
+      .mockResolvedValueOnce({ ok: false, mensagem: 'Sem conexão.' })
+      .mockResolvedValueOnce({ ok: true, resposta: 'Segure os presentes.' })
+    abrir()
+
+    escrever('quanto gastei?')
+    await screen.findByText('Foram R$ 300,00.')
+    escrever('e agora?')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sem conexão.')
+    escrever('o que recomenda?')
+    await screen.findByText('Segure os presentes.')
+
+    expect(api.perguntar).toHaveBeenLastCalledWith('o que recomenda?', [
+      { daPessoa: true, texto: 'quanto gastei?' },
+      { daPessoa: false, texto: 'Foram R$ 300,00.' },
+      { daPessoa: true, texto: 'e agora?' },
+    ])
+  })
+
+  it('Shift+Enter não envia', () => {
+    abrir()
+
+    fireEvent.change(screen.getByLabelText('Pergunte'), { target: { value: 'uma linha' } })
+    fireEvent.keyDown(screen.getByLabelText('Pergunte'), { key: 'Enter', shiftKey: true })
+
+    expect(api.perguntar).not.toHaveBeenCalled()
+  })
+
+  it('volta para a análise e continua a mesma conversa', async () => {
+    vi.mocked(api.perguntar).mockResolvedValue({ ok: true, resposta: 'Foram R$ 300,00.' })
+    abrir()
+    escrever('quanto gastei?')
+    await screen.findByText('Foram R$ 300,00.')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar para a análise' }))
+    expect(screen.getByText('Análise do mês')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar a conversa' }))
+
+    expect(screen.getByText('Foram R$ 300,00.')).toBeInTheDocument()
   })
 
   it('a pergunta pronta pergunta com um clique', async () => {
@@ -69,6 +122,6 @@ describe('AssistenteDoMes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Onde mais gastei nos últimos 3 meses?' }))
 
     expect(await screen.findByText('Onde mais saiu dinheiro…')).toBeInTheDocument()
-    expect(api.perguntar).toHaveBeenCalledWith('Onde mais gastei nos últimos 3 meses?')
+    expect(api.perguntar).toHaveBeenCalledWith('Onde mais gastei nos últimos 3 meses?', [])
   })
 })

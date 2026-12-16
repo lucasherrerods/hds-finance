@@ -287,9 +287,11 @@ export async function buscarSugestoes(mes?: string): Promise<{ ok: true; sugesto
   return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível buscar as sugestões.') }
 }
 
-/** A pergunta vai no corpo, nunca na URL. */
-export async function perguntar(pergunta: string): Promise<{ ok: true; resposta: string } | Falha> {
-  const resposta = await chamarAdmin('/assistente/pergunta', { method: 'POST', ...json({ pergunta }) })
+export type MensagemDoChat = { daPessoa: boolean; texto: string }
+
+/** A pergunta e as mensagens anteriores vão no corpo, nunca na URL. A api não guarda a conversa. */
+export async function perguntar(pergunta: string, anteriores: MensagemDoChat[]): Promise<{ ok: true; resposta: string } | Falha> {
+  const resposta = await chamarAdmin('/assistente/pergunta', { method: 'POST', ...json({ pergunta, anteriores }) })
   if (!resposta) return falhaSemServidor
   if (resposta.ok) return { ok: true, resposta: ((await resposta.json()) as { resposta: string }).resposta }
   return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível responder.') }

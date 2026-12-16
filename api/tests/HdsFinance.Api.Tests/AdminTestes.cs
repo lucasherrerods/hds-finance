@@ -5,6 +5,7 @@ using FluentAssertions;
 using HdsFinance.Api.Admin;
 using HdsFinance.Application.Acesso;
 using HdsFinance.Application.Admin;
+using HdsFinance.Application.Assistente;
 using HdsFinance.Domain;
 using HdsFinance.Infrastructure;
 using HdsFinance.Infrastructure.Repositorios;
@@ -58,6 +59,20 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
                 ? new IdentidadeDoGoogle($"google-{codigo[7..]}", codigo[7..], "Pessoa", null)
                 : null);
     }
+
+    /// <summary>Entende toda pergunta como pedido de conselho e guarda o que iria para a IA.</summary>
+    private sealed class AssistenteFalso : IAssistente
+    {
+        public List<string> Pedidos { get; } = [];
+
+        public Task<string?> GerarAsync(string instrucoes, string pedido, bool json = false, CancellationToken cancelamento = default)
+        {
+            Pedidos.Add(pedido);
+            return Task.FromResult<string?>(instrucoes == Conselho.Instrucoes ? "{\"texto\":\"Segure a comida.\"}" : "{\"tipo\":\"conselho\"}");
+        }
+    }
+
+    private readonly AssistenteFalso _assistente = new();
 
     private sealed class IndicesFixos : IFonteDeIndices
     {
@@ -121,6 +136,7 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
             s.AddSingleton<INotificadorSemanal>(_notificadorSemanal);
             s.AddSingleton<IFonteDeIndices>(_indices);
             s.AddSingleton<ICanalDePush>(_push);
+            s.AddSingleton<IAssistente>(_assistente);
             s.AddSingleton<IProvedorDeIdentidade>(_google);
         });
     });
@@ -156,6 +172,24 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
     {
         { new ByteArrayContent(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "samples", "inter-extrato.ofx"))), "arquivo", "extrato.ofx" },
     };
+
+    [Fact]
+    public async Task O_chat_do_assistente_recebe_a_conversa_e_usa_so_os_dados_da_propria_conta()
+    {
+        var cliente = await ClienteLogadoAsync();
+        (await cliente.PostAsync("/admin/extratos", Amostra())).EnsureSuccessStatusCode();
+        var pedido = new { pergunta = "e o que me recomenda?", anteriores = new object?[] { new { daPessoa = true, texto = "gastei muito" }, null, new { daPessoa = false } } };
+
+        var resposta = await cliente.PostAsJsonAsync("/admin/assistente/pergunta", pedido);
+
+        (await resposta.Content.ReadFromJsonAsync<RespostaJson>())!.Resposta.Should().Be("Segure a comida.");
+        _assistente.Pedidos.Should().HaveCount(2).And.OnlyContain(p => p.Contains("Pessoa: gastei muito"));
+
+        var outra = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        var semDados = await outra.PostAsJsonAsync("/admin/assistente/pergunta", pedido);
+        (await semDados.Content.ReadFromJsonAsync<RespostaJson>())!.Resposta.Should().Contain("Ainda não há extratos");
+        _assistente.Pedidos.Should().HaveCount(2);
+    }
 
     [Fact]
     public async Task Sem_login_as_rotas_do_admin_respondem_401()

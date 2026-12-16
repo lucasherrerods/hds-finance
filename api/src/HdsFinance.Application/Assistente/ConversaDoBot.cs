@@ -7,7 +7,7 @@ namespace HdsFinance.Application.Assistente;
 /// O que o bot responde a cada mensagem do admin. Comandos não usam IA; texto livre vira pergunta.
 /// Quem chama já conferiu que a mensagem veio do chat do admin.
 /// </summary>
-public sealed class ConversaDoBot(FecharMes fechar, ResponderPergunta responder, TimeProvider tempo)
+public sealed class ConversaDoBot(FecharMes fechar, ConsultarHistorico consultar, ResponderPergunta responder, TimeProvider tempo)
 {
     public const string Ajuda =
         "Comandos:\n" +
@@ -28,7 +28,7 @@ public sealed class ConversaDoBot(FecharMes fechar, ResponderPergunta responder,
             case "/categoria":
                 return await CategoriaAsync(argumento, cancelamento);
             default:
-                return await responder.ExecutarAsync(await fechar.MesesAsync(cancelamento), texto, cancelamento);
+                return await responder.ExecutarAsync(await consultar.ExecutarAsync(cancelamento), texto, cancelamento: cancelamento);
         }
     }
 

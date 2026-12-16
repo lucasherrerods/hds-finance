@@ -18,7 +18,11 @@ const detalhes = [
   },
   {
     titulo: 'O que a conta guarda',
-    texto: 'Nome, e-mail e foto do Google; as transações dos extratos e faturas que você incluir; as compras que você confirmar dos prints da fatura aberta (a imagem é lida no seu navegador e não é enviada); as categorias, limites e recorrentes que você definir; e, se criar, o token do atalho do iPhone, guardado só como resumo. Se ativar as notificações, guarda também o endereço e as chaves de cada aparelho, até você desativar ou sair da conta nele, e os tipos de aviso que você desligou. A sessão dura 7 dias num cookie que o JavaScript não lê. Nada disso é usado para outra coisa nem passado a ninguém.',
+    texto: 'Nome, e-mail e foto do Google; as transações dos extratos e faturas que você incluir; as compras que você confirmar dos prints da fatura aberta (a imagem é lida no seu navegador e não é enviada); as categorias, limites e recorrentes que você definir; e, se criar, o token do atalho do iPhone, guardado só como resumo. Se ativar as notificações, guarda também o endereço e as chaves de cada aparelho, até você desativar ou sair da conta nele, e os tipos de aviso que você desligou. A sessão dura 7 dias num cookie que o JavaScript não lê. Nada disso é usado para outra coisa nem passado a ninguém, fora o que o assistente de IA recebe quando você o usa.',
+  },
+  {
+    titulo: 'Assistente de IA',
+    texto: 'Só existe na conta e usa o Gemini, do Google, pela política dele. A análise do mês manda os totais por grupo. O chat manda o que você escreve, as últimas mensagens da conversa e, quando você pede um conselho, totais por mês e por grupo, limites e previsão do mês. As transações e as descrições delas não vão no chat. Só ao pedir sugestões de categoria vão as descrições dos gastos sem categoria. O servidor não guarda a conversa no banco: ela some ao recarregar a página.',
   },
   {
     titulo: 'Notificações no aparelho',

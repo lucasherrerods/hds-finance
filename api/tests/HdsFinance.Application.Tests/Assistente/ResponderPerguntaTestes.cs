@@ -1,4 +1,5 @@
 using FluentAssertions;
+using HdsFinance.Application.Admin;
 using HdsFinance.Application.Assistente;
 using HdsFinance.Domain;
 using Microsoft.Extensions.Time.Testing;
@@ -16,7 +17,7 @@ public class ResponderPerguntaTestes
 
     private static Task<string> PerguntarAsync(string? resposta, string pergunta = "quanto gastei?") =>
         new ResponderPergunta(new AssistenteFalso(resposta), new MemoriaDoAssistente(), new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero)))
-            .ExecutarAsync(Meses, pergunta);
+            .ExecutarAsync(new HistoricoConsultado(Meses, null, []), pergunta);
 
     [Fact]
     public async Task O_valor_sai_das_contas_e_nao_da_ia() =>

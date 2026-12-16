@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using HdsFinance.Application.Admin;
 using HdsFinance.Domain;
 
 namespace HdsFinance.Application.Assistente;
@@ -10,15 +11,19 @@ public enum TipoDePergunta
     Gasto,
     Resumo,
     Maiores,
+    Conselho,
 }
+
+/// <summary>Uma mensagem já trocada no chat, da pessoa ou do assistente. Vem da tela: a api não guarda a conversa.</summary>
+public sealed record MensagemDaConversa(bool DaPessoa, string Texto);
 
 /// <summary>O que a pergunta pede, já em termos do histórico.</summary>
 public sealed record Interpretacao(TipoDePergunta Tipo, string? Nome, MesDeReferencia De, MesDeReferencia Ate);
 
 /// <summary>
-/// Responde perguntas em texto livre sobre o histórico. A IA só traduz a pergunta numa consulta;
-/// o número sai sempre das contas do próprio sistema, então ela não tem como inventar valor.
-/// Para a IA vão a pergunta, a data de hoje e os nomes das categorias, nunca transações.
+/// Responde perguntas em texto livre sobre o histórico. Primeiro a IA só traduz a pergunta numa consulta,
+/// e o número sai das contas do próprio sistema. Pergunta aberta vira um conselho (<see cref="Conselho"/>).
+/// Para a IA vão a conversa, a data de hoje, os nomes das categorias e, no conselho, totais: nunca transações.
 /// </summary>
 public sealed class ResponderPergunta(IAssistente assistente, MemoriaDoAssistente memoria, TimeProvider tempo)
 {
@@ -26,17 +31,24 @@ public sealed class ResponderPergunta(IAssistente assistente, MemoriaDoAssistent
 
     public const string NaoEntendi =
         "Não consegui entender a pergunta. Exemplos: \"quanto gastei com Vestuário em 2026?\", " +
-        "\"resumo de outubro\", \"onde mais gastei nos últimos 3 meses?\".";
+        "\"resumo de outubro\", \"onde mais gastei nos últimos 3 meses?\", \"o que me recomenda para o próximo mês?\".";
 
     public const string Instrucoes =
         "Você traduz perguntas sobre finanças pessoais numa consulta. Responda só com JSON no formato " +
-        "{\"tipo\":\"gasto|resumo|maiores|nenhuma\",\"nome\":\"categoria ou grupo, ou null\",\"de\":\"AAAA-MM\",\"ate\":\"AAAA-MM\"}. " +
+        "{\"tipo\":\"gasto|resumo|maiores|conselho|nenhuma\",\"nome\":\"categoria ou grupo, ou null\",\"de\":\"AAAA-MM\",\"ate\":\"AAAA-MM\"}. " +
         "gasto = quanto foi gasto numa categoria ou grupo; resumo = entradas e saídas de um mês (use de = ate); " +
-        "maiores = onde mais se gastou no período; nenhuma = qualquer outra coisa. " +
+        "maiores = onde mais se gastou no período; conselho = pede recomendação, plano, opinião ou explicação sobre os próprios gastos, " +
+        "ou conta uma situação e quer ajuda; nenhuma = qualquer outra coisa, inclusive onde investir. " +
+        "Se houver conversa anterior, use-a para completar a pergunta. " +
         "O nome precisa ser um da lista, escrito igual. Sem período na pergunta, use o mês mais recente do histórico.";
 
-    public async Task<string> ExecutarAsync(IReadOnlyList<ResumoMensal> meses, string pergunta, CancellationToken cancelamento = default)
+    private const int TamanhoDaMensagem = 500;
+    private const int MensagensAnteriores = 6;
+
+    public async Task<string> ExecutarAsync(
+        HistoricoConsultado historico, string pergunta, IReadOnlyList<MensagemDaConversa>? anteriores = null, CancellationToken cancelamento = default)
     {
+        var meses = historico.Meses;
         if (meses.Count == 0)
         {
             return "Ainda não há extratos no histórico.";
@@ -48,22 +60,56 @@ public sealed class ResponderPergunta(IAssistente assistente, MemoriaDoAssistent
         }
 
         var hoje = DateOnly.FromDateTime(tempo.GetLocalNow().Date);
+        var conversa = Conversa(pergunta, anteriores ?? []);
         var pedido = new StringBuilder()
             .AppendLine($"Hoje: {hoje:yyyy-MM-dd}")
             .AppendLine($"Histórico de {meses[0].Mes} a {meses[^1].Mes}")
             .Append("Grupos e categorias: ")
             .AppendJoin(" | ", GruposDeCategoria.Todos.SelectMany(g => g.Categorias.Prepend(g.Nome)).Distinct())
             .AppendLine()
-            .Append("Pergunta: ").Append(pergunta.Trim()[..Math.Min(pergunta.Trim().Length, 300)])
+            .Append(conversa)
             .ToString();
 
-        var resposta = await memoria.ObterAsync(assistente, Instrucoes, pedido, true, cancelamento);
+        // Com conversa, o pedido quase nunca se repete: guardar só ocuparia a memória com o que a pessoa escreveu.
+        var resposta = anteriores is { Count: > 0 }
+            ? await assistente.GerarAsync(Instrucoes, pedido, true, cancelamento)
+            : await memoria.ObterAsync(assistente, Instrucoes, pedido, true, cancelamento);
         if (resposta is null)
         {
             return SemIa;
         }
 
-        return Interpretar(resposta, meses[^1].Mes) is { } interpretacao ? Responder(meses, interpretacao) : NaoEntendi;
+        if (Interpretar(resposta, meses[^1].Mes) is not { } interpretacao)
+        {
+            return NaoEntendi;
+        }
+
+        if (interpretacao.Tipo != TipoDePergunta.Conselho)
+        {
+            return Responder(meses, interpretacao);
+        }
+
+        var pedidoDoConselho = Conselho.Pedido(historico, $"Hoje: {hoje:yyyy-MM-dd}\n{conversa}");
+        var conselho = await assistente.GerarAsync(Conselho.Instrucoes, pedidoDoConselho, true, cancelamento);
+        return Conselho.Montar(conselho, pedidoDoConselho, conversa, meses);
+    }
+
+    /// <summary>As últimas mensagens e a pergunta, uma por linha e com tamanho limitado.</summary>
+    private static string Conversa(string pergunta, IReadOnlyList<MensagemDaConversa> anteriores)
+    {
+        var texto = new StringBuilder();
+        foreach (var mensagem in anteriores.TakeLast(MensagensAnteriores))
+        {
+            texto.AppendLine($"{(mensagem.DaPessoa ? "Pessoa" : "Assistente")}: {Curta(mensagem.Texto)}");
+        }
+
+        return texto.Append("Pergunta: ").Append(Curta(pergunta)).ToString();
+    }
+
+    private static string Curta(string texto)
+    {
+        var linha = texto.ReplaceLineEndings(" ").Trim();
+        return linha[..Math.Min(linha.Length, TamanhoDaMensagem)];
     }
 
     /// <summary>A resposta da IA, conferida: tipo conhecido, nome que existe e meses válidos.</summary>
@@ -83,6 +129,7 @@ public sealed class ResponderPergunta(IAssistente assistente, MemoriaDoAssistent
                 "gasto" => TipoDePergunta.Gasto,
                 "resumo" => TipoDePergunta.Resumo,
                 "maiores" => TipoDePergunta.Maiores,
+                "conselho" => TipoDePergunta.Conselho,
                 _ => TipoDePergunta.Nenhuma,
             };
             var ate = MesDeReferencia.TentarLer(raiz.Texto("ate")) ?? ultimo;

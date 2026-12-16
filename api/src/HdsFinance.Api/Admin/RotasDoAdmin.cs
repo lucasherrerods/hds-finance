@@ -83,7 +83,10 @@ public sealed record AlertaJson(string Tipo, string Assunto, decimal Valor, deci
 /// <summary>Comentário nulo quando a IA não está configurada ou não respondeu; os alertas vêm sempre.</summary>
 public sealed record AnaliseJson(int Ano, int Mes, string? Comentario, IReadOnlyList<AlertaJson> Alertas);
 
-public sealed record PerguntaJson(string Pergunta);
+/// <summary>As mensagens anteriores do chat vêm da tela: a api não guarda a conversa.</summary>
+public sealed record PerguntaJson(string? Pergunta, IReadOnlyList<MensagemDoChatJson?>? Anteriores = null);
+
+public sealed record MensagemDoChatJson(bool DaPessoa, string? Texto);
 
 public sealed record RespostaJson(string Resposta);
 
@@ -607,8 +610,15 @@ public static class RotasDoAdmin
     private static async Task<IResult> MesesSemCategoriaAsync(FecharMes fechar, SugerirCategorias sugerir, CancellationToken cancelamento) =>
         Results.Ok(sugerir.MesesSemCategoria(await fechar.TransacoesAsync(cancelamento)));
 
-    private static async Task<IResult> PerguntaAsync(PerguntaJson pedido, FecharMes fechar, ResponderPergunta responder, CancellationToken cancelamento) =>
-        Results.Ok(new RespostaJson(await responder.ExecutarAsync(await fechar.MesesAsync(cancelamento), pedido.Pergunta ?? string.Empty, cancelamento)));
+    private static async Task<IResult> PerguntaAsync(PerguntaJson pedido, ConsultarHistorico consultar, ResponderPergunta responder, CancellationToken cancelamento)
+    {
+        var anteriores = (pedido.Anteriores ?? [])
+            .Where(m => !string.IsNullOrWhiteSpace(m?.Texto))
+            .Select(m => new MensagemDaConversa(m!.DaPessoa, m.Texto!))
+            .ToList();
+        return Results.Ok(new RespostaJson(await responder.ExecutarAsync(
+            await consultar.ExecutarAsync(cancelamento), pedido.Pergunta ?? string.Empty, anteriores, cancelamento)));
+    }
 
     private static (bool Valido, MesDeReferencia? Mes) LerMes(string? texto) =>
         texto is null ? (true, null) : MesDeReferencia.TentarLer(texto) is { } mes ? (true, mes) : (false, null);

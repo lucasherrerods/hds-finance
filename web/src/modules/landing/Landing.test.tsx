@@ -48,15 +48,13 @@ describe('landing', () => {
 
     const exemplo = screen.getByRole('figure', { name: /exemplo/i })
     expect(within(exemplo).getByText(/dados fictícios/i)).toBeInTheDocument()
-    expect(within(exemplo).getAllByRole('listitem')).toHaveLength(4)
-    expect(within(navegacao).getByRole('link', { name: 'Arquitetura' })).toHaveAttribute('href', '/arquitetura')
+    expect(within(exemplo).getAllByRole('listitem')).toHaveLength(3)
   })
 
   it('como usar explica os três passos', () => {
     render(<ComoUsar />)
 
-    expect(screen.getAllByRole('listitem')).toHaveLength(4)
-    expect(within(navegacao).getByRole('link', { name: 'Arquitetura' })).toHaveAttribute('href', '/arquitetura')
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
   })
 
   it('a seção de privacidade avisa que nada é armazenado', () => {

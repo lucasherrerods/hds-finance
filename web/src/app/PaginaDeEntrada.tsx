@@ -43,7 +43,7 @@ export function PaginaDeEntrada() {
             to="/"
             className="flex w-fit items-center gap-2 text-lg font-semibold tracking-tight"
           >
-            <Logo className="size-8 text-texto" />
+            <Logo className="size-8 text-primaria" />
             hds finance
           </Link>
         </motion.div>

@@ -1,7 +1,7 @@
 import { FlaskConical } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { formatarMesCurto, formatarMoeda, formatarMoedaCompacta } from '../../shared'
+import { CaixaDeMarcar, formatarMesCurto, formatarMoeda, formatarMoedaCompacta } from '../../shared'
 import { eixoDosGraficos } from '../dashboard'
 import { simular, type Recorrente, type Simulacao } from './api'
 
@@ -58,11 +58,10 @@ export function Simulador({ recorrentes }: { recorrentes: Recorrente[] }) {
             <legend className="mb-2 text-sm text-texto-suave">Cancelar recorrentes</legend>
             <div className="flex flex-wrap gap-x-6 gap-y-2">
               {confirmadas.map((r) => (
-                <label key={r.descricao} className="flex items-center gap-2">
-                  <input type="checkbox" checked={cortadas.includes(r.descricao)} onChange={() => alternar(r.descricao)} className="size-4 accent-primaria" />
-                  <span className="break-words">{r.descricao}</span>
+                <CaixaDeMarcar key={r.descricao} marcada={cortadas.includes(r.descricao)} aoMudar={() => alternar(r.descricao)}>
+                  <span className="break-words">{r.descricao}</span>{' '}
                   <span className="text-sm text-texto-suave tabular-nums">{formatarMoeda(r.valor)}</span>
-                </label>
+                </CaixaDeMarcar>
               ))}
             </div>
           </fieldset>

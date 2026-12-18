@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Dialogo, folhaNoCelular, formatarData, formatarMoeda } from '../../shared'
+import { CaixaDeMarcar, Dialogo, folhaNoCelular, formatarData, formatarMoeda } from '../../shared'
 import { apagarTransacao, type DadosDaTransacao } from './api'
 
 type Props = {
@@ -55,14 +55,15 @@ export function SobrasDosPrints({ sobras, aoApagar, aoFechar }: Props) {
       <ul className="flex flex-col divide-y divide-borda">
         {sobras.map((s, i) => (
           <li key={i}>
-            <label className="flex items-start gap-4 py-4">
-              <input type="checkbox" checked={marcadas.has(i)} onChange={() => alternar(i)} className="mt-1 size-5 shrink-0 accent-primaria" />
-              <span className="min-w-0 flex-1">
-                <span className="block break-words">{s.descricao}</span>
-                <span className="text-sm text-texto-suave">{formatarData(s.data)}</span>
+            <CaixaDeMarcar marcada={marcadas.has(i)} aoMudar={() => alternar(i)} alinharNoTopo className="py-4">
+              <span className="flex items-start gap-4">
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words">{s.descricao}</span>
+                  <span className="text-sm text-texto-suave">{formatarData(s.data)}</span>
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums">{formatarMoeda(s.valor)}</span>
               </span>
-              <span className="shrink-0 font-semibold tabular-nums">{formatarMoeda(s.valor)}</span>
-            </label>
+            </CaixaDeMarcar>
           </li>
         ))}
       </ul>

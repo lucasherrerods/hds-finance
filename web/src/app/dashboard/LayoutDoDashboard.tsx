@@ -737,7 +737,7 @@ function Moldura({
           className="pointer-events-none absolute inset-x-0 -top-64 -z-10 mx-auto h-[28rem] max-w-4xl rounded-full bg-brilho opacity-60 blur-[120px]"
         />
         <header className="sticky top-0 z-20 border-b border-borda bg-fundo/85 backdrop-blur-xl">
-          <div className="mx-auto flex h-14 max-w-7xl sm:h-16 items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
+          <div className="flex h-14 w-full sm:h-16 items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
             <Link
               to="/"
               className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight whitespace-nowrap"
@@ -756,7 +756,7 @@ function Moldura({
           </div>
 
           {/* No celular, as seções ficam na barra de baixo e no menu "Mais". */}
-          <div className="mx-auto hidden max-w-7xl items-center justify-between gap-6 px-4 sm:flex sm:px-6">
+          <div className="hidden w-full items-center justify-between gap-6 px-4 sm:flex sm:px-6">
             <nav
               aria-label="Seções do dashboard"
               className="-mb-px min-w-0 overflow-x-auto [scrollbar-width:none]"

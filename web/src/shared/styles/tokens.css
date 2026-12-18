@@ -79,6 +79,8 @@
 
   html {
     scroll-padding-top: 96px;
+    /* Reserva o lugar da barra de rolagem: sem isso, o cabeçalho pula ao trocar entre telas curtas e longas. */
+    scrollbar-gutter: stable;
   }
 
   /* No celular tudo encolhe junto, texto e espaço. Em porcentagem, para respeitar o tamanho de letra do aparelho. */
@@ -154,4 +156,41 @@
 /* Espaço para a barra de navegação de baixo no celular, acima da área segura do aparelho. */
 @utility pb-barra {
   padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+/* Arquitetura: as órbitas giram e cada peça gira ao contrário, para o texto ficar de pé. */
+@keyframes orbita {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes planeta-superficie {
+  to {
+    background-position-x: 200%;
+  }
+}
+
+.orbita {
+  animation: orbita var(--volta, 80s) linear infinite;
+}
+
+.orbita-contra {
+  animation: orbita var(--volta, 80s) linear infinite reverse;
+}
+
+.planeta-superficie {
+  animation: planeta-superficie 24s linear infinite;
+}
+
+.palco-da-arquitetura:hover :is(.orbita, .orbita-contra) {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbita,
+  .orbita-contra,
+  .planeta-superficie {
+    animation: none;
+  }
 }

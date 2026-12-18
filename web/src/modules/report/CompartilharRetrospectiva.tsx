@@ -1,3 +1,4 @@
+import { CaixaDeMarcar } from '../../shared'
 import { Image, Share2 } from 'lucide-react'
 import { useState } from 'react'
 import type { Retrospectiva } from '../import'
@@ -19,10 +20,9 @@ export function CompartilharRetrospectiva({ retrospectiva }: { retrospectiva: Re
 
   return (
     <div className="flex flex-col items-start gap-4">
-      <label className="flex items-center gap-2">
-        <input type="checkbox" checked={esconder} onChange={(e) => setEsconder(e.target.checked)} className="size-4 accent-primaria" />
+      <CaixaDeMarcar marcada={esconder} aoMudar={setEsconder}>
         Esconder os valores na imagem
-      </label>
+      </CaixaDeMarcar>
       <button type="button" disabled={ocupado} onClick={() => void compartilhar(imagem)} className={botao}>
         <Image aria-hidden className="size-4 opacity-70" />
         Compartilhar a retrospectiva

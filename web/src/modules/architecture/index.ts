@@ -1,1 +1,1 @@
-export { Arquitetura } from './Arquitetura'
+export { Arquitetura } from "./Arquitetura";

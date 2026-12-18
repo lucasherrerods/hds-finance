@@ -1,3 +1,4 @@
+import { CaixaDeMarcar } from '../../shared'
 import { FileText, Image, Share2 } from 'lucide-react'
 import { useState } from 'react'
 import type { Ajuste, ResumoMensal } from '../import'
@@ -25,10 +26,9 @@ export function CompartilharMes({ arquivos, ajustes, mes }: Props) {
 
   return (
     <div className="flex flex-col items-start gap-4">
-      <label className="flex items-center gap-2">
-        <input type="checkbox" checked={esconder} onChange={(e) => setEsconder(e.target.checked)} className="size-4 accent-primaria" />
+      <CaixaDeMarcar marcada={esconder} aoMudar={setEsconder}>
         Esconder os valores na imagem
-      </label>
+      </CaixaDeMarcar>
       <div className="flex flex-wrap gap-4">
         <button type="button" disabled={ocupado} onClick={() => void compartilhar(imagem)} className={botao}>
           <Image aria-hidden className="size-4 opacity-70" />

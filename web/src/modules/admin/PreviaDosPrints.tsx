@@ -1,6 +1,6 @@
 import { Images, Pencil, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Dialogo, folhaNoCelular, formatarData, formatarMoeda } from '../../shared'
+import { CaixaDeMarcar, Dialogo, folhaNoCelular, formatarData, formatarMoeda } from '../../shared'
 import { registrarFaturaAberta } from './api'
 import { juntarPrints, lerValor, type CompraLida } from './comprasDosPrints'
 import { lerImagens } from './lerImagem'
@@ -127,12 +127,12 @@ export function PreviaDosPrints({ imagens, aoGuardar, aoFechar }: Props) {
           <ul className="flex flex-col divide-y divide-borda">
             {linhas.map((l, i) => (
               <li key={l.id} className="flex items-start gap-4 py-4">
-                <input
-                  type="checkbox"
-                  checked={l.incluir}
-                  onChange={(e) => mudar(l.id, { incluir: e.target.checked })}
-                  aria-label={`Incluir ${l.descricao || `compra ${i + 1}`}`}
-                  className="mt-1 size-5 shrink-0 accent-primaria"
+                <CaixaDeMarcar
+                  marcada={l.incluir}
+                  aoMudar={(incluir) => mudar(l.id, { incluir })}
+                  rotulo={`Incluir ${l.descricao || `compra ${i + 1}`}`}
+                  alinharNoTopo
+                  className="shrink-0"
                 />
                 {l.editando ? (
                   <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
@@ -140,10 +140,9 @@ export function PreviaDosPrints({ imagens, aoGuardar, aoFechar }: Props) {
                     <input aria-label="Loja" placeholder="Loja" maxLength={100} value={l.descricao} onChange={(e) => mudar(l.id, { descricao: e.target.value })} className={`${campo} sm:col-span-2`} />
                     <input aria-label="Data da compra" type="date" max={hojeEmIso()} value={l.data} onChange={(e) => mudar(l.id, { data: e.target.value })} className={campo} />
                     <input aria-label="Valor" placeholder="0,00" inputMode="decimal" value={l.valor} onChange={(e) => mudar(l.id, { valor: e.target.value })} className={campo} />
-                    <label className="flex items-center gap-2 text-sm">
-                      <input type="checkbox" checked={l.estorno} onChange={(e) => mudar(l.id, { estorno: e.target.checked })} className="size-4 accent-primaria" />
+                    <CaixaDeMarcar marcada={l.estorno} aoMudar={(estorno) => mudar(l.id, { estorno })} className="text-sm">
                       É um estorno
-                    </label>
+                    </CaixaDeMarcar>
                     {l.parcela && <span className="text-sm text-texto-suave">{l.parcela}</span>}
                   </div>
                 ) : (

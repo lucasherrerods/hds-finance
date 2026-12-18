@@ -84,6 +84,25 @@ export function Arquitetura() {
         aria-label="Camadas"
         className="palco-da-arquitetura relative overflow-hidden border-y border-borda bg-superficie"
       >
+        <div className="mx-auto flex max-w-7xl justify-end px-6 pt-8">
+          <div
+            role="group"
+            aria-label="Ir para a camada"
+            className="flex flex-wrap justify-end gap-2"
+          >
+            {camadas.map((c, i) => (
+              <button
+                key={c.camada}
+                type="button"
+                aria-pressed={i === indice}
+                onClick={() => irPara(i)}
+                className="rounded-full px-3 py-1.5 text-sm text-texto-suave transition-colors hover:text-texto aria-pressed:bg-primaria-suave aria-pressed:text-texto"
+              >
+                {c.titulo}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="mx-auto grid max-w-7xl gap-8 px-6 py-12 lg:grid-cols-[14rem_1fr_14rem] lg:items-center">
           <div className="flex flex-col gap-8 lg:gap-24">
             <div className="flex flex-col gap-2">
@@ -261,23 +280,6 @@ export function Arquitetura() {
             <ArrowLeft aria-hidden className="size-4" />
             <span className="hidden sm:inline">Anterior</span>
           </button>
-          <div
-            role="group"
-            aria-label="Ir para a camada"
-            className="flex flex-wrap justify-center gap-2"
-          >
-            {camadas.map((c, i) => (
-              <button
-                key={c.camada}
-                type="button"
-                aria-pressed={i === indice}
-                onClick={() => irPara(i)}
-                className="rounded-full px-3 py-1.5 text-sm text-texto-suave transition-colors hover:text-texto aria-pressed:bg-primaria-suave aria-pressed:text-texto"
-              >
-                {c.titulo}
-              </button>
-            ))}
-          </div>
           <button
             type="button"
             aria-label="Próxima camada"

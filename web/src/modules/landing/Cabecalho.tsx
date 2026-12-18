@@ -10,7 +10,7 @@ const secoes = [
 export function Cabecalho() {
   return (
     <header className="sticky top-0 z-10 bg-fundo/80 backdrop-blur-md">
-      <div className="flex w-full items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
         <Link
           to="/"
           className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight whitespace-nowrap"

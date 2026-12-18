@@ -2,7 +2,8 @@ import { Download, FileText, History, ShieldCheck } from "lucide-react";
 import { motion } from "motion/react";
 import { Link, useSearchParams } from "react-router";
 import { enderecoDeEntrar } from "../modules/admin";
-import { Logo } from "../shared";
+import { useEffect, useState } from "react";
+import { Carregando, Logo } from "../shared";
 import foto from "../assets/entrada.webp";
 
 const suave = [0.22, 1, 0.36, 1] as const;
@@ -34,6 +35,13 @@ const vantagens = [
 export function PaginaDeEntrada() {
   const [parametros] = useSearchParams();
   const falhou = parametros.has("erro");
+  const [indo, setIndo] = useState(false);
+  // Voltar do Google pelo navegador restaura a página como estava: o carregando não pode ficar preso.
+  useEffect(() => {
+    const voltou = () => setIndo(false);
+    window.addEventListener("pageshow", voltou);
+    return () => window.removeEventListener("pageshow", voltou);
+  }, []);
 
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
@@ -62,6 +70,7 @@ export function PaginaDeEntrada() {
             <motion.div {...aparecer(0.16)} className="flex flex-col gap-4">
               <motion.a
                 href={enderecoDeEntrar()}
+                onClick={() => setIndo(true)}
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.98 }}
                 className="flex items-center justify-center gap-3 rounded-full bg-texto px-6 py-3 font-semibold text-fundo"
@@ -69,6 +78,7 @@ export function PaginaDeEntrada() {
                 <LogoDoGoogle />
                 Entrar com o Google
               </motion.a>
+              {indo && <Carregando rotulo="Indo para o Google…" telaCheia />}
               {falhou && (
                 <motion.p
                   role="alert"

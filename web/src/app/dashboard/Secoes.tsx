@@ -1,7 +1,7 @@
 import { ArrowDownLeft, Crown, Download, ShieldCheck, ArrowUpRight, Check, ChevronRight, Sparkles, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { AtalhoDoIphone, AvisosNoAparelho, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, Simulador, SugestoesDeCategoria } from '../../modules/admin'
+import { AtalhoDoIphone, AvisosNoAparelho, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugestoesDeCategoria } from '../../modules/admin'
 import {
   Abas,
   AnaliseDoPeriodo,
@@ -97,7 +97,6 @@ export function VisaoGeral() {
           <RecorrentesDoMes recorrentes={dados.recorrentes ?? []} aoMudar={(mensagem) => aoHistoricoMudar?.(mensagem)} />
         </div>
       )}
-      {!arquivos && <Simulador recorrentes={dados.recorrentes ?? []} />}
       {resumo.painel && <PainelDoMes painel={resumo.painel} />}
     </>
   )

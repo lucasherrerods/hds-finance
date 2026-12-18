@@ -70,7 +70,7 @@ import {
   BotaoDeOcultarValores,
   BotaoDeTema,
   Dialogo,
-  EsqueletoDoPainel,
+  Carregando,
   folhaNoCelular,
   formatarMesCurto,
   Logo,
@@ -454,7 +454,7 @@ function DashboardDoAdmin() {
 
   if (estado.tipo === "sem-sessao") return <Navigate to="/entrar" replace />;
   if (estado.tipo === "carregando")
-    return <EsqueletoDoPainel rotulo="Lendo o histórico…" />;
+    return <Carregando rotulo="Lendo o histórico…" telaCheia />;
   if (estado.tipo === "erro") {
     return (
       <TelaCheia>

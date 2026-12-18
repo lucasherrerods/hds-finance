@@ -194,3 +194,58 @@
     animation: none;
   }
 }
+
+/* Carregando: o traço cresce e encolhe enquanto gira pelo anel da logo, e as letras acendem no meio da volta. */
+@keyframes carregando-giro {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes carregando-arco {
+  0% {
+    stroke-dasharray: 2 98;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 65 35;
+    stroke-dashoffset: -20;
+  }
+  100% {
+    stroke-dasharray: 2 98;
+    stroke-dashoffset: -98;
+  }
+}
+
+@keyframes carregando-letras {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.carregando-traco {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    carregando-giro 1.8s linear infinite,
+    carregando-arco 1.8s ease-in-out infinite;
+}
+
+.carregando-letras {
+  animation: carregando-letras 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carregando-traco {
+    animation: none;
+    stroke-dasharray: none;
+  }
+
+  .carregando-letras {
+    animation-duration: 3.6s;
+  }
+}

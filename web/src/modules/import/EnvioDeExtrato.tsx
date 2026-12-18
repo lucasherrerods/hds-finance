@@ -1,3 +1,4 @@
+import { Carregando } from '../../shared'
 import { FileCheck2, FileUp, FlaskConical, History, RotateCcw, Trash2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type DragEvent, type FormEvent } from 'react'
@@ -165,7 +166,12 @@ export function EnvioDeExtrato({ aoResumir }: Props) {
           Testar com dados fictícios
         </button>
       </div>
-      {enviando && <EtapasDaImportacao />}
+      {enviando && (
+        <div className="flex flex-col gap-4">
+          <Carregando rotulo="Isso leva poucos segundos." className="py-4" />
+          <EtapasDaImportacao />
+        </div>
+      )}
       {erro && (
         <div className="flex flex-col items-start gap-3 rounded-2xl border border-saida/40 bg-superficie p-4">
           <p role="alert" className="text-saida">

@@ -355,19 +355,3 @@ export async function revogarToken(id: number): Promise<{ ok: true } | Falha> {
   return resposta.ok ? { ok: true } : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível revogar o token.') }
 }
 
-/** Corte é o que deixa de sair por mês; as recorrentes escolhidas somam ao corte pelo valor de costume. */
-export type Cenario = { cortePorMes: number; compraAVista: number; compraParcelada: number; parcelas: number; cortarRecorrentes: string[] }
-
-export type PontoDaSimulacao = { ano: number; mes: number; atual: number; simulado: number }
-
-/** Acumulado do que sobra até o fim de cada mês, sem e com o cenário. */
-export type Simulacao = { sobraDeCostume: number; cortePorMes: number; pontos: PontoDaSimulacao[] }
-
-/** A api faz a conta a partir do histórico da conta: o front só manda o cenário. */
-export async function simular(cenario: Cenario): Promise<{ ok: true; simulacao: Simulacao } | Falha> {
-  const resposta = await chamarAdmin('/simulacao', { method: 'POST', ...json(cenario) })
-  if (!resposta) return falhaSemServidor
-  return resposta.ok
-    ? { ok: true, simulacao: (await resposta.json()) as Simulacao }
-    : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível simular.') }
-}

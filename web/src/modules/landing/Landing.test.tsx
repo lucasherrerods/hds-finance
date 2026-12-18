@@ -15,13 +15,14 @@ const Inicio = () => (
 )
 
 describe('landing', () => {
-  it('o cabeçalho leva a cada seção da página', () => {
+  it('o cabeçalho leva a cada seção da página e à arquitetura', () => {
     render(<Cabecalho />)
 
     const navegacao = screen.getByRole('navigation', { name: 'Seções' })
     expect(within(navegacao).getByRole('link', { name: 'Como funciona' })).toHaveAttribute('href', '/#como-usar')
     expect(within(navegacao).getByRole('link', { name: 'Dúvidas' })).toHaveAttribute('href', '/#duvidas')
-    expect(within(navegacao).getAllByRole('link')).toHaveLength(3)
+    expect(within(navegacao).getAllByRole('link')).toHaveLength(4)
+    expect(within(navegacao).getByRole('link', { name: 'Arquitetura' })).toHaveAttribute('href', '/arquitetura')
     expect(within(navegacao).getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/#privacidade')
   })
 

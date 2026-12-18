@@ -1,7 +1,6 @@
 import { Telescope } from 'lucide-react'
-import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
-import { formatarMoeda } from '../../shared'
+import { Barra, formatarMoeda } from '../../shared'
 import type { Projecao } from './api'
 
 /**
@@ -44,14 +43,7 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
       </p>
 
       <div className="flex flex-col gap-2">
-        <span aria-hidden className="h-2 overflow-hidden rounded-full bg-fundo">
-          <motion.span
-            className="block h-full rounded-full bg-primaria"
-            initial={{ width: 0 }}
-            animate={{ width: `${(p.diasPassados / p.diasNoMes) * 100}%` }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-          />
-        </span>
+        <Barra fracao={p.diasPassados / p.diasNoMes} />
         <span className="text-sm text-texto-suave">
           Dia {p.diasPassados} de {p.diasNoMes}
         </span>

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Threading.RateLimiting;
+using HdsFinance.Api.Transparencia;
 using HdsFinance.Application.Extratos;
 using HdsFinance.Application.Relatorios;
 using HdsFinance.Domain;
@@ -15,7 +16,7 @@ public static class RotasDaDemonstracao
     /// <summary>O que cabe no formulário além do arquivo: os ajustes e os cabeçalhos das partes.</summary>
     private const int FolgaDoFormulario = 1024 * 1024;
 
-    private const string PoliticaDeLimite = "demonstracao";
+    public const string PoliticaDeLimite = "demonstracao";
 
     public static IServiceCollection AdicionarLimitesDaDemonstracao(this IServiceCollection services, IConfiguration configuracao)
     {
@@ -53,7 +54,7 @@ public static class RotasDaDemonstracao
         demonstracao.MapPost("/relatorio", RelatorioAsync);
     }
 
-    private static async Task<IResult> ResumirAsync(HttpRequest requisicao, ResumirExtrato resumir, CancellationToken cancelamento)
+    private static async Task<IResult> ResumirAsync(HttpRequest requisicao, ResumirExtrato resumir, Medicoes medicoes, CancellationToken cancelamento)
     {
         var (arquivos, erro) = await LerArquivosAsync(requisicao, cancelamento);
         if (arquivos is null)
@@ -66,11 +67,11 @@ public static class RotasDaDemonstracao
             return RespostasHttp.AjusteInvalido();
         }
 
-        return RespostasHttp.De(await ResumirArquivosAsync(resumir, arquivos, ajustes, cancelamento));
+        return RespostasHttp.De(await ResumirArquivosAsync(resumir, medicoes, arquivos, ajustes, cancelamento));
     }
 
     private static async Task<IResult> RelatorioAsync(
-        HttpRequest requisicao, ResumirExtrato resumir, GerarRelatorio gerar, string? mes, CancellationToken cancelamento)
+        HttpRequest requisicao, ResumirExtrato resumir, GerarRelatorio gerar, Medicoes medicoes, string? mes, CancellationToken cancelamento)
     {
         var pedido = mes is null ? null : MesDeReferencia.TentarLer(mes);
         if (mes is not null && pedido is null)
@@ -89,7 +90,7 @@ public static class RotasDaDemonstracao
             return RespostasHttp.AjusteInvalido();
         }
 
-        var resumo = await ResumirArquivosAsync(resumir, arquivos, ajustes, cancelamento);
+        var resumo = await ResumirArquivosAsync(resumir, medicoes, arquivos, ajustes, cancelamento);
         return resumo is ResultadoDoResumo.Resumido resumido
             ? RespostasHttp.De(gerar.Executar(resumido.Meses, pedido))
             : RespostasHttp.De(resumo);
@@ -97,14 +98,18 @@ public static class RotasDaDemonstracao
 
     private static async Task<ResultadoDoResumo> ResumirArquivosAsync(
         ResumirExtrato resumir,
+        Medicoes medicoes,
         IReadOnlyList<(IFormFile Conteudo, FormatoDeExtrato Formato)> arquivos,
         IReadOnlyList<AjusteDoExtrato> ajustes,
         CancellationToken cancelamento)
     {
         var abertos = arquivos.Select(a => (Conteudo: a.Conteudo.OpenReadStream(), a.Formato)).ToList();
+        var cronometro = Medicoes.Cronometrar();
         try
         {
-            return await resumir.ExecutarAsync(abertos, ajustes, cancelamento);
+            var resultado = await resumir.ExecutarAsync(abertos, ajustes, cancelamento);
+            medicoes.RegistrarLeitura(resultado is ResultadoDoResumo.Resumido, cronometro.Elapsed);
+            return resultado;
         }
         finally
         {

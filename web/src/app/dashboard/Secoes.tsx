@@ -1,9 +1,11 @@
-import { ArrowDownLeft, Crown, Download, ShieldCheck, ArrowUpRight, Check, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, Crown, Download, ShieldCheck, ArrowUpRight, Check, ChevronRight, Sparkles, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
-import { AtalhoDoIphone, AvisosNoAparelho, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugestoesDeCategoria } from '../../modules/admin'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { AtalhoDoIphone, AvisosNoAparelho, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, Simulador, SugestoesDeCategoria } from '../../modules/admin'
 import {
   Abas,
+  AnaliseDoPeriodo,
+  AnomaliasDoMes,
   CategoriasDoMes,
   DivisaoDasSaidas,
   InvestimentosDoPeriodo,
@@ -14,15 +16,17 @@ import {
   PainelDoMes,
   periodoDosMeses,
   recortesDaEvolucao,
+  RetrospectivaDoAno,
   SaldoDaConta,
   Seletor,
+  seriesDoPeriodo,
   totaisDoPeriodo,
   TransacoesPorMes,
   type EdicaoDoHistorico,
   type Indicador,
 } from '../../modules/dashboard'
 import type { ResumoMensal } from '../../modules/import'
-import { BaixarRelatorio, CompartilharMes } from '../../modules/report'
+import { BaixarRelatorio, CompartilharMes, CompartilharRetrospectiva } from '../../modules/report'
 import { formatarMes, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
 import { useDashboard } from './contextoDoDashboard'
 import { Avatar, CabecalhoDaSecao, CartaoDeNumero, GrupoDeNumeros, SemDados } from './partes'
@@ -67,12 +71,14 @@ export function VisaoGeral() {
             valor={textoDo(indicador)}
             cor={corDo(indicador)}
             variacao={indicador.variacao}
+            serie={indicador.serie}
             subirEBom={indicador.tipo !== 'saida'}
             proporcao={indicador.tipo === 'neutro' || !maiorFluxo ? undefined : Math.abs(indicador.valor ?? 0) / maiorFluxo}
           />
         ))}
       </GrupoDeNumeros>
       <DivisaoDasSaidas porMeio={ultimo.saidasPorMeio} />
+      <AnomaliasDoMes anomalias={dados.anomalias ?? []} />
       {ultimo.emprestimos ? (
         <p className="flex items-start gap-2 text-texto-suave">
           <HandCoins aria-hidden className="mt-1 size-4 shrink-0 opacity-70" />
@@ -91,6 +97,7 @@ export function VisaoGeral() {
           <RecorrentesDoMes recorrentes={dados.recorrentes ?? []} aoMudar={(mensagem) => aoHistoricoMudar?.(mensagem)} />
         </div>
       )}
+      {!arquivos && <Simulador recorrentes={dados.recorrentes ?? []} />}
       {resumo.painel && <PainelDoMes painel={resumo.painel} />}
     </>
   )
@@ -104,6 +111,7 @@ export function Evolucao() {
   // Se o ano escolhido sumir (o último mês dele foi apagado), volta para o recorte padrão.
   const recorte = recortes.find((r) => r.chave === chave) ?? recortes[0]
   const totais = totaisDoPeriodo(recorte.meses)
+  const series = seriesDoPeriodo(recorte.meses)
   const comAbas = recortes.length > 1
 
   return (
@@ -118,8 +126,8 @@ export function Evolucao() {
       )}
       <div id={idDoPainel} role={comAbas ? 'tabpanel' : undefined} className="flex flex-col gap-4 sm:gap-8">
         <GrupoDeNumeros>
-          <CartaoDeNumero rotulo="Entrou no período" icone={ArrowDownLeft} valor={formatarMoedaComSinal(totais.entradas, 'entrada')} cor="text-entrada" />
-          <CartaoDeNumero rotulo="Saiu no período" icone={ArrowUpRight} valor={formatarMoedaComSinal(totais.saidas, 'saida')} cor="text-saida" />
+          <CartaoDeNumero rotulo="Entrou no período" icone={ArrowDownLeft} valor={formatarMoedaComSinal(totais.entradas, 'entrada')} cor="text-entrada" serie={series.entradas} />
+          <CartaoDeNumero rotulo="Saiu no período" icone={ArrowUpRight} valor={formatarMoedaComSinal(totais.saidas, 'saida')} cor="text-saida" serie={series.saidas} />
           <CartaoDeNumero rotulo="Gasto médio por mês" icone={Sigma} valor={formatarMoeda(totais.mediaDeSaidas)} />
         </GrupoDeNumeros>
         {recorte.meses.length < 2 ? (
@@ -129,10 +137,48 @@ export function Evolucao() {
               : 'Com um mês só não há evolução para mostrar. Exporte um período maior no app do Inter.'}
           </SemDados>
         ) : (
-          <GraficosDoPeriodo meses={recorte.meses} />
+          <>
+            <GraficosDoPeriodo meses={recorte.meses} />
+            <AnaliseDoPeriodo meses={recorte.meses} entradas={totais.entradas} saidas={totais.saidas} />
+          </>
         )}
         <TabelaDosMeses meses={recorte.meses} edicao={edicao} />
       </div>
+    </>
+  )
+}
+
+export function Retrospectiva() {
+  const { dados } = useDashboard()
+  const anos = dados.retrospectivas ?? []
+  const [escolhido, setEscolhido] = useState(anos[0]?.ano)
+  const idDoPainel = useId()
+  const atual = anos.find((a) => a.ano === escolhido) ?? anos[0]
+
+  return (
+    <>
+      <CabecalhoDaSecao
+        sobretitulo={atual ? String(atual.ano) : 'Retrospectiva'}
+        titulo="Retrospectiva"
+        descricao="O ano em poucos números: quanto sobrou, os meses que mais pesaram e onde o dinheiro foi parar."
+      />
+      {anos.length > 1 && (
+        <Abas
+          rotulo="Ano da retrospectiva"
+          abas={anos.map((a) => ({ chave: String(a.ano), rotulo: String(a.ano) }))}
+          selecionada={String(atual!.ano)}
+          aoSelecionar={(chave) => setEscolhido(Number(chave))}
+          idDoPainel={idDoPainel}
+        />
+      )}
+      {atual ? (
+        <div id={idDoPainel} role={anos.length > 1 ? 'tabpanel' : undefined} className="flex flex-col gap-4 sm:gap-8">
+          <RetrospectivaDoAno key={atual.ano} retrospectiva={atual} />
+          <CompartilharRetrospectiva retrospectiva={atual} />
+        </div>
+      ) : (
+        <SemDados>Ainda não há meses para a retrospectiva.</SemDados>
+      )}
     </>
   )
 }
@@ -472,6 +518,23 @@ export function Perfil() {
           </span>
         </span>
       </section>
+
+      {dados.retrospectivas?.[0] && (
+        <Link
+          to="../retrospectiva"
+          relative="path"
+          className="flex items-center gap-4 rounded-2xl border border-borda bg-superficie p-4 transition-colors hover:border-primaria/40 sm:p-6"
+        >
+          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primaria-suave text-primaria">
+            <Sparkles className="size-6" />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-lg font-semibold">Sua retrospectiva de {dados.retrospectivas[0].ano}</span>
+            <span className="text-texto-suave">O ano em poucos números, para ver e compartilhar.</span>
+          </span>
+          <ChevronRight aria-hidden className="size-5 shrink-0 opacity-60" />
+        </Link>
+      )}
 
       <AvisosNoAparelho className={cartao} />
 

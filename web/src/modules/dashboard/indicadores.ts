@@ -7,7 +7,11 @@ export type Indicador = {
   tipo: 'entrada' | 'saida' | 'neutro'
   /** Em pontos percentuais, comparado com o mês anterior. Nulo quando não há como comparar. */
   variacao: number | null
+  /** O mesmo número nos últimos meses, até o atual, para a linha pequena. */
+  serie: number[]
 }
+
+const MESES_NA_SERIE = 6
 
 function variacao(atual: number | null, anterior: number | null | undefined): number | null {
   if (atual === null || anterior === null || anterior === undefined || anterior === 0) return null
@@ -19,11 +23,12 @@ export function indicadoresDoMes(meses: ResumoMensal[]): Indicador[] {
   const atual = meses.at(-1)
   if (!atual) return []
   const anterior = meses.at(-2)
+  const recentes = meses.slice(-MESES_NA_SERIE)
 
   return [
-    { rotulo: 'Entrou', valor: atual.entradas, tipo: 'entrada', variacao: variacao(atual.entradas, anterior?.entradas) },
-    { rotulo: 'Saiu', valor: atual.saidas, tipo: 'saida', variacao: variacao(atual.saidas, anterior?.saidas) },
-    { rotulo: 'Sobrou', valor: atual.resultado, tipo: 'neutro', variacao: variacao(atual.resultado, anterior?.resultado) },
+    { rotulo: 'Entrou', valor: atual.entradas, tipo: 'entrada', variacao: variacao(atual.entradas, anterior?.entradas), serie: recentes.map((m) => m.entradas) },
+    { rotulo: 'Saiu', valor: atual.saidas, tipo: 'saida', variacao: variacao(atual.saidas, anterior?.saidas), serie: recentes.map((m) => m.saidas) },
+    { rotulo: 'Sobrou', valor: atual.resultado, tipo: 'neutro', variacao: variacao(atual.resultado, anterior?.resultado), serie: recentes.map((m) => m.resultado) },
   ]
 }
 

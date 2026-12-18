@@ -19,6 +19,10 @@ public sealed record TransacaoCategorizada(DateOnly Data, string Descricao, stri
     /// <summary>Aplicação ou resgate. Pagamento de fatura e transferência entre contas também são internos, mas não são investimento.</summary>
     public bool Investimento { get; init; }
 
+    /// <summary>Despesa confirmada e visível: fora ficam entradas, movimentações internas, ocultas e avisos do atalho.</summary>
+    public bool EhGastoConfirmado =>
+        Valor < 0 && !Oculta && !Provisoria && Categoria is not (CategoriaDeMovimentacaoInterna or CategoriaDeEntrada);
+
     public static TransacaoCategorizada De(Transacao transacao, Categorizador categorizador)
     {
         // Oculta só sai das somas: na lista, a categoria é a mesma de antes.

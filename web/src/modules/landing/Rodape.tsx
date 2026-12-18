@@ -1,9 +1,9 @@
 import { Link } from "react-router";
-import { IconeGithub, IconeLinkedin } from "../../shared";
+import { ENDERECO_DO_CODIGO, IconeGithub, IconeLinkedin } from "../../shared";
 
 const links = [
   {
-    href: "https://github.com/lucasherrerods/hds-finance",
+    href: ENDERECO_DO_CODIGO,
     rotulo: "GitHub",
     Icone: IconeGithub,
   },
@@ -20,7 +20,7 @@ export function Rodape() {
   return (
     <footer className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-12 text-texto-suave sm:flex-row">
       <span>© {anoAtual} hds finance · cada centavo no seu lugar</span>
-      <nav aria-label="Rodapé" className="flex items-center gap-6">
+      <nav aria-label="Rodapé" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
         <Link to="/privacidade" className="transition-colors hover:text-texto">
           Política de Privacidade
         </Link>

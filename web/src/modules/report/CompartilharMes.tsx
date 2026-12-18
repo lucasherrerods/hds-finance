@@ -1,34 +1,18 @@
+import { CaixaDeMarcar } from '../../shared'
 import { FileText, Image, Share2 } from 'lucide-react'
 import { useState } from 'react'
 import type { Ajuste, ResumoMensal } from '../import'
-import { entregar, gerarPdf, nomeDaImagem, nomeDoPdf } from './arquivos'
+import { gerarPdf, nomeDaImagem, nomeDoPdf } from './arquivos'
 import { conteudoDaImagem, desenharImagem } from './imagemDoMes'
+import { botao } from './estilo'
+import { useCompartilhar } from './useCompartilhar'
 
 type Props = { arquivos?: File[]; ajustes?: Ajuste[]; mes: ResumoMensal }
-
-const botao =
-  'flex items-center gap-2 rounded-full border border-borda bg-superficie px-6 py-3 font-medium transition-colors hover:border-primaria disabled:opacity-50'
-
-const avisos = { compartilhado: null, cancelado: null, baixado: 'Arquivo baixado.', 'precisa-de-toque': null }
 
 /** A imagem sai do navegador; o PDF, da api. Nenhum dos dois fica guardado. */
 export function CompartilharMes({ arquivos, ajustes, mes }: Props) {
   const [esconder, setEsconder] = useState(true)
-  const [ocupado, setOcupado] = useState(false)
-  const [aviso, setAviso] = useState<string | null>(null)
-  const [pronto, setPronto] = useState<File | null>(null)
-
-  async function compartilhar(gerar: () => Promise<File | string>) {
-    setOcupado(true)
-    setAviso(null)
-    setPronto(null)
-    const gerado = await gerar()
-    setOcupado(false)
-    if (typeof gerado === 'string') return setAviso(gerado)
-    const entrega = await entregar(gerado)
-    if (entrega === 'precisa-de-toque') setPronto(gerado)
-    setAviso(avisos[entrega])
-  }
+  const { ocupado, aviso, pronto, compartilhar } = useCompartilhar()
 
   async function imagem() {
     const blob = await desenharImagem(conteudoDaImagem(mes, esconder))
@@ -42,10 +26,9 @@ export function CompartilharMes({ arquivos, ajustes, mes }: Props) {
 
   return (
     <div className="flex flex-col items-start gap-4">
-      <label className="flex items-center gap-2">
-        <input type="checkbox" checked={esconder} onChange={(e) => setEsconder(e.target.checked)} className="size-4 accent-primaria" />
+      <CaixaDeMarcar marcada={esconder} aoMudar={setEsconder}>
         Esconder os valores na imagem
-      </label>
+      </CaixaDeMarcar>
       <div className="flex flex-wrap gap-4">
         <button type="button" disabled={ocupado} onClick={() => void compartilhar(imagem)} className={botao}>
           <Image aria-hidden className="size-4 opacity-70" />

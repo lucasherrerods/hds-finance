@@ -23,4 +23,8 @@
     <InternalsVisibleTo Include="HdsFinance.Infrastructure.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Relatorios\Recursos\logo.png" />
+  </ItemGroup>
+
 </Project>

@@ -1,7 +1,6 @@
 import { Pencil, Target } from 'lucide-react'
-import { motion } from 'motion/react'
 import { useState } from 'react'
-import { Dialogo, folhaNoCelular, formatarMoeda } from '../../shared'
+import { Barra, Dialogo, folhaNoCelular, formatarMoeda } from '../../shared'
 import { definirOrcamento, type Orcamento } from './api'
 
 type Props = {
@@ -59,14 +58,7 @@ export function OrcamentoDoMes({ orcamento, grupos, aoSalvar }: Props) {
                   {formatarMoeda(o.gasto)} de {formatarMoeda(o.limite)}
                 </span>
               </span>
-              <span aria-hidden className="h-2 overflow-hidden rounded-full bg-fundo">
-                <motion.span
-                  className={`block h-full rounded-full ${corDa[o.situacao]}`}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${Math.min(o.percentual, 100)}%` }}
-                  transition={{ duration: 0.6, ease: 'easeOut' }}
-                />
-              </span>
+              <Barra fracao={o.percentual / 100} cor={corDa[o.situacao]} />
               <span className={`text-sm tabular-nums ${o.situacao === 'Estourou' ? 'text-saida' : 'text-texto-suave'}`}>
                 {o.percentual.toLocaleString('pt-BR')}% · {rotuloDa[o.situacao]}
               </span>

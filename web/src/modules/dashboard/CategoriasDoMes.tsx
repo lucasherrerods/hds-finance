@@ -1,15 +1,13 @@
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
-import { formatarMes, formatarMoeda } from '../../shared'
+import { Barra, corDaSerie, formatarMes, formatarMoeda, Rosca } from '../../shared'
 import type { ResumoMensal } from '../import'
 import { gruposDoMes, type GrupoDoMes } from './gruposDoMes'
 import { IconeDaCategoria } from './IconeDaCategoria'
 import { tomDaCategoria } from './iconesDeCategoria'
 import { Seta } from './Seta'
 
-// Os grupos se revezam nas cinco cores dos gráficos; o nome vem sempre escrito ao lado.
-const CORES = ['var(--color-grafico-1)', 'var(--color-grafico-2)', 'var(--color-grafico-3)', 'var(--color-grafico-4)', 'var(--color-grafico-5)']
 const SUAVE = [0.22, 1, 0.36, 1] as const
 
 /** Os gastos de um mês, por grupo, com as categorias de cada grupo abaixo dele. */
@@ -38,7 +36,7 @@ export function CategoriasDoMes({ meses, aoEscolher }: Props) {
           <span className="text-2xl font-bold tracking-[-0.03em] tabular-nums sm:text-4xl">{formatarMoeda(total)}</span>
           <span className="text-texto-suave">gasto em {nome}</span>
         </div>
-        <Rosca grupos={grupos} total={total} />
+        <Rosca fatias={grupos.map((g) => ({ rotulo: g.grupo, valor: g.total }))} />
         <div className="flex w-full items-center justify-between gap-1 sm:w-auto">
           <Seta rotulo="Mês anterior" icone={ChevronLeft} ativa={indice > 0} aoClicar={() => setIndice(indice - 1)} />
           <span className="min-w-40 text-center font-medium first-letter:uppercase">{nome}</span>
@@ -62,7 +60,7 @@ export function CategoriasDoMes({ meses, aoEscolher }: Props) {
           ) : (
             <ul>
               {grupos.map((g, i) => (
-                <Grupo key={g.grupo} grupo={g} cor={CORES[i % CORES.length]} maior={maior} aoEscolher={aoEscolher && ((filtro) => aoEscolher(filtro, mes))} />
+                <Grupo key={g.grupo} grupo={g} cor={corDaSerie(i)} maior={maior} aoEscolher={aoEscolher && ((filtro) => aoEscolher(filtro, mes))} />
               ))}
             </ul>
           )}
@@ -72,16 +70,11 @@ export function CategoriasDoMes({ meses, aoEscolher }: Props) {
   )
 }
 
-function Barra({ valor, maior, cor }: { valor: number; maior: number; cor: string }) {
+/** Só no computador: no celular o valor escrito basta. */
+function BarraAoLado({ fracao, cor }: { fracao: number; cor: string }) {
   return (
-    <span aria-hidden className="hidden h-2 w-24 shrink-0 overflow-hidden rounded-full bg-fundo sm:block md:w-32">
-      <motion.span
-        className="block h-full rounded-full"
-        style={{ backgroundColor: cor }}
-        initial={{ width: 0 }}
-        animate={{ width: `${Math.max(2, (valor / maior) * 100)}%` }}
-        transition={{ duration: 0.6, ease: SUAVE }}
-      />
+    <span className="hidden w-24 shrink-0 sm:block md:w-32">
+      <Barra fracao={fracao} corDaSerie={cor} />
     </span>
   )
 }
@@ -108,7 +101,7 @@ function Grupo({ grupo: g, cor, maior, aoEscolher }: GrupoProps) {
           <span className="text-sm text-texto-suave">{g.categorias.length === 1 ? '1 categoria' : `${g.categorias.length} categorias`}</span>
         </span>
         <span className="font-semibold whitespace-nowrap tabular-nums">{formatarMoeda(g.total)}</span>
-        <Barra valor={g.total} maior={maior} cor={cor} />
+        <BarraAoLado fracao={g.total / maior} cor={cor} />
       </button>
       {aoEscolher && (
         <button
@@ -137,7 +130,7 @@ function Grupo({ grupo: g, cor, maior, aoEscolher }: GrupoProps) {
                 <>
                   <span className="min-w-0 flex-1 border-l border-borda pl-4 text-texto-suave">{c.categoria}</span>
                   <span className="whitespace-nowrap text-texto-suave tabular-nums">{formatarMoeda(c.valor)}</span>
-                  <Barra valor={c.valor} maior={maior} cor={cor} />
+                  <BarraAoLado fracao={c.valor / maior} cor={cor} />
                 </>
               )
               const linha = 'flex w-full items-center gap-4 py-3 pr-6 pl-8 text-left sm:pr-6 sm:pl-16'
@@ -162,34 +155,5 @@ function Grupo({ grupo: g, cor, maior, aoEscolher }: GrupoProps) {
         )}
       </AnimatePresence>
     </li>
-  )
-}
-
-/** Rosca em SVG puro: cada grupo é um arco proporcional ao gasto. */
-function Rosca({ grupos, total }: { grupos: GrupoDoMes[]; total: number }) {
-  const raio = 36
-  const volta = 2 * Math.PI * raio
-  const partes = grupos.map((g) => (total > 0 ? (g.total / total) * volta : 0))
-  const inicios = partes.map((_, i) => partes.slice(0, i).reduce((s, p) => s + p, 0))
-  return (
-    <svg viewBox="0 0 96 96" className="size-24 shrink-0 -rotate-90" aria-hidden>
-      <circle cx="48" cy="48" r={raio} fill="none" stroke="var(--color-fundo)" strokeWidth="12" />
-      {total > 0 &&
-        grupos.map((g, i) => (
-            <motion.circle
-              key={g.grupo}
-              cx="48"
-              cy="48"
-              r={raio}
-              fill="none"
-              stroke={CORES[i % CORES.length]}
-              strokeWidth="12"
-              strokeDasharray={`${partes[i]} ${volta - partes[i]}`}
-              initial={{ strokeDashoffset: volta, opacity: 0 }}
-              animate={{ strokeDashoffset: -inicios[i], opacity: 1 }}
-              transition={{ duration: 0.6, delay: i * 0.04, ease: SUAVE }}
-            />
-          ))}
-    </svg>
   )
 }

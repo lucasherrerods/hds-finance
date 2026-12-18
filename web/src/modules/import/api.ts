@@ -43,6 +43,40 @@ export type ResumoDoExtrato = {
   categorias: string[]
   grupos?: GrupoDeCategoria[]
   carteira?: Carteira
+  /** Do ano mais recente para o mais antigo. */
+  retrospectivas?: Retrospectiva[]
+  /** Só do mês mais recente. */
+  anomalias?: Anomalia[]
+}
+
+export type MesComValor = { ano: number; mes: number; valor: number }
+
+/** O ano em poucos números. `diaDaSemana` vai de 0 (domingo) a 6 (sábado). */
+export type Retrospectiva = {
+  ano: number
+  meses: number
+  entradas: number
+  saidas: number
+  sobra: number
+  percentualGuardado: number | null
+  investido: number
+  mesMaisCaro: MesComValor
+  mesMaisEconomico: MesComValor
+  categorias: GastoPorCategoria[]
+  maiorGasto: TransacaoCategorizada | null
+  lugarMaisFrequente: { descricao: string; vezes: number; total: number } | null
+  diaDaSemana: number | null
+}
+
+/** `referencia` é o costume da categoria ou, na duplicada, o valor da primeira cobrança. */
+export type Anomalia = {
+  tipo: 'ForaDoPadrao' | 'PossivelDuplicada'
+  chave: string
+  data: string
+  descricao: string
+  categoria: string
+  valor: number
+  referencia: number
 }
 
 export type ClasseDeInvestimento = 'RendaFixa' | 'RendaVariavel'

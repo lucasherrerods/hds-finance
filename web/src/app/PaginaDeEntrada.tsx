@@ -1,7 +1,8 @@
-import { Download, FileText, History, ShieldCheck, Wallet } from "lucide-react";
+import { Download, FileText, History, ShieldCheck } from "lucide-react";
 import { motion } from "motion/react";
 import { Link, useSearchParams } from "react-router";
 import { enderecoDeEntrar } from "../modules/admin";
+import { Logo } from "../shared";
 import foto from "../assets/entrada.webp";
 
 const suave = [0.22, 1, 0.36, 1] as const;
@@ -42,7 +43,7 @@ export function PaginaDeEntrada() {
             to="/"
             className="flex w-fit items-center gap-2 text-lg font-semibold tracking-tight"
           >
-            <Wallet aria-hidden className="size-5 text-primaria" />
+            <Logo className="size-8 text-primaria" />
             hds finance
           </Link>
         </motion.div>

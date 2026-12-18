@@ -1,6 +1,5 @@
 import { TrendingDown, TrendingUp } from 'lucide-react'
-import { motion } from 'motion/react'
-import { formatarMoeda, formatarPercentual } from '../../shared'
+import { Barra, formatarMoeda, formatarPercentual } from '../../shared'
 import type { CategoriaComparada } from '../import'
 import { Cartao } from './Cartao'
 import { IconeDaCategoria } from './IconeDaCategoria'
@@ -32,15 +31,7 @@ export function PrincipaisCategorias({ categorias }: Props) {
                       <IconeDaCategoria categoria={c.categoria} grupo={c.grupo} className="size-4 shrink-0 opacity-70" />
                       {c.categoria}
                     </span>
-                    <span aria-hidden className="block h-2 overflow-hidden rounded-full bg-fundo">
-                      <motion.span
-                        className={`block h-full rounded-full ${(c.variacaoPercentual ?? 0) > 0 ? 'bg-saida' : 'bg-entrada'}`}
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${(c.atual / maior) * 100}%` }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.8, delay: indice * 0.08, ease: [0.22, 1, 0.36, 1] }}
-                      />
-                    </span>
+                    <Barra fracao={c.atual / maior} cor={(c.variacaoPercentual ?? 0) > 0 ? 'bg-saida' : 'bg-entrada'} atraso={indice * 0.08} aoAparecer />
                   </span>
                 </td>
                 <td className="pl-4 text-right whitespace-nowrap tabular-nums">

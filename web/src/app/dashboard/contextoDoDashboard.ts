@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { Orcamento, Projecao, Recorrente } from '../../modules/admin'
 import type { EdicaoDoHistorico, Fatura, Saldo } from '../../modules/dashboard'
-import type { Ajuste, Carteira, Painel, ResumoMensal, TransacaoCategorizada } from '../../modules/import'
+import type { Ajuste, Anomalia, Carteira, Painel, ResumoMensal, Retrospectiva, TransacaoCategorizada } from '../../modules/import'
 
 /** O que as seções mostram, venha do extrato recém-enviado (demonstração) ou do histórico guardado (área admin). */
 export type DadosDoDashboard = {
@@ -17,6 +17,8 @@ export type DadosDoDashboard = {
   projecao?: Projecao | null
   grupos?: { nome: string }[]
   carteira?: Carteira
+  retrospectivas?: Retrospectiva[]
+  anomalias?: Anomalia[]
 }
 
 export type ValorDoDashboard = {

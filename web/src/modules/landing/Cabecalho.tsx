@@ -1,6 +1,5 @@
-import { Wallet } from "lucide-react";
 import { Link } from "react-router";
-import { BotaoDeTema } from "../../shared";
+import { BotaoDeTema, Logo } from "../../shared";
 
 const secoes = [
   { href: "/#como-usar", rotulo: "Como funciona" },
@@ -16,7 +15,7 @@ export function Cabecalho() {
           to="/"
           className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight whitespace-nowrap"
         >
-          <Wallet aria-hidden className="size-5 text-primaria" />
+          <Logo className="size-8 text-primaria" />
           hds finance
         </Link>
 

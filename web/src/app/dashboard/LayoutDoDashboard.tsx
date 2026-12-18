@@ -17,7 +17,6 @@ import {
   UserRound,
   TrendingUp,
   Upload,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -74,6 +73,7 @@ import {
   EsqueletoDoPainel,
   folhaNoCelular,
   formatarMesCurto,
+  Logo,
 } from "../../shared";
 import { useResultado } from "../contextoDoResultado";
 import { AvisoFlutuante, type Aviso } from "./AvisoFlutuante";
@@ -742,12 +742,7 @@ function Moldura({
               to="/"
               className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight whitespace-nowrap"
             >
-              <span
-                aria-hidden
-                className="grid size-8 place-items-center rounded-lg bg-primaria text-primaria-texto"
-              >
-                <Wallet className="size-4" />
-              </span>
+              <Logo className="size-8 text-primaria" />
               hds finance
             </Link>
             <div className="flex items-center gap-3 text-sm">

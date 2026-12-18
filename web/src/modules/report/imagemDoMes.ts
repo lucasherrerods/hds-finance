@@ -55,6 +55,26 @@ export function conteudoDaRetrospectiva(r: Retrospectiva, esconder: boolean): Co
   }
 }
 
+/** A logo é uma máscara branca: pinta na cor pedida numa tela à parte. Sem ela (sem rede, em teste), a imagem sai só com o nome. */
+async function logoNaCor(cor: string, lado: number): Promise<HTMLCanvasElement | null> {
+  const imagem = new Image()
+  imagem.src = '/logo.png'
+  try {
+    await imagem.decode()
+  } catch {
+    return null
+  }
+  const tela = document.createElement('canvas')
+  tela.width = tela.height = lado
+  const c = tela.getContext('2d')
+  if (!c) return null
+  c.drawImage(imagem, 0, 0, lado, lado)
+  c.globalCompositeOperation = 'source-in'
+  c.fillStyle = cor
+  c.fillRect(0, 0, lado, lado)
+  return tela
+}
+
 const LARGURA = 1080
 const ALTURA = 1350
 const MARGEM = 96
@@ -88,7 +108,9 @@ export async function desenharImagem(conteudo: ConteudoDaImagem): Promise<Blob |
 
   c.fillStyle = cor('fundo')
   c.fillRect(0, 0, LARGURA, ALTURA)
-  escrever('hds finance', MARGEM, 128, 36, 'primaria', 600)
+  const logo = await logoNaCor(cor('primaria'), 64)
+  if (logo) c.drawImage(logo, MARGEM, 80)
+  escrever('hds finance', MARGEM + (logo ? 84 : 0), 128, 36, 'primaria', 600)
   escrever(conteudo.titulo, direita, 128, 36, 'texto-suave', 400, 'right')
   escrever(conteudo.chamada, MARGEM, 264, 40, 'texto-suave')
   escrever(conteudo.resultado, MARGEM, 368, 104, 'texto', 700, 'left', direita - MARGEM)

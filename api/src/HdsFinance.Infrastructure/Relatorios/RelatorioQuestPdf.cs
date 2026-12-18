@@ -10,6 +10,15 @@ namespace HdsFinance.Infrastructure.Relatorios;
 /// <summary>O fechamento do mês em PDF, gerado inteiro em memória.</summary>
 public sealed class RelatorioQuestPdf : IGeradorDeRelatorio
 {
+    /// <summary>A logo vai dentro da dll, na cor primária: o PDF não lê arquivo do disco.</summary>
+    private static readonly Lazy<byte[]> Logo = new(() =>
+    {
+        using var recurso = typeof(RelatorioQuestPdf).Assembly.GetManifestResourceStream("HdsFinance.Infrastructure.Relatorios.Recursos.logo.png")!;
+        using var memoria = new MemoryStream();
+        recurso.CopyTo(memoria);
+        return memoria.ToArray();
+    });
+
     static RelatorioQuestPdf()
     {
         QuestPDF.Settings.License = LicenseType.Community;
@@ -24,7 +33,12 @@ public sealed class RelatorioQuestPdf : IGeradorDeRelatorio
 
         pagina.Header().ShowOnce().PaddingBottom(20).Column(c =>
         {
-            c.Item().Text("hds finance").FontSize(10).FontColor(CoresDoRelatorio.Primaria).SemiBold();
+            c.Item().Row(r =>
+            {
+                r.Spacing(6);
+                r.ConstantItem(16).Image(Logo.Value);
+                r.AutoItem().AlignMiddle().Text("hds finance").FontSize(10).FontColor(CoresDoRelatorio.Primaria).SemiBold();
+            });
             c.Item().Text($"Fechamento de {Mes(relatorio.Mes.Mes)}").FontSize(24).Bold().LineHeight(1.1f);
         });
 

@@ -8,7 +8,7 @@ const detalhes = [
   },
   {
     titulo: 'Registros do servidor',
-    texto: 'Valores, descrições, nomes e trechos do arquivo nunca são registrados. Se o arquivo tem um erro, a mensagem diz só a linha. O IP é usado em memória, por um minuto, para limitar o excesso de envios. O servidor também conta quantos arquivos a demonstração leu ou recusou e quanto tempo levou, sem nada do conteúdo: os números ficam na memória e aparecem na página Arquitetura.',
+    texto: 'Valores, descrições, nomes e trechos do arquivo nunca são registrados. Se o arquivo tem um erro, a mensagem diz só a linha. O IP é usado em memória, por um minuto, para limitar o excesso de envios. O servidor também conta quantos arquivos a demonstração leu ou recusou e quanto tempo levou, sem nada do conteúdo: os números ficam só na memória e zeram a cada nova versão.',
   },
   {
     titulo: 'PDF, imagem e compartilhar',

@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { ENDERECO_DO_CODIGO, Revelar } from '../../shared'
 import { camadas, pecas, type Modo, type Peca } from './pecas'
 import { Cena3D } from './Cena3D'
-import { Transparencia } from './Transparencia'
 
 const modos: { modo: Modo; rotulo: string; texto: string }[] = [
   { modo: 'demonstracao', rotulo: 'Demonstração', texto: 'Quem só testa: tudo em memória, nada guardado.' },
@@ -41,10 +40,10 @@ export function Arquitetura() {
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="flex flex-col gap-6">
         <Cena3D modo={modo} escolhida={escolhida} aoEscolher={setEscolhida} />
 
-        <aside aria-live="polite" className="flex flex-col gap-4 self-start rounded-2xl border border-borda bg-superficie p-6 lg:sticky lg:top-24">
+        <aside aria-live="polite" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6 sm:max-w-2xl">
           <span className="text-sm font-medium tracking-wider text-texto-suave uppercase">{camadas.find((c) => c.camada === escolhida.camada)!.titulo}</span>
           <h2 className="text-2xl font-bold tracking-[-0.02em] break-words">{escolhida.nome}</h2>
           <p>{escolhida.descricao}</p>
@@ -63,7 +62,6 @@ export function Arquitetura() {
         </aside>
       </div>
 
-      <Transparencia />
     </article>
   )
 }

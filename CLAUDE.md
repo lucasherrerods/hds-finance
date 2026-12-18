@@ -167,7 +167,7 @@ Regras:
 - Retrospectiva do ano (`RetrospectivaDoAno`): por ano, entradas, saídas, quanto das entradas sobrou, mês mais caro e mais econômico, categorias, maior gasto, lugar mais frequente e o dia da semana que mais gastou. Vai no resumo da demo e no histórico da conta, e a imagem para compartilhar é desenhada no navegador.
 - Anomalias (`Anomalias`): só no mês mais recente, o gasto 3 vezes acima da mediana da categoria (com pelo menos 5 gastos antes e R$ 100 de diferença) e a mesma cobrança duas vezes no mesmo dia (a partir de R$ 10). Ocultas, provisórias, entradas e movimentações internas ficam de fora.
 - Simulador (`Simulacao`, `POST /admin/simulacao`, só nas contas): parte da mediana do resultado dos últimos 3 meses fechados e soma o corte por mês (com as recorrentes escolhidas), tira a compra à vista no primeiro mês e a parcelada em partes iguais, por 6 meses.
-- Transparência (`GET /transparencia`, pública): só contagens e tempos da demonstração, em memória (`Medicoes`, que também publica um `Meter` para OpenTelemetry). Nunca valor, nome de arquivo, IP ou conteúdo; um teste confere os campos da resposta. Aparece na página `/arquitetura`, que explica o hexágono.
+- Transparência (`GET /transparencia`, pública): só contagens e tempos da demonstração, em memória (`Medicoes`, que também publica um `Meter` para OpenTelemetry). Nunca valor, nome de arquivo, IP ou conteúdo; um teste confere os campos da resposta. A página `/arquitetura` explica o hexágono em 3D.
 - Categorização por regras configuráveis (palavras na descrição → categoria), com "Sem categoria" como padrão.
 - O fechamento automático da área admin só sai quando o mês está completo, e o mesmo mês não é enviado duas vezes, a menos que forçado (pelo painel ou pela CLI).
 

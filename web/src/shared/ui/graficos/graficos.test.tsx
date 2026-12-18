@@ -39,3 +39,16 @@ describe('gráficos compartilhados', () => {
     expect(screen.getByText('Mercado').closest('li')!.textContent).toContain('−R$ 50')
   })
 })
+
+describe('Rosca e Barra', () => {
+  it('a rosca mostra o centro escrito', async () => {
+    const { Rosca } = await import('./Rosca')
+    render(<Rosca fatias={[{ rotulo: 'A', valor: 1 }]} centro="R$ 10" />)
+    expect(screen.getByText('R$ 10')).toBeTruthy()
+  })
+
+  it('a barra fica entre 2% e 100%', async () => {
+    const { larguraDa } = await import('./Barra')
+    expect([larguraDa(3), larguraDa(0), larguraDa(0.5)]).toEqual(['100%', '2%', '50%'])
+  })
+})

@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Coins, Flame, PiggyBank, Trophy, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { lazy, Suspense, useId, useState } from 'react'
-import { formatarData, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
+import { Barra, formatarData, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
 import type { Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
 import { Abas } from './Abas'
 import {
@@ -229,9 +229,7 @@ function Proventos({ carteira, referencia }: { carteira: Carteira; referencia?: 
             {porAtivo.map((p) => (
               <li key={p.ativo} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-sm">
                 <span className="font-medium">{p.ativo}</span>
-                <span aria-hidden className="h-2 overflow-hidden rounded-full bg-fundo">
-                  <span className="block h-full rounded-full bg-entrada" style={{ width: `${Math.max((p.valor / maior) * 100, 2)}%` }} />
-                </span>
+                <Barra fracao={p.valor / maior} cor="bg-entrada" aoAparecer />
                 <span className="tabular-nums">{formatarMoeda(p.valor)}</span>
               </li>
             ))}

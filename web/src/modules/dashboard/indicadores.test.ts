@@ -21,9 +21,9 @@ describe('indicadoresDoMes', () => {
   it('mostra o último mês e quanto cada valor mudou em relação ao anterior', () => {
     const [entrou, saiu, sobrou] = indicadoresDoMes([mes(9, 8000, 4000, 3000), mes(10, 8000, 5000, 4000)])
 
-    expect(entrou).toEqual({ rotulo: 'Entrou', valor: 8000, tipo: 'entrada', variacao: 0 })
-    expect(saiu).toEqual({ rotulo: 'Saiu', valor: 5000, tipo: 'saida', variacao: 25 })
-    expect(sobrou).toEqual({ rotulo: 'Sobrou', valor: 3000, tipo: 'neutro', variacao: -25 })
+    expect(entrou).toEqual({ rotulo: 'Entrou', valor: 8000, tipo: 'entrada', variacao: 0, serie: [8000, 8000] })
+    expect(saiu).toEqual({ rotulo: 'Saiu', valor: 5000, tipo: 'saida', variacao: 25, serie: [4000, 5000] })
+    expect(sobrou).toEqual({ rotulo: 'Sobrou', valor: 3000, tipo: 'neutro', variacao: -25, serie: [4000, 3000] })
   })
 
   it('com um mês só, não há variação', () => {

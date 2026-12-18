@@ -1,6 +1,6 @@
 import { TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { formatarPercentual, Sparkline } from '../../shared'
+import { Barra, formatarPercentual, Sparkline } from '../../shared'
 
 type CabecalhoProps = { sobretitulo: string; titulo: string; descricao?: string; acoes?: ReactNode }
 
@@ -54,8 +54,8 @@ export function CartaoDeNumero({ rotulo, icone: Icone, valor, cor = 'text-texto'
       </span>
       <span className={`order-2 shrink-0 font-semibold tracking-tight tabular-nums sm:order-none sm:shrink sm:text-2xl sm:break-words ${cor}`}>{valor}</span>
       {proporcao !== undefined && (
-        <span aria-hidden className="hidden h-2 overflow-hidden rounded-full bg-fundo sm:block">
-          <span className={`block h-full rounded-full bg-current ${cor}`} style={{ width: `${Math.max(proporcao * 100, 2)}%` }} />
+        <span className={`hidden sm:block ${cor}`}>
+          <Barra fracao={proporcao} cor="bg-current" />
         </span>
       )}
       {serie && serie.length > 1 && (

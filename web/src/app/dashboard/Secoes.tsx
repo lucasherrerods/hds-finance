@@ -1,6 +1,6 @@
-import { ArrowDownLeft, Crown, Download, ShieldCheck, ArrowUpRight, Check, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, Crown, Download, ShieldCheck, ArrowUpRight, Check, ChevronRight, Sparkles, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { AtalhoDoIphone, AvisosNoAparelho, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, Simulador, SugestoesDeCategoria } from '../../modules/admin'
 import {
   Abas,
@@ -71,6 +71,7 @@ export function VisaoGeral() {
             valor={textoDo(indicador)}
             cor={corDo(indicador)}
             variacao={indicador.variacao}
+            serie={indicador.serie}
             subirEBom={indicador.tipo !== 'saida'}
             proporcao={indicador.tipo === 'neutro' || !maiorFluxo ? undefined : Math.abs(indicador.valor ?? 0) / maiorFluxo}
           />
@@ -517,6 +518,23 @@ export function Perfil() {
           </span>
         </span>
       </section>
+
+      {dados.retrospectivas?.[0] && (
+        <Link
+          to="../retrospectiva"
+          relative="path"
+          className="flex items-center gap-4 rounded-2xl border border-borda bg-superficie p-4 transition-colors hover:border-primaria/40 sm:p-6"
+        >
+          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primaria-suave text-primaria">
+            <Sparkles className="size-6" />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-lg font-semibold">Sua retrospectiva de {dados.retrospectivas[0].ano}</span>
+            <span className="text-texto-suave">O ano em poucos números, para ver e compartilhar.</span>
+          </span>
+          <ChevronRight aria-hidden className="size-5 shrink-0 opacity-60" />
+        </Link>
+      )}
 
       <AvisosNoAparelho className={cartao} />
 

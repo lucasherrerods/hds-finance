@@ -1,5 +1,5 @@
-import { Area, AreaChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { formatarMoeda, formatarMoedaCompacta } from '../../shared'
+import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { formatarMoeda, formatarMoedaCompacta, Rosca } from '../../shared'
 import type { Carteira } from '../import'
 import { Cartao } from './Cartao'
 import { eixoDosGraficos } from './estiloDosGraficos'
@@ -13,20 +13,17 @@ export function RoscaDasClasses({ carteira }: { carteira: Carteira }) {
   const fatias = classes.map((c) => ({ nome: c.rotulo, valor: totais[c.chave], cor: c.cor })).filter((f) => f.valor > 0)
 
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-60">
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie data={fatias} dataKey="valor" nameKey="nome" innerRadius="68%" outerRadius="100%" paddingAngle={fatias.length > 1 ? 3 : 0} stroke="none">
-            {fatias.map((f) => (
-              <Cell key={f.nome} fill={f.cor} />
-            ))}
-          </Pie>
-        </PieChart>
-      </ResponsiveContainer>
-      <span className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-sm text-texto-suave">Aplicado</span>
-        <span className="text-xl font-bold tracking-tight tabular-nums">{formatarMoeda(totais.total)}</span>
-      </span>
+    <div className="mx-auto w-full max-w-60">
+      <Rosca
+        className="aspect-square w-full"
+        fatias={fatias.map((f) => ({ rotulo: f.nome, valor: f.valor, cor: f.cor }))}
+        centro={
+          <>
+            <span className="text-sm text-texto-suave">Aplicado</span>
+            <span className="text-xl font-bold tracking-tight tabular-nums">{formatarMoeda(totais.total)}</span>
+          </>
+        }
+      />
       <TabelaAcessivel
         titulo="Aplicado por classe"
         colunas={['Classe', 'Aplicado']}

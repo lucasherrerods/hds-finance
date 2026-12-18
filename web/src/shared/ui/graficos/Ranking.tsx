@@ -1,5 +1,5 @@
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
-import { motion } from 'motion/react'
+import { Barra } from './Barra'
 
 export type ItemDoRanking = { rotulo: string; valor: number; detalhe?: string }
 
@@ -35,13 +35,8 @@ export function Ranking({ itens, rotulo, formatar, subirEBom = true }: Props) {
                 {formatar(Math.abs(item.valor))}
               </span>
             </div>
-            <span aria-hidden className="h-2 overflow-hidden rounded-full bg-fundo">
-              <motion.span
-                className={`block h-full rounded-full bg-current ${cor}`}
-                initial={{ width: 0 }}
-                animate={{ width: `${Math.max((Math.abs(item.valor) / maior) * 100, 2)}%` }}
-                transition={{ duration: 0.6, ease: 'easeOut', delay: i * 0.05 }}
-              />
+            <span className={cor}>
+              <Barra fracao={Math.abs(item.valor) / maior} cor="bg-current" atraso={i * 0.05} />
             </span>
           </li>
         )

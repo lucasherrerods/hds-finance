@@ -84,26 +84,7 @@ export function Arquitetura() {
         aria-label="Camadas"
         className="palco-da-arquitetura relative overflow-hidden border-y border-borda bg-superficie"
       >
-        <div className="mx-auto flex max-w-7xl justify-end px-6 pt-8">
-          <div
-            role="group"
-            aria-label="Ir para a camada"
-            className="flex flex-wrap justify-end gap-2"
-          >
-            {camadas.map((c, i) => (
-              <button
-                key={c.camada}
-                type="button"
-                aria-pressed={i === indice}
-                onClick={() => irPara(i)}
-                className="rounded-full px-3 py-1.5 text-sm text-texto-suave transition-colors hover:text-texto aria-pressed:bg-primaria-suave aria-pressed:text-texto"
-              >
-                {c.titulo}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="mx-auto grid max-w-7xl gap-8 px-6 py-12 lg:grid-cols-[14rem_1fr_14rem] lg:items-center">
+        <div className="mx-auto grid max-w-7xl gap-8 px-6 py-12 lg:grid-cols-[12rem_1fr_22rem] lg:items-center">
           <div className="flex flex-col gap-8 lg:gap-24">
             <div className="flex flex-col gap-2">
               <span className="text-sm text-texto-suave">
@@ -123,6 +104,15 @@ export function Arquitetura() {
               <span className="text-sm text-texto-suave">Peças</span>
               <span className="text-4xl font-bold tabular-nums">
                 {daCamada.length}
+              </span>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-sm text-texto-suave">Neste modo</span>
+              <span className="text-4xl font-bold tabular-nums">
+                {daCamada.filter(ativa).length}
+                <span className="text-xl text-texto-suave">
+                  /{daCamada.length}
+                </span>
               </span>
             </div>
           </div>
@@ -251,23 +241,32 @@ export function Arquitetura() {
             ))}
           </div>
 
-          <div className="flex flex-col gap-8 lg:gap-24 lg:text-right">
-            <div className="flex flex-col gap-1">
-              <span className="text-sm text-texto-suave">Neste modo</span>
-              <span className="text-4xl font-bold tabular-nums">
-                {daCamada.filter(ativa).length}
-                <span className="text-xl text-texto-suave">
-                  /{daCamada.length}
-                </span>
-              </span>
-            </div>
-            <div className="flex flex-col gap-1">
-              <span className="text-sm text-texto-suave">Pasta</span>
-              <span className="font-mono text-sm break-all">
-                {peca.caminho.split("/").slice(2, 3).join("")}
-              </span>
-            </div>
-          </div>
+          <aside
+            aria-live="polite"
+            className="flex flex-col gap-4 rounded-2xl border border-borda bg-fundo p-6"
+          >
+            <span className="text-sm font-medium tracking-wider text-texto-suave uppercase">
+              {camada.titulo}
+            </span>
+            <h3 className="text-2xl font-bold tracking-[-0.02em] break-words">
+              {peca.nome}
+            </h3>
+            <p>{peca.descricao}</p>
+            <p
+              className={`text-sm ${ativa(peca) ? "text-entrada" : "text-texto-suave"}`}
+            >
+              {ativa(peca) ? "Entra neste modo." : "Não entra neste modo."}
+            </p>
+            <a
+              href={`${ENDERECO_DO_CODIGO}/tree/main/${peca.caminho}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex w-fit items-center gap-2 text-sm font-medium text-primaria hover:underline"
+            >
+              Ver o código
+              <ExternalLink aria-hidden className="size-4 opacity-70" />
+            </a>
+          </aside>
         </div>
 
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 pb-10">
@@ -280,6 +279,23 @@ export function Arquitetura() {
             <ArrowLeft aria-hidden className="size-4" />
             <span className="hidden sm:inline">Anterior</span>
           </button>
+          <div
+            role="group"
+            aria-label="Ir para a camada"
+            className="flex flex-wrap justify-center gap-2"
+          >
+            {camadas.map((c, i) => (
+              <button
+                key={c.camada}
+                type="button"
+                aria-pressed={i === indice}
+                onClick={() => irPara(i)}
+                className="rounded-full px-3 py-1.5 text-sm text-texto-suave transition-colors hover:text-texto aria-pressed:bg-primaria-suave aria-pressed:text-texto"
+              >
+                {c.titulo}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             aria-label="Próxima camada"
@@ -291,33 +307,6 @@ export function Arquitetura() {
           </button>
         </div>
       </section>
-
-      <aside
-        aria-live="polite"
-        className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6"
-      >
-        <span className="text-sm font-medium tracking-wider text-texto-suave uppercase">
-          {camada.titulo}
-        </span>
-        <h3 className="text-2xl font-bold tracking-[-0.02em] break-words">
-          {peca.nome}
-        </h3>
-        <p>{peca.descricao}</p>
-        <p
-          className={`text-sm ${ativa(peca) ? "text-entrada" : "text-texto-suave"}`}
-        >
-          {ativa(peca) ? "Entra neste modo." : "Não entra neste modo."}
-        </p>
-        <a
-          href={`${ENDERECO_DO_CODIGO}/tree/main/${peca.caminho}`}
-          target="_blank"
-          rel="noreferrer"
-          className="flex w-fit items-center gap-2 text-sm font-medium text-primaria hover:underline"
-        >
-          Ver o código
-          <ExternalLink aria-hidden className="size-4 opacity-70" />
-        </a>
-      </aside>
     </article>
   );
 }

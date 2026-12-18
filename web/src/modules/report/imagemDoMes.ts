@@ -1,5 +1,5 @@
 import { formatarMes, formatarMoeda, formatarMoedaComSinal } from '../../shared'
-import type { ResumoMensal } from '../import'
+import type { ResumoMensal, Retrospectiva } from '../import'
 
 const ESCONDIDO = 'R$ •••'
 const CATEGORIAS = 5
@@ -26,6 +26,28 @@ export function conteudoDaImagem(mes: ResumoMensal, esconder: boolean): Conteudo
       { rotulo: 'Saiu', valor: dinheiro(formatarMoedaComSinal(mes.saidas, 'saida')), tom: 'saida' },
     ],
     categorias: mes.gastosPorCategoria.slice(0, CATEGORIAS).map((g) => ({
+      nome: g.categoria,
+      valor: esconder ? `${Math.round((g.valor / total) * 100)}%` : formatarMoeda(g.valor),
+      proporcao: g.valor / maior,
+    })),
+  }
+}
+
+/** A retrospectiva no mesmo desenho do mês: o ano como título e o que sobrou nele em destaque. */
+export function conteudoDaRetrospectiva(r: Retrospectiva, esconder: boolean): ConteudoDaImagem {
+  const maior = Math.max(1, ...r.categorias.map((g) => g.valor))
+  const total = r.categorias.reduce((soma, g) => soma + g.valor, 0)
+  const dinheiro = (texto: string) => (esconder ? ESCONDIDO : texto)
+  const guardado = r.percentualGuardado === null ? '' : ` (${r.percentualGuardado}% das entradas)`
+  return {
+    titulo: `Retrospectiva ${r.ano}`,
+    chamada: r.sobra < 0 ? 'Faltou no ano' : `Sobrou no ano${guardado}`,
+    resultado: dinheiro(formatarMoeda(Math.abs(r.sobra))),
+    linhas: [
+      { rotulo: 'Entrou', valor: dinheiro(formatarMoedaComSinal(r.entradas, 'entrada')), tom: 'entrada' },
+      { rotulo: 'Saiu', valor: dinheiro(formatarMoedaComSinal(r.saidas, 'saida')), tom: 'saida' },
+    ],
+    categorias: r.categorias.slice(0, CATEGORIAS).map((g) => ({
       nome: g.categoria,
       valor: esconder ? `${Math.round((g.valor / total) * 100)}%` : formatarMoeda(g.valor),
       proporcao: g.valor / maior,

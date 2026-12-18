@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
+import { Arquitetura } from '../modules/architecture'
 import { Cabecalho, Rodape } from '../modules/landing'
 import { PoliticaDePrivacidade } from '../modules/privacy'
 import { LayoutDoDashboard } from './dashboard/LayoutDoDashboard'
-import { CartaoDeCredito, Categorias, Evolucao, Investimentos, Perfil, Relatorio, Transacoes, VisaoGeral } from './dashboard/Secoes'
+import { CartaoDeCredito, Categorias, Evolucao, Investimentos, Perfil, Relatorio, Retrospectiva, Transacoes, VisaoGeral } from './dashboard/Secoes'
 import { PaginaDeEntrada } from './PaginaDeEntrada'
 import { PaginaDeTeste } from './PaginaDeTeste'
 import { PaginaInicial } from './PaginaInicial'
@@ -18,6 +19,7 @@ export function App() {
           <Route path="/" element={<PaginaInicial />} />
           <Route path="/testar" element={<PaginaDeTeste />} />
           <Route path="/privacidade" element={<PoliticaDePrivacidade />} />
+          <Route path="/arquitetura" element={<Arquitetura />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
         <Route path="/dashboard" element={<LayoutDoDashboard modo="demonstracao" />}>
@@ -39,6 +41,7 @@ const secoes = (
   <>
     <Route index element={<VisaoGeral />} />
     <Route path="evolucao" element={<Evolucao />} />
+    <Route path="retrospectiva" element={<Retrospectiva />} />
     <Route path="transacoes" element={<Transacoes />} />
     <Route path="categorias" element={<Categorias />} />
     <Route path="investimentos" element={<Investimentos />} />

@@ -1,5 +1,6 @@
 using HdsFinance.Api.Admin;
 using HdsFinance.Api.Demonstracao;
+using HdsFinance.Api.Transparencia;
 using HdsFinance.Infrastructure;
 using Microsoft.AspNetCore.HttpOverrides;
 
@@ -33,6 +34,7 @@ if (comAdmin)
 }
 
 builder.Services.AdicionarLimitesDaDemonstracao(builder.Configuration);
+builder.Services.AddSingleton<Medicoes>();
 
 var app = builder.Build();
 
@@ -57,6 +59,7 @@ if (comAdmin)
 app.MapOpenApi();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+app.MapGet("/transparencia", (Medicoes medicoes) => Results.Ok(medicoes.Numeros())).RequireRateLimiting(RotasDaDemonstracao.PoliticaDeLimite);
 app.MapearDemonstracao();
 if (comAdmin)
 {

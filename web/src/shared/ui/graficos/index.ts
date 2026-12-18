@@ -1,0 +1,5 @@
+export { corDaSerie, CORES_DOS_GRAFICOS } from './cores'
+export { Distribuicao } from './Distribuicao'
+export { Medidor } from './Medidor'
+export { Ranking, type ItemDoRanking } from './Ranking'
+export { Sparkline } from './Sparkline'

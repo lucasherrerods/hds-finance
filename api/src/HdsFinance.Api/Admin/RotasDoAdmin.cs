@@ -16,7 +16,8 @@ namespace HdsFinance.Api.Admin;
 public sealed record HistoricoJson(
     IReadOnlyList<MesJson> Meses, PainelJson? Painel, IReadOnlyList<TransacaoJson> Transacoes, IReadOnlyList<string> Categorias,
     SaldoJson? Saldo, IReadOnlyList<FaturaJson> Faturas, IReadOnlyList<GrupoDeCategoria> Grupos,
-    IReadOnlyList<OrcamentoJson> Orcamento, IReadOnlyList<RecorrenteJson> Recorrentes, ProjecaoJson? Projecao, CarteiraJson Carteira);
+    IReadOnlyList<OrcamentoJson> Orcamento, IReadOnlyList<RecorrenteJson> Recorrentes, ProjecaoJson? Projecao, CarteiraJson Carteira,
+    IReadOnlyList<RetrospectivaJson> Retrospectivas, IReadOnlyList<AnomaliaJson> Anomalias);
 
 /// <summary>O que o widget do iPhone mostra. Nulos quando não há movimento no mês de hoje.</summary>
 public sealed record WidgetJson(decimal? Livre, decimal? LivrePorDia, int? PercentualUsado, int? DiasQueFaltam, decimal? GastoAteAgora,
@@ -36,6 +37,13 @@ public sealed record DescricaoJson(string? Descricao);
 public sealed record ProjecaoJson(int Ano, int Mes, int DiasPassados, int DiasNoMes, decimal GastoAteAgora, decimal GastoProjetado,
     decimal RecorrentesPendentes, decimal EntradasPrevistas, decimal InvestidoNoMes, decimal SobraProjetada,
     decimal Livre, decimal LivrePorDia, decimal SaldoProjetado);
+
+/// <summary>CortarRecorrentes são descrições de recorrentes: o valor de cada uma soma ao corte por mês.</summary>
+public sealed record CenarioJson(decimal? CortePorMes, decimal? CompraAVista, decimal? CompraParcelada, int? Parcelas, IReadOnlyList<string>? CortarRecorrentes);
+
+public sealed record SimulacaoJson(decimal SobraDeCostume, decimal CortePorMes, IReadOnlyList<PontoDaSimulacaoJson> Pontos);
+
+public sealed record PontoDaSimulacaoJson(int Ano, int Mes, decimal Atual, decimal Simulado);
 
 /// <summary>Limite nulo ou zero tira o limite do grupo.</summary>
 public sealed record LimiteJson(string Grupo, decimal? Limite);
@@ -221,6 +229,7 @@ public static class RotasDoAdmin
         protegidas.MapPut("/recorrentes", DefinirRecorrenteAsync);
         // POST com corpo: a descrição na URL iria parar nos logs de acesso.
         protegidas.MapPost("/recorrentes/remover", RemoverRecorrenteAsync);
+        protegidas.MapPost("/simulacao", SimularAsync);
 
         var assistente = protegidas.MapGroup("/assistente");
         assistente.MapGet("/analise", AnaliseAsync);
@@ -383,7 +392,34 @@ public static class RotasDoAdmin
             historico.Projecao is { } p
                 ? new ProjecaoJson(p.Mes.Ano, p.Mes.Mes, p.DiasPassados, p.DiasNoMes, p.GastoAteAgora, p.GastoProjetado, p.RecorrentesPendentes, p.EntradasPrevistas, p.InvestidoNoMes, p.SobraProjetada, p.Livre, p.LivrePorDia, p.SaldoProjetado)
                 : null,
-            JsonDoResumo.De(CarteiraDeInvestimentos.De(historico.Transacoes))));
+            JsonDoResumo.De(CarteiraDeInvestimentos.De(historico.Transacoes)),
+            JsonDoResumo.Retrospectivas(historico.Meses, historico.Transacoes),
+            JsonDoResumo.Anomalias(historico.Transacoes)));
+    }
+
+    private const int MaximoDeParcelas = 48;
+
+    private static async Task<IResult> SimularAsync(CenarioJson pedido, ConsultarHistorico consultar, TimeProvider relogio, CancellationToken cancelamento)
+    {
+        var parcelas = pedido.Parcelas ?? 0;
+        decimal[] valores = [pedido.CortePorMes ?? 0m, pedido.CompraAVista ?? 0m, pedido.CompraParcelada ?? 0m];
+        if (parcelas is < 0 or > MaximoDeParcelas || valores.Any(v => v < 0) || (pedido.CompraParcelada > 0 && parcelas == 0))
+        {
+            return Results.Problem(
+                title: "Cenário inválido",
+                detail: $"Valores não podem ser negativos, e a compra parcelada pede de 1 a {MaximoDeParcelas} parcelas.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var historico = await consultar.ExecutarAsync(cancelamento);
+        var cortadas = pedido.CortarRecorrentes ?? [];
+        var corte = valores[0] + historico.Recorrentes.Where(r => cortadas.Contains(r.Descricao)).Sum(r => r.Valor);
+        var hoje = DateOnly.FromDateTime(relogio.GetLocalNow().DateTime);
+        var simulacao = Simulacao.Projetar(historico.Meses, new Cenario(corte, valores[1], valores[2], parcelas), MesDeReferencia.De(hoje));
+        return simulacao is null
+            ? Results.Problem(title: "Sem meses para comparar", detail: "Inclua o extrato de pelo menos um mês fechado para simular.", statusCode: StatusCodes.Status404NotFound)
+            : Results.Ok(new SimulacaoJson(simulacao.SobraDeCostume, corte,
+                simulacao.Pontos.Select(p => new PontoDaSimulacaoJson(p.Mes.Ano, p.Mes.Mes, p.Atual, p.Simulado)).ToList()));
     }
 
     private static async Task<IResult> ResumoDoWidgetAsync(ConsultarHistorico consultar, CancellationToken cancelamento)

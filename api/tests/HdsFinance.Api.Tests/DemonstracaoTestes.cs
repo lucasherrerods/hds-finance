@@ -174,6 +174,22 @@ public class DemonstracaoInvestimentosTestes(WebApplicationFactory<Program> fabr
     }
 
     [Fact]
+    public async Task Devolve_a_retrospectiva_do_ano_e_as_anomalias()
+    {
+        var arquivo = new ByteArrayContent(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "samples", "inter-extrato.ofx")));
+
+        var resposta = await fabrica.CreateClient()
+            .PostAsync("/demonstracao/resumo", new MultipartFormDataContent { { arquivo, "arquivo", "extrato.ofx" } });
+
+        using var json = System.Text.Json.JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        var ano = json.RootElement.GetProperty("retrospectivas")[0];
+        ano.GetProperty("ano").GetInt32().Should().Be(2026);
+        ano.GetProperty("meses").GetInt32().Should().Be(1);
+        ano.GetProperty("mesMaisCaro").GetProperty("mes").GetInt32().Should().Be(10);
+        json.RootElement.GetProperty("anomalias").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Array);
+    }
+
+    [Fact]
     public async Task Devolve_a_carteira_por_produto_e_classe()
     {
         var arquivo = new ByteArrayContent(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "samples", "inter-extrato.csv")));

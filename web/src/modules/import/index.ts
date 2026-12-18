@@ -3,6 +3,8 @@ export { enviarExtrato } from './api'
 export { esquecerArquivos, lerArquivosSalvos, salvarArquivos, type ArquivosSalvos } from './arquivosSalvos'
 export { EnvioDeExtrato } from './EnvioDeExtrato'
 export type {
+  Anomalia,
+  Retrospectiva,
   Carteira,
   ClasseDeInvestimento,
   CategoriaComparada,

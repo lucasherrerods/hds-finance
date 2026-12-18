@@ -1,15 +1,13 @@
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
-import { formatarMes, formatarMoeda } from '../../shared'
+import { corDaSerie, formatarMes, formatarMoeda } from '../../shared'
 import type { ResumoMensal } from '../import'
 import { gruposDoMes, type GrupoDoMes } from './gruposDoMes'
 import { IconeDaCategoria } from './IconeDaCategoria'
 import { tomDaCategoria } from './iconesDeCategoria'
 import { Seta } from './Seta'
 
-// Os grupos se revezam nas cinco cores dos gráficos; o nome vem sempre escrito ao lado.
-const CORES = ['var(--color-grafico-1)', 'var(--color-grafico-2)', 'var(--color-grafico-3)', 'var(--color-grafico-4)', 'var(--color-grafico-5)']
 const SUAVE = [0.22, 1, 0.36, 1] as const
 
 /** Os gastos de um mês, por grupo, com as categorias de cada grupo abaixo dele. */
@@ -62,7 +60,7 @@ export function CategoriasDoMes({ meses, aoEscolher }: Props) {
           ) : (
             <ul>
               {grupos.map((g, i) => (
-                <Grupo key={g.grupo} grupo={g} cor={CORES[i % CORES.length]} maior={maior} aoEscolher={aoEscolher && ((filtro) => aoEscolher(filtro, mes))} />
+                <Grupo key={g.grupo} grupo={g} cor={corDaSerie(i)} maior={maior} aoEscolher={aoEscolher && ((filtro) => aoEscolher(filtro, mes))} />
               ))}
             </ul>
           )}
@@ -182,7 +180,7 @@ function Rosca({ grupos, total }: { grupos: GrupoDoMes[]; total: number }) {
               cy="48"
               r={raio}
               fill="none"
-              stroke={CORES[i % CORES.length]}
+              stroke={corDaSerie(i)}
               strokeWidth="12"
               strokeDasharray={`${partes[i]} ${volta - partes[i]}`}
               initial={{ strokeDashoffset: volta, opacity: 0 }}

@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Tags,
   UserRound,
+  Sparkles,
   TrendingUp,
   Upload,
   Wallet,
@@ -87,6 +88,7 @@ import {
 const secoes: { caminho: string; rotulo: string; icone: LucideIcon }[] = [
   { caminho: "", rotulo: "Visão geral", icone: LayoutDashboard },
   { caminho: "/evolucao", rotulo: "Evolução", icone: TrendingUp },
+  { caminho: "/retrospectiva", rotulo: "Retrospectiva", icone: Sparkles },
   { caminho: "/transacoes", rotulo: "Transações", icone: ReceiptText },
   { caminho: "/categorias", rotulo: "Categorias", icone: Tags },
   { caminho: "/investimentos", rotulo: "Investimentos", icone: PiggyBank },

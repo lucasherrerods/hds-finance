@@ -268,6 +268,31 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
     }
 
     [Fact]
+    public async Task Simula_um_corte_por_mes_a_partir_do_historico()
+    {
+        var cliente = await ClienteLogadoAsync();
+        (await cliente.PostAsync("/admin/extratos", Amostra())).EnsureSuccessStatusCode();
+
+        var resposta = await cliente.PostAsJsonAsync("/admin/simulacao", new { cortePorMes = 100m, compraAVista = 0m, compraParcelada = 0m, parcelas = 0 });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        var pontos = json.RootElement.GetProperty("pontos");
+        pontos.GetArrayLength().Should().Be(6);
+        (pontos[5].GetProperty("simulado").GetDecimal() - pontos[5].GetProperty("atual").GetDecimal()).Should().Be(600m);
+    }
+
+    [Fact]
+    public async Task Simulacao_recusa_parcelas_fora_do_limite()
+    {
+        var cliente = await ClienteLogadoAsync();
+
+        var resposta = await cliente.PostAsJsonAsync("/admin/simulacao", new { cortePorMes = 0m, compraAVista = 0m, compraParcelada = 100m, parcelas = 999 });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task So_a_conta_do_dono_manda_e_mail()
     {
         var ana = await ClienteLogadoAsync(email: "ana@exemplo.com");

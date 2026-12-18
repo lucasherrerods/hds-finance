@@ -85,7 +85,7 @@ public sealed record ProjecaoDoMes(
         var entradasPrevistas = entradas;
         if (anteriores.Count > 0)
         {
-            var gastoDeCostume = Mediana(anteriores.Select(g => g.Where(t => t.EhGasto).Sum(t => -t.Valor)));
+            var gastoDeCostume = Estatistica.Mediana(anteriores.Select(g => g.Where(t => t.EhGasto).Sum(t => -t.Valor)));
             var costumePorDia = Math.Max(0m, gastoDeCostume - recorrentes.Sum(r => r.Valor)) / diasNoMes;
             var pesoDoRitmo = (decimal)hoje.Day / diasNoMes;
             porDia = pesoDoRitmo * ritmo + (1 - pesoDoRitmo) * costumePorDia;
@@ -102,13 +102,6 @@ public sealed record ProjecaoDoMes(
         {
             GastoDeHoje = doMes.Where(t => t.Data == hoje && t.EhGasto).Sum(t => -t.Valor),
         };
-    }
-
-    private static decimal Mediana(IEnumerable<decimal> valores)
-    {
-        var ordenados = valores.Order().ToList();
-        var meio = ordenados.Count / 2;
-        return ordenados.Count % 2 == 1 ? ordenados[meio] : (ordenados[meio - 1] + ordenados[meio]) / 2;
     }
 
     private static bool EhEntrada(Transacao t) => t.ContaNoFluxoDeCaixa && t.Tipo == TipoDeTransacao.Comum && t.Valor > 0;

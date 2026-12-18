@@ -11,7 +11,22 @@ public sealed record ResumoDoExtratoJson(
     IReadOnlyList<TransacaoJson> Transacoes,
     IReadOnlyList<string> Categorias,
     IReadOnlyList<GrupoDeCategoria> Grupos,
-    CarteiraJson Carteira);
+    CarteiraJson Carteira,
+    IReadOnlyList<RetrospectivaJson> Retrospectivas,
+    IReadOnlyList<AnomaliaJson> Anomalias);
+
+/// <summary>O ano em poucos números, do mais recente para o mais antigo. DiaDaSemana vai de 0 (domingo) a 6 (sábado).</summary>
+public sealed record RetrospectivaJson(
+    int Ano, int Meses, decimal Entradas, decimal Saidas, decimal Sobra, int? PercentualGuardado, decimal Investido,
+    MesComValorJson MesMaisCaro, MesComValorJson MesMaisEconomico, IReadOnlyList<GastoJson> Categorias,
+    TransacaoJson? MaiorGasto, LugarJson? LugarMaisFrequente, int? DiaDaSemana);
+
+public sealed record MesComValorJson(int Ano, int Mes, decimal Valor);
+
+public sealed record LugarJson(string Descricao, int Vezes, decimal Total);
+
+/// <summary>Tipo é "ForaDoPadrao" ou "PossivelDuplicada". Referencia é o costume da categoria ou o valor da primeira cobrança.</summary>
+public sealed record AnomaliaJson(string Tipo, string Chave, DateOnly Data, string Descricao, string Categoria, decimal Valor, decimal Referencia);
 
 /// <summary>Valores aplicados líquidos (sem cotação nem rendimento). Classe é "RendaFixa" ou "RendaVariavel".</summary>
 public sealed record CarteiraJson(
@@ -81,7 +96,23 @@ public static class JsonDoResumo
         resumido.Transacoes.Select(De).ToList(),
         resumido.Categorias,
         GruposDeCategoria.Todos,
-        De(CarteiraDeInvestimentos.De(resumido.Transacoes)));
+        De(CarteiraDeInvestimentos.De(resumido.Transacoes)),
+        Retrospectivas(resumido.Meses, resumido.Transacoes),
+        Anomalias(resumido.Transacoes));
+
+    internal static IReadOnlyList<RetrospectivaJson> Retrospectivas(IReadOnlyList<ResumoMensal> meses, IReadOnlyList<TransacaoCategorizada> transacoes) =>
+        RetrospectivaDoAno.PorAno(meses, transacoes).Select(r => new RetrospectivaJson(
+            r.Ano, r.Meses, r.Entradas, r.Saidas, r.Sobra, r.PercentualGuardado, r.Investido,
+            new MesComValorJson(r.MesMaisCaro.Mes.Ano, r.MesMaisCaro.Mes.Mes, r.MesMaisCaro.Valor),
+            new MesComValorJson(r.MesMaisEconomico.Mes.Ano, r.MesMaisEconomico.Mes.Mes, r.MesMaisEconomico.Valor),
+            r.Categorias.Select(GastoJson.De).ToList(),
+            r.MaiorGasto is null ? null : De(r.MaiorGasto),
+            r.LugarMaisFrequente is { } l ? new LugarJson(l.Descricao, l.Vezes, l.Total) : null,
+            r.DiaDaSemanaQueMaisGasta is { } d ? (int)d : null)).ToList();
+
+    internal static IReadOnlyList<AnomaliaJson> Anomalias(IReadOnlyList<TransacaoCategorizada> transacoes) =>
+        Domain.Anomalias.Detectar(transacoes)
+            .Select(a => new AnomaliaJson(a.Tipo.ToString(), a.Chave, a.Data, a.Descricao, a.Categoria, a.Valor, a.Referencia)).ToList();
 
     internal static CarteiraJson De(CarteiraDeInvestimentos c) => new(
         c.Produtos.Select(p => new ProdutoJson(p.Nome, p.Classe.ToString(), p.Aplicado)).ToList(),

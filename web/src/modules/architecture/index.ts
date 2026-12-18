@@ -1,0 +1,1 @@
+export { Arquitetura } from './Arquitetura'

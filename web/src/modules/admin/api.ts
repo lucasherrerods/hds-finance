@@ -1,6 +1,6 @@
 import { chamarAdmin, enderecoAbsolutoDoAdmin, MENSAGEM_SEM_SERVIDOR, mensagemDoProblema } from '../../shared'
 import type { Fatura, Saldo } from '../dashboard'
-import type { Carteira, GrupoDeCategoria, Painel, ResumoMensal, TransacaoCategorizada } from '../import'
+import type { Anomalia, Carteira, GrupoDeCategoria, Painel, ResumoMensal, Retrospectiva, TransacaoCategorizada } from '../import'
 
 export type Historico = {
   meses: ResumoMensal[]
@@ -17,6 +17,8 @@ export type Historico = {
   /** Só quando o mês mais recente é o de hoje. */
   projecao?: Projecao | null
   carteira?: Carteira
+  retrospectivas?: Retrospectiva[]
+  anomalias?: Anomalia[]
 }
 
 export type Orcamento = { grupo: string; limite: number; gasto: number; percentual: number; situacao: 'Tranquilo' | 'Atencao' | 'Estourou' }
@@ -351,4 +353,21 @@ export async function revogarToken(id: number): Promise<{ ok: true } | Falha> {
   const resposta = await chamarAdmin(`/atalho/tokens/${id}`, { method: 'DELETE' })
   if (!resposta) return falhaSemServidor
   return resposta.ok ? { ok: true } : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível revogar o token.') }
+}
+
+/** Corte é o que deixa de sair por mês; as recorrentes escolhidas somam ao corte pelo valor de costume. */
+export type Cenario = { cortePorMes: number; compraAVista: number; compraParcelada: number; parcelas: number; cortarRecorrentes: string[] }
+
+export type PontoDaSimulacao = { ano: number; mes: number; atual: number; simulado: number }
+
+/** Acumulado do que sobra até o fim de cada mês, sem e com o cenário. */
+export type Simulacao = { sobraDeCostume: number; cortePorMes: number; pontos: PontoDaSimulacao[] }
+
+/** A api faz a conta a partir do histórico da conta: o front só manda o cenário. */
+export async function simular(cenario: Cenario): Promise<{ ok: true; simulacao: Simulacao } | Falha> {
+  const resposta = await chamarAdmin('/simulacao', { method: 'POST', ...json(cenario) })
+  if (!resposta) return falhaSemServidor
+  return resposta.ok
+    ? { ok: true, simulacao: (await resposta.json()) as Simulacao }
+    : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível simular.') }
 }

@@ -36,6 +36,14 @@ describe('landing', () => {
     expect(screen.getByRole('button', { name: /tema claro/i })).toBeInTheDocument()
   })
 
+  it('o início mostra os bancos aceitos', () => {
+    render(<Inicio />)
+
+    const bancos = screen.getByRole('list', { name: 'Bancos aceitos' })
+    expect(within(bancos).getAllByRole('listitem')).toHaveLength(5)
+    for (const nome of ['Inter', 'Nubank', 'Itaú', 'Banco do Brasil', 'Santander']) expect(within(bancos).getByText(nome)).toBeInTheDocument()
+  })
+
   it('o início chama para testar com o próprio extrato', () => {
     render(<Inicio />)
 

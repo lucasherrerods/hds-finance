@@ -11,7 +11,7 @@ export function PaginaDeTeste() {
   const navegar = useNavigate()
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-12 px-6 pt-16 pb-24 lg:grid-cols-12 lg:items-end">
+    <div className="mx-auto grid max-w-6xl gap-12 px-6 pt-16 pb-24 lg:grid-cols-12 lg:items-start">
       <motion.header
         className="flex flex-col gap-6 lg:col-span-6"
         initial={{ opacity: 0, y: 32 }}

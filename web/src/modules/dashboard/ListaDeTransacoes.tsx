@@ -297,7 +297,7 @@ function Linha({ transacao: t, edicao, semData, aoAbrir }: LinhaProps) {
       <td role="cell" className={`hidden whitespace-nowrap text-texto-suave lg:table-cell ${celula}`}>
         <span className="flex items-center gap-2">
           <IconeDoBanco banco={banco} pequeno />
-          {banco}
+          {nomeDoBanco(banco)}
           {t.noCartao && (
             <span className="flex items-center gap-1 text-sm">
               <CreditCard aria-hidden className="size-3.5 opacity-70" />

@@ -13,11 +13,11 @@ export const nomeDoBanco = (banco: string) => nomesDosBancos[banco as NomeDoBanc
 
 // Logos servidas pelo próprio site: a do Nubank vem do simple-icons (CC0); as outras, do Wikimedia Commons, em public/bancos.
 // O fundo de cada logo: a do Itaú já traz o próprio quadrado; a do Inter, em branco, vai no laranja dele; a do BB, no amarelo.
-const arquivos: Partial<Record<NomeDoBanco, { src: string; fundo: string }>> = {
-  Inter: { src: '/bancos/inter.svg', fundo: 'bg-inter p-[14%]' },
+const arquivos: Partial<Record<NomeDoBanco, { src: string; fundo: string; comFolga?: boolean }>> = {
+  Inter: { src: '/bancos/inter.svg', fundo: 'bg-inter', comFolga: true },
   Itau: { src: '/bancos/itau.svg', fundo: '' },
-  BancoDoBrasil: { src: '/bancos/bancodobrasil.svg', fundo: 'bg-bancodobrasil p-[18%]' },
-  Santander: { src: '/bancos/santander.svg', fundo: 'bg-fundo-do-logo p-[18%]' },
+  BancoDoBrasil: { src: '/bancos/bancodobrasil.svg', fundo: 'bg-bancodobrasil', comFolga: true },
+  Santander: { src: '/bancos/santander.svg', fundo: 'bg-fundo-do-logo', comFolga: true },
 }
 
 const logos: Partial<Record<NomeDoBanco, string>> = {
@@ -40,9 +40,9 @@ export function IconeDoBanco({ banco, pequeno = false }: { banco: NomeDoBanco; p
     return (
       <span
         aria-hidden
-        className={`grid shrink-0 place-items-center overflow-hidden ${arquivo.fundo} ${pequeno ? 'size-6 rounded-md' : 'size-12 rounded-xl'}`}
+        className={`grid shrink-0 place-items-center overflow-hidden ${arquivo.fundo} ${pequeno ? 'size-6 rounded-md' : 'size-12 rounded-xl'} ${arquivo.comFolga ? (pequeno ? 'p-1' : 'p-2') : ''}`}
       >
-        <img src={arquivo.src} alt="" className="max-h-full max-w-full object-contain" />
+        <img src={arquivo.src} alt="" className="size-full object-contain" />
       </span>
     )
   }

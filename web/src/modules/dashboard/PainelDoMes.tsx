@@ -14,6 +14,9 @@ const RitmoDeGastos = lazy(() => import('./RitmoDeGastos').then((m) => ({ defaul
 
 type Props = { painel: Painel }
 
+// O que cabe ao lado do mapa de calor; a lista inteira está em Transações.
+const RECENTES = 5
+
 export function PainelDoMes({ painel }: Props) {
   const telaPequena = useTelaPequena()
   return telaPequena ? <PainelNoCelular painel={painel} /> : <PainelInteiro painel={painel} />
@@ -32,24 +35,24 @@ function PainelNoCelular({ painel }: Props) {
 
 function PainelInteiro({ painel }: Props) {
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      <Revelar className="min-w-0 lg:col-span-7">
-        <Destaque painel={painel} />
-      </Revelar>
-      <Revelar atraso={0.1} className="min-w-0 lg:col-span-5">
-        <Ritmo painel={painel} />
-      </Revelar>
-      <Revelar className="min-w-0 lg:col-span-5">
-        <MapaDeCalor painel={painel} />
-      </Revelar>
-      <Revelar atraso={0.1} className="min-w-0 lg:col-span-7">
-        <PrincipaisCategorias categorias={painel.principaisCategorias} />
-      </Revelar>
-      {painel.transacoesRecentes.length > 0 && (
-        <Revelar className="min-w-0 lg:col-span-12">
-          <TransacoesRecentes transacoes={painel.transacoesRecentes} />
+    <div className="flex flex-col gap-6">
+      <Destaque painel={painel} />
+      <div className="grid gap-6 lg:grid-cols-12">
+        <Revelar className="min-w-0 lg:col-span-7">
+          <Ritmo painel={painel} />
         </Revelar>
-      )}
+        <Revelar atraso={0.1} className="min-w-0 lg:col-span-5">
+          <PrincipaisCategorias categorias={painel.principaisCategorias} />
+        </Revelar>
+        {painel.transacoesRecentes.length > 0 && (
+          <Revelar className="min-w-0 lg:col-span-7">
+            <TransacoesRecentes transacoes={painel.transacoesRecentes.slice(0, RECENTES)} />
+          </Revelar>
+        )}
+        <Revelar atraso={0.1} className="min-w-0 lg:col-span-5">
+          <MapaDeCalor painel={painel} />
+        </Revelar>
+      </div>
     </div>
   )
 }

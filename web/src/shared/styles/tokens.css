@@ -32,6 +32,7 @@
   --color-topo: #0f2147;
   --color-topo-claro: #1b3363;
   --color-sobre-topo: #eef2f8;
+  --color-acao-no-topo: #5585e0;
   --color-sobre-topo-suave: #d3def2;
   /* O fundo da página, para o que mora dentro do azul e precisa dele. */
   --color-pagina: #f5f7fa;
@@ -152,17 +153,43 @@
   color: var(--color-sobre-topo);
 }
 
-/* Um pedaço do topo do celular, de ponta a ponta. Pedaços seguidos se encostam com -mt-[1.125rem]: o vão de 1rem e uma sobra, para não aparecer um fio entre eles. */
+/* Um pedaço do topo da página, de ponta a ponta da janela; o conteúdo continua alinhado com o resto. */
 @utility faixa {
-  margin-inline: -1rem;
-  padding-inline: 1rem;
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
   background: var(--color-topo);
+}
+
+/* Junta a faixa à de cima: desconta o vão entre as seções, com uma sobra para não aparecer um fio entre elas. */
+@utility encosta {
+  margin-top: -1.125rem;
+
+  @media (min-width: 640px) {
+    margin-top: -2.125rem;
+  }
+}
+
+/* A primeira faixa da tela: desconta o respiro do topo da página. */
+@utility encosta-no-cabecalho {
+  margin-top: -1.25rem;
+
+  @media (min-width: 640px) {
+    margin-top: -2rem;
+  }
+
+  @media (min-width: 1024px) {
+    margin-top: -2.5rem;
+  }
 }
 
 /* O último pedaço do topo: a folha com o resto da tela sobe por cima, de cantos redondos. */
 @utility faixa-final {
   position: relative;
   padding-bottom: 2rem;
+
+  @media (min-width: 640px) {
+    padding-bottom: 3.5rem;
+  }
 
   &::after {
     content: '';
@@ -180,18 +207,27 @@
   box-shadow: 0 -1.25rem 0 var(--color-topo);
 }
 
-/* O cabeçalho do site por cima do topo azul: só os ícones à mostra clareiam, não o menu que eles abrem. */
+/* O cabeçalho do site por cima do topo azul: só o que está à mostra clareia, não o menu que ele abre. */
 @utility cabecalho-no-topo {
-  @media (max-width: 639px) {
-    border-color: transparent;
-    background: var(--color-topo);
-    color: var(--color-sobre-topo);
+  border-color: transparent;
+  background: var(--color-topo);
+  color: var(--color-sobre-topo);
 
-    & [data-acoes] > button,
-    & [data-acoes] > div > button,
-    & [data-logo] {
-      color: var(--color-sobre-topo);
-    }
+  & [data-acoes] {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  & [data-acoes] > button,
+  & [data-acoes] > div > button,
+  & [data-logo] {
+    color: var(--color-sobre-topo);
+  }
+
+  & [data-acoes] > button:hover,
+  & [data-acoes] > div > button:hover,
+  & [data-acoes] > div > button[aria-expanded='true'] {
+    background: var(--color-topo-claro);
   }
 }
 

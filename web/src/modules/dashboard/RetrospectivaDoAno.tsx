@@ -12,7 +12,7 @@ export function RetrospectivaDoAno({ retrospectiva: r }: { retrospectiva: Retros
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 lg:grid-cols-3">
-      <Cartao indice={0} azul className="max-sm:faixa max-sm:faixa-final max-sm:-mt-[1.125rem] sm:rounded-3xl sm:p-6 lg:col-span-2">
+      <Cartao indice={0} azul className="faixa faixa-final encosta lg:col-span-3">
         <span className="text-texto-suave">{guardou ? `Em ${r.ano}, sobrou` : `Em ${r.ano}, faltou`}</span>
         <span className={`text-4xl font-bold tracking-[-0.03em] tabular-nums sm:text-6xl ${guardou ? 'text-entrada' : 'text-saida'}`}>
           {formatarMoeda(Math.abs(r.sobra))}
@@ -79,7 +79,7 @@ export function RetrospectivaDoAno({ retrospectiva: r }: { retrospectiva: Retros
   )
 }
 
-function Cartao({ indice, titulo, azul = false, className = '', children }: { indice: number; titulo?: string; /** O número do ano, no bloco azul. */ azul?: boolean; className?: string; children: ReactNode }) {
+function Cartao({ indice, titulo, azul = false, className = '', children }: { indice: number; titulo?: string; /** O número do ano: continua o topo azul. */ azul?: boolean; className?: string; children: ReactNode }) {
   return (
     <motion.section
       aria-label={titulo}

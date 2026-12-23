@@ -70,15 +70,17 @@ Nenhuma regra é obrigatória: quebre qualquer uma quando houver um bom motivo. 
 
 As regras 1, 2, 4, 6, 7, 9 e 11 são conferidas por `src/shared/styles/tokens.test.ts`. O PDF usa as mesmas cores, em `CoresDoRelatorio.cs`.
 
-## O bloco azul
+## O topo azul
 
-O número principal de cada tela mora num bloco azul (`azul`), nos dois tamanhos: no celular ele é o topo da tela; no computador, um bloco de cantos de 24px. A classe troca os tokens, então o que está dentro usa as cores de sempre (`text-texto`, `text-entrada`) e clareia sozinho. Um por tela, sem degradê. Gráfico colorido dentro dele leva `bg-pagina` atrás, e painel que abre por cima da tela fica fora dele.
+O número principal de cada tela mora no topo azul, de ponta a ponta, junto do cabeçalho do site, e o resto sobe numa folha de cantos redondos por cima. É igual no celular e no computador: muda só a disposição, com o que está empilhado indo para o lado. Um bloco azul solto no meio da página não se usa.
+
+A classe `azul` troca os tokens, então o que está dentro usa as cores de sempre (`text-texto`, `text-entrada`) e clareia sozinho, nos dois temas. `faixa` leva até as bordas, `encosta` junta com a de cima e `faixa-final` faz a folha. Sem degradê. Gráfico colorido dentro dele leva `bg-pagina` atrás, e painel que abre por cima da tela fica fora dele.
 
 ## No celular
 
 Abaixo de 640px, o painel mostra o mesmo com menos peso:
 
-- **Um destaque por tela:** o número principal vem grande, num topo azul liso, de ponta a ponta, e o resto sobe numa folha por cima (`faixa` e `faixa-final`). A Visão geral junta o ritmo do mês e os atalhos (`TopoNoCelular`).
+- **Um destaque por tela:** o número principal vem grande, num topo azul liso, de ponta a ponta, e o resto sobe numa folha por cima (`faixa` e `faixa-final`). A Visão geral junta o ritmo do mês e os atalhos (`TopoDaVisaoGeral`).
 - **Barra de baixo:** o botão do meio inclui ou troca o extrato, em todas as telas.
 - **Listas:** ícone redondo, nome com um detalhe embaixo e valor à direita (`icone-da-lista`), direto no fundo quando der. Tabela larga vira lista.
 - **Abas:** uma faixa só, dividindo a largura (`Abas`).

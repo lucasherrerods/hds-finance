@@ -38,14 +38,12 @@ describe('PainelDoMes', () => {
     await import('./RitmoDeGastos')
   })
 
-  it('o destaque traz a frase e os números principais do mês', () => {
+  it('o destaque traz só a frase: os números dela já estão no resto da tela', () => {
     render(<PainelDoMes painel={painel} />)
 
     const destaque = screen.getByRole('region', { name: 'Destaque do mês' })
     expect(destaque).toHaveTextContent('Alimentação subiu 64%')
-    expect(within(destaque).getByRole('group', { name: 'Gasto em outubro' })).toHaveTextContent('R$ 886,06')
-    expect(within(destaque).getByRole('group', { name: 'Vs. mês anterior' })).toHaveTextContent('+9%')
-    expect(within(destaque).getByRole('group', { name: 'Maior categoria' })).toHaveTextContent('Alimentação')
+    expect(within(destaque).queryByRole('group')).not.toBeInTheDocument()
   })
 
   it('o ritmo compara o acumulado de hoje com o mesmo dia do mês anterior', async () => {

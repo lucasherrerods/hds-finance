@@ -46,14 +46,14 @@ export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraV
     <div className="flex flex-col gap-4 sm:gap-8">
       <section
         aria-label="Aplicado hoje"
-        className="azul flex flex-col items-center gap-2 max-sm:faixa max-sm:faixa-final max-sm:-mt-[1.125rem] pt-4 text-center sm:rounded-3xl sm:px-6 sm:py-8"
+        className="flex flex-col items-center gap-2 pt-4 text-center azul faixa faixa-final encosta sm:grid sm:grid-cols-[1fr_auto] sm:items-end sm:gap-x-6 sm:text-left"
       >
         <span className="flex items-center gap-2 text-texto-suave">
           <PiggyBank aria-hidden className="size-4 opacity-70" />
           Aplicado hoje
         </span>
-        <span className="text-4xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:text-5xl">{formatarMoeda(totais.total)}</span>
-        <span className="max-w-[48ch] text-texto-suave">
+        <span className="text-4xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:col-start-1 sm:text-6xl">{formatarMoeda(totais.total)}</span>
+        <span className="max-w-[48ch] text-texto-suave sm:pb-1">
           {resumo.taxaDeInvestimento !== null
             ? `${resumo.taxaDeInvestimento.toLocaleString('pt-BR')}% do que entrou no período foi guardado.`
             : 'Somando renda fixa e variável.'}

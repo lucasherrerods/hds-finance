@@ -31,14 +31,14 @@ export function CategoriasDoMes({ meses, aoEscolher }: Props) {
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <section aria-label="Total do mês" className="azul flex flex-wrap items-center justify-between gap-x-4 gap-y-3 max-sm:faixa max-sm:faixa-final max-sm:-mt-[1.125rem] sm:flex-nowrap sm:gap-6 sm:rounded-3xl sm:p-6">
+      <section aria-label="Total do mês" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 azul faixa faixa-final encosta sm:flex-nowrap sm:gap-6">
         <div className="flex flex-col sm:gap-1">
           <span className="text-3xl font-bold tracking-[-0.03em] tabular-nums sm:text-4xl">{formatarMoeda(total)}</span>
           <span className="text-texto-suave">gasto em {nome}</span>
         </div>
         {/* As cores das fatias são as dos temas: sobre o azul, precisam do fundo da página atrás. */}
         <span className="rounded-full bg-pagina p-1.5">
-          <Rosca fatias={grupos.map((g) => ({ rotulo: g.grupo, valor: g.total }))} />
+          <Rosca fatias={grupos.map((g) => ({ rotulo: g.grupo, valor: g.total }))} className="size-24 sm:size-32" />
         </span>
         <div className="flex w-full items-center justify-between gap-1 sm:w-auto">
           <Seta rotulo="Mês anterior" icone={ChevronLeft} ativa={indice > 0} aoClicar={() => setIndice(indice - 1)} />

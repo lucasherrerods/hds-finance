@@ -23,38 +23,22 @@ import {
   totaisDoPeriodo,
   TransacoesPorMes,
   type EdicaoDoHistorico,
-  type Indicador,
 } from '../../modules/dashboard'
 import type { ResumoMensal } from '../../modules/import'
 import { BaixarRelatorio, CompartilharMes, CompartilharRetrospectiva } from '../../modules/report'
 import { formatarMes, formatarMesCurto, formatarMoeda, formatarMoedaComSinal, useTelaPequena } from '../../shared'
 import { useDashboard } from './contextoDoDashboard'
 import { Avatar, CabecalhoDaSecao, CartaoDeNumero, GrupoDeNumeros, SemDados } from './partes'
-import { TopoNoCelular } from './TopoNoCelular'
+import { TopoDaVisaoGeral } from './TopoDaVisaoGeral'
 
 // O layout só desenha as seções quando há pelo menos um mês, então `meses.at(-1)` sempre existe.
 const useResumo = () => useDashboard().dados
-
-const iconeDoIndicador: Record<string, LucideIcon> = {
-  Entrou: ArrowDownLeft,
-  Saiu: ArrowUpRight,
-  Sobrou: Equal,
-}
-
-function textoDo({ valor, tipo }: Indicador) {
-  if (valor === null) return 'Não informado'
-  return tipo === 'neutro' ? formatarMoeda(valor) : formatarMoedaComSinal(valor, tipo)
-}
-
-const corDo = ({ tipo }: Indicador) => (tipo === 'entrada' ? 'text-entrada' : tipo === 'saida' ? 'text-saida' : 'text-texto')
 
 export function VisaoGeral() {
   const resumo = useResumo()
   const { arquivos, dados, aoHistoricoMudar } = useDashboard()
   const ultimo = resumo.meses.at(-1)!
   const indicadores = indicadoresDoMes(resumo.meses)
-  const telaPequena = useTelaPequena()
-  const maiorFluxo = Math.max(...indicadores.filter((i) => i.tipo !== 'neutro').map((i) => Math.abs(i.valor ?? 0)))
   const recorrentes = !arquivos && <RecorrentesDoMes recorrentes={dados.recorrentes ?? []} aoMudar={(mensagem) => aoHistoricoMudar?.(mensagem)} />
   const saldo = resumo.saldos?.length ? <SaldoDaConta saldos={resumo.saldos} /> : resumo.saldo && <SaldoDaConta saldos={[resumo.saldo]} />
   const divisao = <DivisaoDasSaidas porMeio={ultimo.saidasPorMeio} faturaPaga={ultimo.faturaPaga} />
@@ -83,50 +67,18 @@ export function VisaoGeral() {
     </>
   )
 
-  if (telaPequena)
-    return (
-      <div className="flex flex-col">
-        <TopoNoCelular
-          mes={formatarMes(ultimo.ano, ultimo.mes).toLowerCase()}
-          indicadores={indicadores}
-          ritmo={resumo.painel?.ritmo ?? []}
-          comCartoes={!arquivos}
-        />
-        <div className="-mx-4 -mt-6 flex flex-col gap-5 rounded-t-3xl bg-fundo px-4 pt-5">
-          {saldo}
-          {painel}
-          {divisao}
-          {avisos}
-        </div>
-      </div>
-    )
-
   return (
     <>
-      <CabecalhoDaSecao
-        sobretitulo="Visão geral"
-        titulo={formatarMes(ultimo.ano, ultimo.mes)}
-        descricao="O mês mais recente do extrato, comparado com o anterior."
+      <TopoDaVisaoGeral
+        mes={formatarMes(ultimo.ano, ultimo.mes).toLowerCase()}
+        indicadores={indicadores}
+        ritmo={resumo.painel?.ritmo ?? []}
+        comCartoes={!arquivos}
       />
       {saldo}
-      <GrupoDeNumeros>
-        {indicadores.map((indicador) => (
-          <CartaoDeNumero
-            key={indicador.rotulo}
-            rotulo={indicador.rotulo}
-            icone={iconeDoIndicador[indicador.rotulo]}
-            valor={textoDo(indicador)}
-            cor={corDo(indicador)}
-            variacao={indicador.variacao}
-            serie={indicador.serie}
-            subirEBom={indicador.tipo !== 'saida'}
-            proporcao={indicador.tipo === 'neutro' || !maiorFluxo ? undefined : Math.abs(indicador.valor ?? 0) / maiorFluxo}
-          />
-        ))}
-      </GrupoDeNumeros>
+      {painel}
       {divisao}
       {avisos}
-      {painel}
     </>
   )
 }
@@ -150,7 +102,7 @@ export function Evolucao() {
         descricao="Como entradas e saídas andaram mês a mês."
       />
       {comAbas && (
-        <div className="max-sm:azul max-sm:faixa max-sm:-mt-[1.125rem] max-sm:pb-4">
+        <div className="azul faixa encosta pb-4 sm:pb-6">
           <Abas rotulo="Período da evolução" abas={recortes} selecionada={recorte.chave} aoSelecionar={setChave} idDoPainel={idDoPainel} />
         </div>
       )}
@@ -194,7 +146,7 @@ export function Retrospectiva() {
         sozinho={!atual}
       />
       {anos.length > 1 && (
-        <div className="max-sm:azul max-sm:faixa max-sm:-mt-[1.125rem] max-sm:pb-4">
+        <div className="azul faixa encosta pb-4 sm:pb-6">
           <Abas
             rotulo="Ano da retrospectiva"
             abas={anos.map((a) => ({ chave: String(a.ano), rotulo: String(a.ano) }))}
@@ -507,7 +459,7 @@ export function Relatorio() {
           ) : (
             <h2 className="text-2xl font-semibold tracking-tight">{formatarMes(mes.ano, mes.mes)}</h2>
           )}
-          <dl className="azul flex flex-col divide-y divide-borda rounded-2xl px-4">
+          <dl className="flex azul sm:bg-fundo flex-col divide-y divide-borda rounded-2xl px-4">
             <NumeroDoRelatorio rotulo="Entrou" icone={ArrowDownLeft} valor={formatarMoedaComSinal(mes.entradas, 'entrada')} cor="text-entrada" />
             <NumeroDoRelatorio rotulo="Saiu" icone={ArrowUpRight} valor={formatarMoedaComSinal(mes.saidas, 'saida')} cor="text-saida" />
             <NumeroDoRelatorio rotulo="Sobrou" icone={Equal} valor={formatarMoedaComSinal(mes.resultado, mes.resultado >= 0 ? 'entrada' : 'saida')} />
@@ -588,7 +540,7 @@ export function Perfil() {
   return (
     <>
       <CabecalhoDaSecao sobretitulo="Conta" titulo="Seu perfil" descricao="Quem está conectado e o que você faz com os seus dados." />
-      <section aria-label="Quem está conectado" className="azul flex flex-col gap-4 max-sm:faixa max-sm:faixa-final max-sm:-mt-[1.125rem] max-sm:items-center max-sm:text-center sm:flex-row sm:items-center sm:gap-6 sm:rounded-3xl sm:p-6">
+      <section aria-label="Quem está conectado" className="flex flex-col gap-4 azul faixa faixa-final encosta max-sm:items-center max-sm:text-center sm:flex-row sm:items-center sm:gap-6">
         <Avatar pessoa={conta} tamanho="size-20" />
         <span className="flex max-w-full min-w-0 flex-col gap-1">
           <span className="flex items-center gap-2 text-2xl max-sm:justify-center font-semibold tracking-tight">

@@ -139,7 +139,7 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
   return (
     <>
       {/* No computador os filtros ficam na linha; no celular, num painel que sobe de baixo. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 max-sm:faixa max-sm:-mt-[1.125rem] max-sm:pb-4 sm:gap-3 lg:flex lg:flex-wrap lg:items-center">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 faixa encosta pb-4 sm:pb-8 sm:gap-3 lg:flex lg:flex-wrap lg:items-center">
         {periodo}
         <button
           type="button"
@@ -163,7 +163,7 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
         </Dialogo>
       )}
 
-      <div className="azul grid grid-cols-2 gap-3 max-sm:faixa max-sm:faixa-final max-sm:-mt-[1.125rem] sm:rounded-3xl sm:p-4 lg:grid-cols-4">
+      <div className="azul faixa faixa-final -mt-[1.125rem] grid grid-cols-2 gap-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
         <Indicador rotulo="Total" icone={Hash} soNoComputador>
           {visiveis.length}
         </Indicador>
@@ -359,14 +359,14 @@ type IndicadorProps = { rotulo: string; sufixo?: string; soNoComputador?: boolea
 
 function Indicador({ rotulo, sufixo, soNoComputador = false, principal = false, icone: Icone, cor = '', children }: IndicadorProps) {
   return (
-    <div role="group" aria-label={[rotulo, sufixo].filter(Boolean).join(' ')} className={`items-center gap-3 rounded-2xl sm:flex sm:bg-superficie sm:p-4 ${soNoComputador ? 'hidden' : 'flex'} ${principal ? 'order-first col-span-2 max-sm:justify-center max-sm:text-center sm:order-none sm:col-span-1' : 'max-sm:bg-superficie max-sm:px-4 max-sm:py-3'}`}>
-      <Icone aria-hidden className={`hidden size-5 shrink-0 sm:block opacity-70 ${cor}`} />
+    <div role="group" aria-label={[rotulo, sufixo].filter(Boolean).join(' ')} className={`items-center gap-3 rounded-2xl sm:flex ${soNoComputador ? 'hidden' : 'flex'} ${principal ? 'order-first col-span-2 max-sm:justify-center max-sm:text-center lg:col-span-1' : 'bg-superficie px-4 py-3'}`}>
+      <Icone aria-hidden className={`hidden size-5 shrink-0 opacity-70 ${principal ? '' : 'sm:block'} ${cor}`} />
       <span className="flex flex-col">
         <span className="text-xs text-texto-suave sm:text-sm">
           {rotulo}
           {sufixo && <span className="hidden sm:inline"> {sufixo}</span>}
         </span>
-        <span className={`${principal ? 'text-4xl font-bold' : 'font-semibold'} tracking-tight tabular-nums sm:text-lg sm:font-semibold sm:tracking-normal ${cor}`}>
+        <span className={`${principal ? 'text-4xl font-bold sm:text-5xl' : 'font-semibold sm:text-lg'} tracking-tight tabular-nums ${cor}`}>
           <motion.span key={String(children)} {...surgir} className="inline-block">
             {children}
           </motion.span>

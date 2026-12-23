@@ -21,14 +21,14 @@ export function FaturasDoCartao({ faturas }: { faturas: Fatura[] }) {
     <div className="flex flex-col gap-4 sm:gap-8">
       <section
         aria-label="Fatura mais recente"
-        className="azul flex flex-col items-center gap-2 max-sm:faixa max-sm:faixa-final max-sm:-mt-[1.125rem] pt-4 text-center sm:rounded-3xl sm:px-6 sm:py-8"
+        className="flex flex-col items-center gap-2 pt-4 text-center azul faixa faixa-final encosta sm:grid sm:grid-cols-[1fr_auto] sm:items-end sm:gap-x-6 sm:text-left"
       >
         <span className="flex items-center gap-2 text-texto-suave">
           <CreditCard aria-hidden className="size-4 opacity-70" />
           Fatura mais recente
         </span>
-        <span className="text-4xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:text-5xl">{formatarMoeda(valorDaFatura(maisNova))}</span>
-        <span className="text-texto-suave">{textoDoVencimento(maisNova)}</span>
+        <span className="text-4xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:col-start-1 sm:text-6xl sm:row-start-2">{formatarMoeda(valorDaFatura(maisNova))}</span>
+        <span className="text-texto-suave sm:col-start-2 sm:row-start-2 sm:pb-1">{textoDoVencimento(maisNova)}</span>
         <Situacao fatura={maisNova} />
       </section>
 

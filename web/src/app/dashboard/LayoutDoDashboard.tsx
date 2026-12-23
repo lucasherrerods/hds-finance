@@ -102,7 +102,7 @@ const secoesDoAdmin = [
 
 const SUAVE = [0.22, 1, 0.36, 1] as const;
 const acaoDoTopo =
-  "h-10 rounded-full bg-primaria px-4 font-semibold text-primaria-texto transition-transform hover:-translate-y-0.5";
+  "h-10 rounded-full bg-acao-no-topo px-4 font-semibold text-topo transition-transform hover:-translate-y-0.5";
 const botaoDoMeio =
   "grid size-13 place-items-center rounded-full bg-primaria text-primaria-texto [&_svg]:size-6";
 const iconeDoTopo =
@@ -760,7 +760,7 @@ function Moldura({
           className="pointer-events-none absolute inset-x-0 -top-64 -z-10 mx-auto h-[28rem] max-w-4xl rounded-full bg-brilho opacity-60 blur-[120px]"
         />
         <header
-          className="cabecalho-no-topo sticky top-0 z-20 border-b backdrop-blur-xl sm:border-borda sm:bg-fundo/85"
+          className="cabecalho-no-topo sticky top-0 z-20 border-b backdrop-blur-xl"
         >
           <div className="mx-auto flex h-14 w-full max-w-[86rem] sm:h-16 items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
             <Link
@@ -786,7 +786,7 @@ function Moldura({
           </div>
 
           {/* No celular, as seções ficam na barra de baixo e no menu "Mais". */}
-          <div className="mx-auto hidden w-full max-w-[86rem] items-center justify-between gap-6 px-4 sm:flex sm:px-6">
+          <div className="azul mx-auto hidden w-full max-w-[86rem] items-center justify-between gap-6 px-4 sm:flex sm:px-6">
             <nav
               aria-label="Seções do dashboard"
               className="-mb-px min-w-0 overflow-x-auto [scrollbar-width:none]"

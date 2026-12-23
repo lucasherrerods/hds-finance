@@ -49,6 +49,21 @@ public class ConsultarHistoricoTestes
     }
 
     [Fact]
+    public async Task Traz_o_saldo_de_cada_conta_importada_com_o_inter_primeiro()
+    {
+        var registro = new RegistroFalso();
+        await registro.RegistrarExtratoAsync(new DateOnly(2026, 10, 31), 250m);
+        await registro.RegistrarExtratoAsync(new DateOnly(2026, 10, 31), 900m, Banco.Santander);
+        var doSantander = Gasto(2026, 10) with { Banco = Banco.Santander };
+        var doNubank = Gasto(2026, 10) with { Banco = Banco.Nubank };
+
+        var historico = await Montar([doNubank, Gasto(2026, 10), doSantander], registro).ExecutarAsync();
+
+        historico.Saldos.Select(s => (s.Banco, s.Saldo.Valor, s.Saldo.Informado)).Should().Equal(
+            (Banco.Inter, 250m, true), (Banco.Nubank, -50m, false), (Banco.Santander, 900m, true));
+    }
+
+    [Fact]
     public async Task Traz_as_faturas_incluidas()
     {
         var fatura = new Fatura(new DateOnly(2026, 11, 2), 10m, 0m, 0m, 10m,

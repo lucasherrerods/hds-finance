@@ -61,7 +61,7 @@ export function VisaoGeral() {
         titulo={formatarMes(ultimo.ano, ultimo.mes)}
         descricao="O mês mais recente do extrato, comparado com o anterior."
       />
-      {resumo.saldo && <SaldoDaConta saldo={resumo.saldo} />}
+      {resumo.saldos?.length ? <SaldoDaConta saldos={resumo.saldos} /> : resumo.saldo && <SaldoDaConta saldos={[resumo.saldo]} />}
       <GrupoDeNumeros>
         {indicadores.map((indicador) => (
           <CartaoDeNumero

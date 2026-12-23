@@ -19,13 +19,13 @@ public sealed class ProcessarExtratoRecebido(
             return new ResultadoDoProcessamento(importacao, null);
         }
 
-        // Cobertura, saldo e fechamento são do Inter; os outros bancos só entram no histórico.
+        // Cada banco guarda o próprio saldo; cobertura do histórico e fechamento são só do Inter.
+        await registro.RegistrarExtratoAsync(importado.CobertoAte, importado.SaldoFinal, importado.Banco, cancelamento);
         if (importado.Banco != Banco.Inter)
         {
             return new ResultadoDoProcessamento(importacao, null);
         }
 
-        await registro.RegistrarExtratoAsync(importado.CobertoAte, importado.SaldoFinal, cancelamento);
         // Num lote, só o último arquivo fecha: senão cada extrato mandaria o seu e-mail. E o e-mail é só do dono.
         var recebeEmail = usuario?.RecebeEmail ?? true;
         var fechamento = fechar && recebeEmail ? await fecharMes.EnviarUltimoCompletoAsync(cancelamento) : null;

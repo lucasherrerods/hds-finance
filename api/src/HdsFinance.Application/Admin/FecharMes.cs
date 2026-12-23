@@ -41,7 +41,7 @@ public sealed class FecharMes(
         TransferenciasEntreBancos.Aplicar(ConciliacaoDaFatura.Aplicar(LancamentoRapido.Conciliar(guardadas)));
 
     public async Task<IReadOnlyList<ResumoMensal>> MesesAsync(CancellationToken cancelamento = default) =>
-        Meses(await TransacoesAsync(cancelamento), await registro.CoberturaAsync(cancelamento), categorizador);
+        Meses(await TransacoesAsync(cancelamento), await registro.CoberturaAsync(cancelamento: cancelamento), categorizador);
 
     private static IReadOnlyList<ResumoMensal> Meses(IReadOnlyList<Transacao> todas, CoberturaDoHistorico cobertura, Categorizador? categorizador)
     {
@@ -59,7 +59,7 @@ public sealed class FecharMes(
     public async Task<ResultadoDoRelatorio> GerarAsync(MesDeReferencia? mes, CancellationToken cancelamento = default)
     {
         var confirmadas = (await TransacoesAsync(cancelamento)).Where(t => !t.Provisoria).ToList();
-        return gerarRelatorio.Executar(Meses(confirmadas, await registro.CoberturaAsync(cancelamento), categorizador), mes);
+        return gerarRelatorio.Executar(Meses(confirmadas, await registro.CoberturaAsync(cancelamento: cancelamento), categorizador), mes);
     }
 
     public async Task<ResultadoDoFechamento> EnviarAsync(
@@ -72,7 +72,7 @@ public sealed class FecharMes(
                 return new ResultadoDoFechamento.JaEnviado(mes);
             }
 
-            if (!mes.EstaCompleto((await registro.CoberturaAsync(cancelamento)).CobertoAte))
+            if (!mes.EstaCompleto((await registro.CoberturaAsync(cancelamento: cancelamento)).CobertoAte))
             {
                 return new ResultadoDoFechamento.MesIncompleto(mes);
             }
@@ -103,7 +103,7 @@ public sealed class FecharMes(
         }
 
         var todas = await TransacoesAsync(cancelamento);
-        var meses = Meses(todas, await registro.CoberturaAsync(cancelamento), categorizador);
+        var meses = Meses(todas, await registro.CoberturaAsync(cancelamento: cancelamento), categorizador);
         return (mes ?? meses.LastOrDefault()?.Mes) is { } alvo ? await analisar.ExecutarAsync(meses, todas, alvo, cancelamento) : null;
     }
 
@@ -121,7 +121,7 @@ public sealed class FecharMes(
 
     /// <summary>Envia só o mês completo mais recente, para importar um ano de extratos não disparar doze e-mails.</summary>
     public async Task<ResultadoDoFechamento?> EnviarUltimoCompletoAsync(CancellationToken cancelamento = default) =>
-        MesDeReferencia.UltimoCompleto((await registro.CoberturaAsync(cancelamento)).CobertoAte) is { } mes
+        MesDeReferencia.UltimoCompleto((await registro.CoberturaAsync(cancelamento: cancelamento)).CobertoAte) is { } mes
             ? await EnviarAsync(mes, cancelamento: cancelamento)
             : null;
 }

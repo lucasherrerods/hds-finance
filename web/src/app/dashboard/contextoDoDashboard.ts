@@ -11,6 +11,8 @@ export type DadosDoDashboard = {
   quantidade: number
   /** Só na área admin. */
   saldo?: Saldo | null
+  /** O saldo de cada conta importada, na conta. */
+  saldos?: Saldo[]
   faturas?: Fatura[]
   orcamento?: Orcamento[]
   recorrentes?: Recorrente[]

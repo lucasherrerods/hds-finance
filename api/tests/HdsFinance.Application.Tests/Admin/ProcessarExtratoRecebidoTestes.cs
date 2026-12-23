@@ -50,6 +50,17 @@ public class ProcessarExtratoRecebidoTestes
     }
 
     [Fact]
+    public async Task Extrato_de_outro_banco_anota_o_saldo_dele_e_nao_fecha_o_mes()
+    {
+        var processar = Montar(new ResultadoDaLeitura.Sucesso([Salario with { Banco = Banco.Santander }], 900m, new DateOnly(2026, 10, 31)) { Banco = Banco.Santander });
+
+        var resultado = await processar.ExecutarAsync(Stream.Null, FormatoDeExtrato.Ofx);
+
+        resultado.Fechamento.Should().BeNull();
+        _registro.Todos.Should().ContainSingle().Which.Should().Be((new DateOnly(2026, 10, 31), 900m, Banco.Santander));
+    }
+
+    [Fact]
     public async Task Conta_que_nao_e_a_do_dono_importa_e_registra_mas_nao_manda_e_mail()
     {
         var outraConta = new UsuarioAtual();

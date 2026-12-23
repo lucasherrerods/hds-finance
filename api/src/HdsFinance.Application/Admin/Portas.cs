@@ -8,10 +8,10 @@ public sealed record CoberturaDoHistorico(DateOnly? CobertoAte, decimal? SaldoFi
 /// <summary>Porta: o que a área admin anota além das transações.</summary>
 public interface IRegistroDoAdmin
 {
-    Task RegistrarExtratoAsync(DateOnly? cobertoAte, decimal? saldoFinal, CancellationToken cancelamento = default);
+    Task RegistrarExtratoAsync(DateOnly? cobertoAte, decimal? saldoFinal, Banco banco = Banco.Inter, CancellationToken cancelamento = default);
 
-    /// <summary>A cobertura do extrato que vai mais longe no tempo.</summary>
-    Task<CoberturaDoHistorico> CoberturaAsync(CancellationToken cancelamento = default);
+    /// <summary>A cobertura do extrato do banco que vai mais longe no tempo.</summary>
+    Task<CoberturaDoHistorico> CoberturaAsync(Banco banco = Banco.Inter, CancellationToken cancelamento = default);
 
     Task<bool> JaEnviadoAsync(MesDeReferencia mes, CancellationToken cancelamento = default);
 

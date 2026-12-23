@@ -39,6 +39,18 @@ public class SaldoDaContaTestes
     }
 
     [Fact]
+    public void O_saldo_de_outro_banco_conta_so_as_transacoes_dele()
+    {
+        var doSantander = Salario with { Banco = Banco.Santander, Valor = 100m };
+
+        var saldo = SaldoDaConta.Calcular([Salario, doSantander], 500m, new DateOnly(2026, 10, 31), Banco.Santander)!;
+
+        saldo.Valor.Should().Be(500m);
+        saldo.AntesDoHistorico.Should().Be(400m);
+        SaldoDaConta.Calcular([Salario], banco: Banco.Santander).Should().BeNull();
+    }
+
+    [Fact]
     public void So_com_fatura_do_cartao_nao_ha_saldo_de_conta()
     {
         SaldoDaConta.Calcular([Cartao]).Should().BeNull();

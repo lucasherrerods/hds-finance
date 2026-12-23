@@ -9,6 +9,7 @@ export type Historico = {
   /** As categorias que dá para escolher ao corrigir uma transação. */
   categorias: string[]
   saldo: Saldo | null
+  saldos?: Saldo[]
   faturas: Fatura[]
   grupos?: GrupoDeCategoria[]
   /** Só os grupos com limite, no mês mais recente. */

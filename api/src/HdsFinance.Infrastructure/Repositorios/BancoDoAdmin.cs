@@ -63,6 +63,8 @@ public sealed class ExtratoImportado : IDoUsuario
     public DateOnly? CobertoAte { get; set; }
 
     public decimal? SaldoFinal { get; set; }
+
+    public Banco Banco { get; set; } = Banco.Inter;
 }
 
 public sealed class MesEnviado : IDoUsuario
@@ -202,6 +204,7 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
         });
         modelo.Entity<TokenDoAtalhoSalvo>().HasIndex(t => t.Resumo).IsUnique();
         modelo.Entity<ExtratoImportado>().HasIndex(e => e.UsuarioId);
+        modelo.Entity<ExtratoImportado>().Property(e => e.Banco).HasConversion<string>().HasDefaultValue(Banco.Inter).HasSentinel(Banco.Inter);
         modelo.Entity<TokenDoAtalhoSalvo>().HasIndex(t => t.UsuarioId);
         modelo.Entity<UsuarioSalvo>(u =>
         {

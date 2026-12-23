@@ -12,6 +12,9 @@ public sealed record HistoricoConsultado(
 {
     public IReadOnlyList<FaturaDoHistorico> Faturas { get; init; } = Faturas ?? [];
 
+    /// <summary>O saldo de cada conta importada, o Inter primeiro.</summary>
+    public IReadOnlyList<SaldoDoBanco> Saldos { get; init; } = [];
+
     /// <summary>Do mês mais recente, só dos grupos com limite.</summary>
     public IReadOnlyList<OrcamentoDoGrupo> Orcamento { get; init; } = [];
 
@@ -46,7 +49,7 @@ public sealed class ConsultarHistorico(
         var regras = categorizador ?? Categorizador.Padrao;
         var guardadas = await transacoes.ListarAsync(cancelamento);
         var todas = FecharMes.Preparar(guardadas);
-        var cobertura = await registro.CoberturaAsync(cancelamento);
+        var cobertura = await registro.CoberturaAsync(cancelamento: cancelamento);
         var maisRecente = meses[^1].Mes;
         var hoje = DateOnly.FromDateTime(tempo.GetLocalNow().DateTime);
         var definidas = definicoes is null ? [] : await definicoes.ListarAsync(cancelamento);
@@ -59,10 +62,28 @@ public sealed class ConsultarHistorico(
             SaldoDaConta.Calcular(todas, cobertura.SaldoFinal, cobertura.CobertoAte),
             FaturaDoHistorico.Listar(guardadas, regras))
         {
+            Saldos = await SaldosAsync(todas, cancelamento),
             Orcamento = Orcamento.Acompanhar(limites, todas, regras, maisRecente),
             Recorrentes = recorrentes,
             Projecao = maisRecente.Contem(hoje) ? ProjecaoDoMes.Calcular(todas, recorrentes, hoje) : null,
             Ritmo = maisRecente.Contem(hoje) ? RitmoDosGastos.Calcular(todas, hoje) : null,
         };
     }
+
+    private async Task<IReadOnlyList<SaldoDoBanco>> SaldosAsync(IReadOnlyList<Transacao> todas, CancellationToken cancelamento)
+    {
+        var saldos = new List<SaldoDoBanco>();
+        foreach (var banco in todas.Select(t => t.Banco).Distinct().Order())
+        {
+            var cobertura = await registro.CoberturaAsync(banco, cancelamento);
+            if (SaldoDaConta.Calcular(todas, cobertura.SaldoFinal, cobertura.CobertoAte, banco) is { } saldo)
+            {
+                saldos.Add(new SaldoDoBanco(banco, saldo));
+            }
+        }
+
+        return saldos;
+    }
 }
+
+public sealed record SaldoDoBanco(Banco Banco, SaldoDaConta Saldo);

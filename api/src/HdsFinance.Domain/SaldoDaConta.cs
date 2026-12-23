@@ -7,9 +7,10 @@ namespace HdsFinance.Domain;
 /// </summary>
 public sealed record SaldoDaConta(decimal Valor, DateOnly Em, bool Informado, decimal? AntesDoHistorico)
 {
-    public static SaldoDaConta? Calcular(IEnumerable<Transacao> transacoes, decimal? informado = null, DateOnly? informadoEm = null)
+    public static SaldoDaConta? Calcular(
+        IEnumerable<Transacao> transacoes, decimal? informado = null, DateOnly? informadoEm = null, Banco banco = Banco.Inter)
     {
-        var daConta = transacoes.Where(t => t.MexeNoSaldo).ToList();
+        var daConta = transacoes.Where(t => t.MexeNoSaldoDe(banco)).ToList();
         if (daConta.Count == 0)
         {
             return null;

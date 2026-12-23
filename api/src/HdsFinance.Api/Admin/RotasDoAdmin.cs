@@ -17,7 +17,11 @@ public sealed record HistoricoJson(
     IReadOnlyList<MesJson> Meses, PainelJson? Painel, IReadOnlyList<TransacaoJson> Transacoes, IReadOnlyList<string> Categorias,
     SaldoJson? Saldo, IReadOnlyList<FaturaJson> Faturas, IReadOnlyList<GrupoDeCategoria> Grupos,
     IReadOnlyList<OrcamentoJson> Orcamento, IReadOnlyList<RecorrenteJson> Recorrentes, ProjecaoJson? Projecao, CarteiraJson Carteira,
-    IReadOnlyList<RetrospectivaJson> Retrospectivas, IReadOnlyList<AnomaliaJson> Anomalias);
+    IReadOnlyList<RetrospectivaJson> Retrospectivas, IReadOnlyList<AnomaliaJson> Anomalias)
+{
+    /// <summary>O saldo de cada conta importada; o Saldo de cima continua sendo o do Inter.</summary>
+    public IReadOnlyList<SaldoJson> Saldos { get; init; } = [];
+}
 
 /// <summary>O que o widget do iPhone mostra. Nulos quando não há movimento no mês de hoje.</summary>
 public sealed record WidgetJson(decimal? Livre, decimal? LivrePorDia, int? PercentualUsado, int? DiasQueFaltam, decimal? GastoAteAgora,
@@ -44,7 +48,7 @@ public sealed record LimiteJson(string Grupo, decimal? Limite);
 public sealed record FaturaJson(DateOnly Vencimento, decimal? Total, decimal Gasto, bool? Paga, IReadOnlyList<TransacaoJson> Compras, string Banco,
     IReadOnlyList<GastoJson> GastosPorCategoria, bool Aberta);
 
-public sealed record SaldoJson(decimal Valor, DateOnly Em, bool Informado, decimal? AntesDoHistorico);
+public sealed record SaldoJson(decimal Valor, DateOnly Em, bool Informado, decimal? AntesDoHistorico, string Banco = nameof(HdsFinance.Domain.Banco.Inter));
 
 public sealed record CorrecaoJson(string Descricao, string Categoria);
 
@@ -386,7 +390,10 @@ public static class RotasDoAdmin
                 : null,
             JsonDoResumo.De(CarteiraDeInvestimentos.De(historico.Transacoes)),
             JsonDoResumo.Retrospectivas(historico.Meses, historico.Transacoes),
-            JsonDoResumo.Anomalias(historico.Transacoes)));
+            JsonDoResumo.Anomalias(historico.Transacoes))
+        {
+            Saldos = historico.Saldos.Select(b => new SaldoJson(b.Saldo.Valor, b.Saldo.Em, b.Saldo.Informado, b.Saldo.AntesDoHistorico, b.Banco.ToString())).ToList(),
+        });
     }
 
     private static async Task<IResult> ResumoDoWidgetAsync(ConsultarHistorico consultar, CancellationToken cancelamento)

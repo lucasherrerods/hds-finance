@@ -89,7 +89,7 @@ public sealed class AvisosDaConta(
             return;
         }
 
-        if (MesDeReferencia.UltimoCompleto((await registro.CoberturaAsync(cancelamento)).CobertoAte) is { } mes
+        if (MesDeReferencia.UltimoCompleto((await registro.CoberturaAsync(cancelamento: cancelamento)).CobertoAte) is { } mes
             && !await registro.JaEnviadoAsync(mes, cancelamento)
             && await notificar.EnviarAsync(TextoDosAvisos.Fechamento(mes), cancelamento))
         {

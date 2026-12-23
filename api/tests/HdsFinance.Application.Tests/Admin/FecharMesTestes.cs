@@ -13,19 +13,22 @@ namespace HdsFinance.Application.Tests.Admin;
 /// <summary>Registro em memória, para os testes não dependerem de banco.</summary>
 internal sealed class RegistroFalso : IRegistroDoAdmin
 {
-    public List<(DateOnly? Ate, decimal? Saldo)> Extratos { get; } = [];
+    public List<(DateOnly? Ate, decimal? Saldo, Banco Banco)> Todos { get; } = [];
+
+    /// <summary>Só os do Inter, que é o que a maioria dos testes olha.</summary>
+    public List<(DateOnly? Ate, decimal? Saldo)> Extratos => Todos.Where(e => e.Banco == Banco.Inter).Select(e => (e.Ate, e.Saldo)).ToList();
 
     public HashSet<MesDeReferencia> Enviados { get; } = [];
 
-    public Task RegistrarExtratoAsync(DateOnly? cobertoAte, decimal? saldoFinal, CancellationToken cancelamento = default)
+    public Task RegistrarExtratoAsync(DateOnly? cobertoAte, decimal? saldoFinal, Banco banco = Banco.Inter, CancellationToken cancelamento = default)
     {
-        Extratos.Add((cobertoAte, saldoFinal));
+        Todos.Add((cobertoAte, saldoFinal, banco));
         return Task.CompletedTask;
     }
 
-    public Task<CoberturaDoHistorico> CoberturaAsync(CancellationToken cancelamento = default)
+    public Task<CoberturaDoHistorico> CoberturaAsync(Banco banco = Banco.Inter, CancellationToken cancelamento = default)
     {
-        var ultimo = Extratos.Where(e => e.Ate is not null).OrderBy(e => e.Ate).LastOrDefault();
+        var ultimo = Todos.Where(e => e.Ate is not null && e.Banco == banco).OrderBy(e => e.Ate).LastOrDefault();
         return Task.FromResult(new CoberturaDoHistorico(ultimo.Ate, ultimo.Saldo));
     }
 

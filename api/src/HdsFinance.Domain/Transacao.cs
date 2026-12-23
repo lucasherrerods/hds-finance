@@ -56,7 +56,10 @@ public sealed record Transacao(
     public bool AConfirmar => LancamentoRapido.VeioDoAtalho(this);
 
     /// <summary>O saldo acompanhado é o da conta do Inter; os outros bancos entram só nas somas.</summary>
-    public bool MexeNoSaldo => Banco == Banco.Inter && Tipo != TipoDeTransacao.CompraNoCartao;
+    public bool MexeNoSaldo => MexeNoSaldoDe(Banco.Inter);
+
+    /// <summary>Para o saldo de cada conta na visão geral: o que saiu ou entrou na conta daquele banco.</summary>
+    public bool MexeNoSaldoDe(Banco banco) => Banco == banco && Tipo != TipoDeTransacao.CompraNoCartao;
 
     /// <summary>Estorno no cartão também entra aqui: é valor positivo que abate o gasto, não receita.</summary>
     public bool EhGasto => !Oculta && (Tipo == TipoDeTransacao.CompraNoCartao || (Tipo == TipoDeTransacao.Comum && Valor < 0));

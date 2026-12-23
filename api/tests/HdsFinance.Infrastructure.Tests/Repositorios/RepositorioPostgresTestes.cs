@@ -81,6 +81,19 @@ public sealed class RepositorioPostgresTestes : IDisposable
     }
 
     [Fact]
+    public async Task A_cobertura_de_cada_banco_fica_separada()
+    {
+        await using var banco = NovoBanco();
+        var registro = new RegistroPostgres(banco);
+        await registro.RegistrarExtratoAsync(new DateOnly(2026, 10, 31), 2000m);
+        await registro.RegistrarExtratoAsync(new DateOnly(2026, 11, 30), 700m, Banco.Itau);
+
+        (await registro.CoberturaAsync()).SaldoFinal.Should().Be(2000m);
+        (await registro.CoberturaAsync(Banco.Itau)).SaldoFinal.Should().Be(700m);
+        (await registro.CoberturaAsync(Banco.Santander)).SaldoFinal.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Sem_extrato_a_cobertura_e_vazia()
     {
         await using var banco = NovoBanco();

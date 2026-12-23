@@ -6,16 +6,16 @@ namespace HdsFinance.Infrastructure.Repositorios;
 
 public sealed class RegistroPostgres(BancoDoAdmin banco) : IRegistroDoAdmin
 {
-    public async Task RegistrarExtratoAsync(DateOnly? cobertoAte, decimal? saldoFinal, CancellationToken cancelamento = default)
+    public async Task RegistrarExtratoAsync(DateOnly? cobertoAte, decimal? saldoFinal, Banco bancoDoExtrato = Banco.Inter, CancellationToken cancelamento = default)
     {
-        banco.Extratos.Add(new ExtratoImportado { CobertoAte = cobertoAte, SaldoFinal = saldoFinal });
+        banco.Extratos.Add(new ExtratoImportado { CobertoAte = cobertoAte, SaldoFinal = saldoFinal, Banco = bancoDoExtrato });
         await banco.SaveChangesAsync(cancelamento);
     }
 
-    public async Task<CoberturaDoHistorico> CoberturaAsync(CancellationToken cancelamento = default)
+    public async Task<CoberturaDoHistorico> CoberturaAsync(Banco doBanco = Banco.Inter, CancellationToken cancelamento = default)
     {
         var mais = await banco.Extratos.AsNoTracking()
-            .Where(e => e.CobertoAte != null)
+            .Where(e => e.CobertoAte != null && e.Banco == doBanco)
             .OrderByDescending(e => e.CobertoAte)
             .ThenByDescending(e => e.Id)
             .FirstOrDefaultAsync(cancelamento);

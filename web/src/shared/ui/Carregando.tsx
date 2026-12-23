@@ -1,24 +1,22 @@
-import { LinhaDesenhando } from './LinhaDesenhando'
-import { Logo } from './Logo'
+import { LogoComCartao } from './LogoComCartao'
 
 type Props = {
-  /** O que está acontecendo, para o leitor de tela e embaixo da linha. */
+  /** O que está acontecendo, para o leitor de tela e embaixo da logo. */
   rotulo: string
-  /** Cobre a página toda de azul, com a logo parada, para as esperas sem painel atrás. */
+  /** Cobre a página toda de azul, para as esperas sem painel atrás. */
   telaCheia?: boolean
   className?: string
 }
 
-/** A espera curta: a linha de gastos se desenhando. Quando dá para mostrar a tela que vem, use o esqueleto dela. */
+/** A espera com a logo e o cartão. Quando dá para mostrar a tela que vem, use o esqueleto dela. */
 export function Carregando({ rotulo, telaCheia = false, className = '' }: Props) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`flex flex-col items-center justify-center gap-6 ${telaCheia ? 'azul fixed inset-0 z-50' : 'py-12 text-primaria'} ${className}`}
+      className={`flex flex-col items-center justify-center ${telaCheia ? 'azul fixed inset-0 z-50 bg-topo' : 'overflow-hidden pt-10'} ${className}`}
     >
-      {telaCheia && <Logo className="size-16" />}
-      <LinhaDesenhando className="h-12 w-40" />
+      <LogoComCartao modo="espera" fundo={telaCheia ? 'bg-topo' : 'bg-fundo'} />
       <span className="text-sm text-texto-suave">{rotulo}</span>
     </div>
   )

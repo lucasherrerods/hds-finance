@@ -210,6 +210,7 @@ web/src/
 - Toda chamada à API fica no `api.ts` do módulo dono, nunca dentro de componentes. O endereço vem de `VITE_URL_DA_API`.
 - O front não calcula o fechamento: ele mostra o que a API devolve.
 - `localStorage` guarda só preferências do navegador (tema e quais contas aparecem no saldo da visão geral, só nomes de banco), com leitura e escrita protegidas por `try/catch`. Nunca guarda extrato, transações nem tokens: a sessão da conta vive num cookie `HttpOnly`.
+- `sessionStorage` guarda só que a abertura do site já tocou nesta aba.
 - A única exceção é o último arquivo enviado na demonstração: fica no IndexedDB do próprio navegador por 7 dias (`modules/import/arquivosSalvos.ts`), para importar de novo. A tela de envio avisa disso, o botão "Esquecer" apaga na hora, e ele nunca volta ao servidor sem a pessoa mandar. "Salvar na minha conta" guarda o arquivo ali antes do login, e o painel o envia para a conta na volta e o esquece.
 - Toda chamada à área admin passa por `chamarAdmin` (`shared/http/admin.ts`), que manda o cookie e o cabeçalho `X-Hds-Admin`.
 

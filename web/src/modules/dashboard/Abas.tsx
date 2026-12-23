@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
-import { useId, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, type KeyboardEvent } from 'react'
 
-type Aba = { chave: string; rotulo: string }
+type Aba = { chave: string; rotulo: string; /** O texto no celular, quando o inteiro não cabe. */ rotuloCurto?: string }
 
 type Props = {
   rotulo: string
@@ -15,6 +15,15 @@ type Props = {
 export function Abas({ rotulo, abas, selecionada, aoSelecionar, idDoPainel }: Props) {
   const idDoIndicador = useId()
   const botoes = useRef<(HTMLButtonElement | null)[]>([])
+
+  // Com muitos anos a faixa rola: a aba escolhida não pode ficar cortada na borda.
+  const indiceDaAtiva = abas.findIndex((a) => a.chave === selecionada)
+  useEffect(() => {
+    const botao = botoes.current[indiceDaAtiva]
+    const faixa = botao?.parentElement
+    if (!botao || !faixa || faixa.scrollWidth <= faixa.clientWidth) return
+    faixa.scrollTo({ left: botao.offsetLeft - (faixa.clientWidth - botao.offsetWidth) / 2, behavior: 'smooth' })
+  }, [indiceDaAtiva])
 
   function aoTeclar(evento: KeyboardEvent, indice: number) {
     const destinos: Record<string, number> = {
@@ -31,7 +40,7 @@ export function Abas({ rotulo, abas, selecionada, aoSelecionar, idDoPainel }: Pr
   }
 
   return (
-    <div role="tablist" aria-label={rotulo} className="flex w-full overflow-x-auto rounded-full border border-borda bg-superficie p-1 [scrollbar-width:none] sm:w-fit sm:max-w-full">
+    <div role="tablist" aria-label={rotulo} className="relative flex w-full overflow-x-auto rounded-full border border-borda bg-superficie p-1 [scrollbar-width:none] sm:w-fit sm:max-w-full">
       {abas.map((aba, indice) => {
         const ativa = aba.chave === selecionada
         return (
@@ -43,6 +52,7 @@ export function Abas({ rotulo, abas, selecionada, aoSelecionar, idDoPainel }: Pr
             type="button"
             role="tab"
             aria-selected={ativa}
+            aria-label={aba.rotuloCurto && aba.rotulo}
             aria-controls={idDoPainel}
             tabIndex={ativa ? 0 : -1}
             onClick={() => aoSelecionar(aba.chave)}
@@ -59,7 +69,10 @@ export function Abas({ rotulo, abas, selecionada, aoSelecionar, idDoPainel }: Pr
                 transition={{ type: 'spring', stiffness: 400, damping: 32 }}
               />
             )}
-            <span className="relative">{aba.rotulo}</span>
+            <span className="relative">
+              {aba.rotuloCurto && <span className="sm:hidden">{aba.rotuloCurto}</span>}
+              <span className={aba.rotuloCurto ? 'hidden sm:inline' : ''}>{aba.rotulo}</span>
+            </span>
           </button>
         )
       })}

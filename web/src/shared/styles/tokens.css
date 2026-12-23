@@ -32,6 +32,8 @@
   --color-topo: #0f2147;
   --color-topo-claro: #1b3363;
   --color-sobre-topo: #eef2f8;
+  /* O cartão da abertura e das esperas: o mesmo azul nos dois temas, porque o fundo dele também é. */
+  --color-cartao: #5585e0;
   --color-acao-no-topo: #5585e0;
   --color-sobre-topo-suave: #d3def2;
   /* O fundo da página, para o que mora dentro do azul e precisa dele. */
@@ -375,5 +377,121 @@
 @media (prefers-reduced-motion: reduce) {
   .linha-desenhando {
     animation: none;
+  }
+}
+
+/* A logo com o cartão: ele sobe de trás dela, gira e mostra o verso. Na espera, volta e recomeça. */
+@keyframes cartao-na-espera {
+  0%,
+  8% {
+    transform: translateY(0) rotateZ(0) rotateY(0) scale(0.4);
+  }
+  30% {
+    transform: translateY(-5.5rem) rotateZ(-6deg) rotateY(0) scale(0.9);
+  }
+  55%,
+  70% {
+    transform: translateY(-5.5rem) rotateZ(4deg) rotateY(180deg) scale(0.9);
+  }
+  92%,
+  100% {
+    transform: translateY(0) rotateZ(0) rotateY(360deg) scale(0.4);
+  }
+}
+
+/* Na abertura, o cartão termina no centro, cresce e a página aparece por trás dele. */
+@keyframes cartao-na-abertura {
+  0%,
+  14% {
+    transform: translateY(0) rotateZ(0) rotateY(0) scale(0.4);
+  }
+  36% {
+    transform: translateY(-5.5rem) rotateZ(-6deg) rotateY(0) scale(1);
+  }
+  58% {
+    transform: translateY(-5.5rem) rotateZ(4deg) rotateY(180deg) scale(1);
+  }
+  78%,
+  84% {
+    transform: translateY(0) rotateZ(0) rotateY(180deg) scale(1.4);
+  }
+  100% {
+    transform: translateY(0) rotateZ(0) rotateY(180deg) scale(1.9);
+  }
+}
+
+@keyframes marca-na-abertura {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  12%,
+  58% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  72%,
+  100% {
+    transform: translateY(5rem) scale(0.3);
+    opacity: 0;
+  }
+}
+
+@keyframes luz-do-cartao {
+  0%,
+  15% {
+    opacity: 0;
+  }
+  50%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes abertura-sai {
+  0%,
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.logo-com-cartao .cartao {
+  transform: scale(0.4);
+}
+
+.logo-com-cartao[data-modo='espera'] .cartao {
+  animation: cartao-na-espera 2.8s ease-in-out infinite;
+}
+
+.logo-com-cartao[data-modo='espera'] .luz {
+  animation: luz-do-cartao 2.8s ease-in-out infinite;
+}
+
+/* Os tempos somam os 2,6 s de `DURACAO_DA_ABERTURA`. */
+.abertura {
+  animation: abertura-sai 2.6s linear both;
+}
+
+.logo-com-cartao[data-modo='abertura'] .cartao {
+  animation: cartao-na-abertura 2.6s ease-in-out both;
+}
+
+.logo-com-cartao[data-modo='abertura'] .marca {
+  animation: marca-na-abertura 2.6s ease-in-out both;
+}
+
+.logo-com-cartao[data-modo='abertura'] .luz {
+  animation: luz-do-cartao 2.6s ease-in-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-com-cartao :is(.cartao, .luz) {
+    animation: none !important;
   }
 }

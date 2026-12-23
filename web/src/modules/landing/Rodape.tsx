@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ENDERECO_DO_CODIGO, IconeGithub, IconeLinkedin } from "../../shared";
+import { ENDERECO_DO_CODIGO, IconeGithub, IconeLinkedin, MarcaDoRodape } from "../../shared";
 
 const links = [
   {
@@ -14,12 +14,10 @@ const links = [
   },
 ];
 
-const anoAtual = new Date().getFullYear();
-
 export function Rodape() {
   return (
-    <footer className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-12 text-texto-suave sm:flex-row">
-      <span>© {anoAtual} hds finance · cada centavo no seu lugar</span>
+    <footer className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-6 py-12 text-texto-suave sm:flex-row">
+      <MarcaDoRodape />
       <nav aria-label="Rodapé" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
         <Link to="/privacidade" className="transition-colors hover:text-texto">
           Política de Privacidade

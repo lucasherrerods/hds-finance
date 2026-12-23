@@ -86,11 +86,15 @@ Em `/testar`, `ComoExportar` mostra o caminho numa animação em loop, desenhada
 
 ## Menus
 
-Cada item mora num lugar só. No celular, o "Mais" da barra tem as telas que não cabem nela, em blocos, e embaixo o extrato aberto com o botão de trocar ou incluir. O menu do topo ("..." ou a foto) é da pessoa e do aparelho: perfil, aparência (Claro e Escuro lado a lado) e sair ou salvar na conta. O relatório entra nele só no computador, onde não há "Mais".
+Cada item mora num lugar só. No celular, o "Mais" da barra tem as telas que não cabem nela, em blocos, e embaixo o extrato aberto com o botão de trocar ou incluir. O menu do topo ("..." ou a foto) é da pessoa e do aparelho: perfil, aparência (sol e lua lado a lado) e sair ou salvar na conta. O relatório entra nele só no computador, onde não há "Mais". No celular ele abre como folha, igual ao "Mais"; no computador, embaixo do botão.
+
+Abas que não cabem no celular ganham um rótulo curto ("12 meses", "Tudo"), para dividirem a largura sem cortar.
 
 ## Carregando
 
-O painel carrega com a própria tela em esqueleto (`PainelCarregando`): topo azul no lugar, a linha de gastos se desenhando e cartões vazios na folha. Os números entram sem trocar de tela, então as medidas dele acompanham as do topo. Onde não há painel atrás, `Carregando` mostra só a linha, e em tela cheia a logo parada em cima. Nada de logo girando.
+O painel carrega com a própria tela em esqueleto (`PainelCarregando`): topo azul no lugar, a linha de gastos se desenhando e cartões vazios na folha. Os números entram sem trocar de tela, então as medidas dele acompanham as do topo. Onde não há painel atrás (ida para o Google, leitura do extrato), `Carregando` mostra a logo parada e um cartão que sai de trás dela, gira e volta. Nada de logo girando.
+
+A `Abertura` é a intro do site: a mesma animação, uma vez por aba, em qualquer página. O cartão gira, vira o resumo do mês, vai para o centro e a página aparece. Dura 2,6 s, com a página carregando por baixo, e um toque ou uma tecla pula. Com "reduzir movimento", ela não toca.
 
 ## Grupos e cores
 

@@ -18,19 +18,20 @@ export function SeletorDeTema() {
   }
 
   return (
-    <div role="group" aria-label="Tema" className="grid grid-cols-2 gap-1 rounded-full bg-fundo p-1">
+    <div role="group" aria-label="Tema" className="flex gap-1 rounded-full border border-borda bg-fundo p-1">
       {TEMAS.map(({ chave, rotulo, icone: Icone }) => (
         <button
           key={chave}
           type="button"
           aria-pressed={tema === chave}
+          aria-label={rotulo}
+          title={rotulo}
           onClick={() => escolher(chave)}
-          className={`flex min-h-10 items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors ${
+          className={`grid h-9 w-11 place-items-center rounded-full transition-colors ${
             tema === chave ? 'bg-primaria-suave text-primaria' : 'text-texto-suave hover:text-texto'
           }`}
         >
           <Icone aria-hidden className="size-4" />
-          {rotulo}
         </button>
       ))}
     </div>

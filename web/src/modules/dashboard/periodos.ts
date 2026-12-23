@@ -13,17 +13,17 @@ export function agruparMesesPorAno(meses: ResumoMensal[]): MesesDoAno[] {
   return grupos
 }
 
-export type Recorte = { chave: string; rotulo: string; meses: ResumoMensal[] }
+export type Recorte = { chave: string; rotulo: string; /** Para o celular, onde as abas dividem a largura. */ rotuloCurto?: string; meses: ResumoMensal[] }
 
 const MESES_RECENTES = 12
 
 /** Os períodos que dá para ver na evolução. Com um ano só, sobra o recorte padrão. */
 export function recortesDaEvolucao(meses: ResumoMensal[]): Recorte[] {
-  const recentes = { chave: 'recentes', rotulo: 'Últimos 12 meses', meses: meses.slice(-MESES_RECENTES) }
+  const recentes = { chave: 'recentes', rotulo: 'Últimos 12 meses', rotuloCurto: '12 meses', meses: meses.slice(-MESES_RECENTES) }
   const anos = agruparMesesPorAno(meses)
   if (anos.length < 2) return [recentes]
   // Até 12 meses, todo o período é igual aos últimos 12 e só repetiria a aba.
-  const todos = meses.length > MESES_RECENTES ? [{ chave: 'todos', rotulo: 'Todo o período', meses }] : []
+  const todos = meses.length > MESES_RECENTES ? [{ chave: 'todos', rotulo: 'Todo o período', rotuloCurto: 'Tudo', meses }] : []
   return [recentes, ...todos, ...anos.toReversed().map((a) => ({ chave: String(a.ano), rotulo: String(a.ano), meses: a.meses }))]
 }
 

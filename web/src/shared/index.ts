@@ -30,4 +30,6 @@ export const ENDERECO_DO_CODIGO = 'https://github.com/lucasherrerods/hds-finance
 export { Logo } from './ui/Logo'
 export { CaixaDeMarcar } from './ui/CaixaDeMarcar'
 export { Carregando } from './ui/Carregando'
+export { MarcaDoRodape } from './ui/MarcaDoRodape'
+export { LogoComCartao } from './ui/LogoComCartao'
 export { LinhaDesenhando } from './ui/LinhaDesenhando'

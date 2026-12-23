@@ -2,6 +2,7 @@ import { MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
 import { BrowserRouter } from 'react-router'
 import { createRoot } from 'react-dom/client'
+import { Abertura } from './app/Abertura'
 import { App } from './app/App'
 import { aplicarTema, temaInicial } from './shared'
 import '@fontsource-variable/inter'
@@ -15,6 +16,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <App />
       </BrowserRouter>
+      <Abertura />
     </MotionConfig>
   </StrictMode>,
 )

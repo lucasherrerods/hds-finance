@@ -13,6 +13,7 @@ import {
   PiggyBank,
   ReceiptText,
   RotateCcw,
+  Palette,
   ShieldCheck,
   Tags,
   TrendingUp,
@@ -70,6 +71,7 @@ import {
 import {
   BotaoDeOcultarValores,
   SeletorDeTema,
+  MarcaDoRodape,
   Dialogo,
   folhaNoCelular,
   formatarMesCurto,
@@ -272,10 +274,10 @@ function DashboardDaDemonstracao() {
         </button>
       }
       sair={botaoDeSalvar(itemDoMenuDoTopo)}
-      rodape={
+      avisoDoRodape={
         <>
           O servidor não guarda nada. O arquivo fica só neste navegador por 7
-          dias. Para guardar o histórico, entre e salve na sua conta.
+          dias. Para guardar o histórico, entre e salve na sua conta.{" "}
           <button
             type="button"
             onClick={() => void esquecerDoNavegador()}
@@ -551,14 +553,13 @@ function DashboardDoAdmin() {
           <button
             type="button"
             onClick={() => void sairDaConta()}
-            className={`${itemDoMenuDoTopo} hover:text-saida`}
+            className={itemDoMenuDoTopo}
           >
             <LogOut aria-hidden className="size-5" />
             Sair
           </button>
         </>
       }
-      rodape={`© ${new Date().getFullYear()} hds finance`}
       aviso={aviso}
       fecharAviso={() => setAviso(null)}
     />
@@ -566,7 +567,7 @@ function DashboardDoAdmin() {
 }
 
 const itemDoMenuDoTopo =
-  "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-texto-suave transition-colors hover:bg-fundo hover:text-texto";
+  "flex min-h-14 w-full items-center gap-3 text-left text-texto transition-colors hover:text-primaria";
 
 function TelaCheia({ children }: { children: ReactNode }) {
   return (
@@ -595,7 +596,8 @@ type MolduraProps = {
   conta?: ContaNoPainel;
   /** Só na área admin: o ícone que abre a análise e as perguntas. */
   assistente?: ReactNode;
-  rodape: ReactNode;
+  /** O recado de cada modo em cima da assinatura; a conta não tem. */
+  avisoDoRodape?: ReactNode;
   aviso?: Aviso | null;
   fecharAviso?: () => void;
 };
@@ -609,17 +611,18 @@ type MenuDoTopoProps = {
 /**
  * O que é da pessoa e do aparelho: perfil, tema e sair (ou salvar na conta). O relatório entra só no computador,
  * porque no celular ele já está no "Mais".
- * Na conta, o botão é a foto da pessoa. Fecha com Esc, clique fora ou ao escolher um item.
+ * Na conta, o botão é a foto da pessoa. No celular abre como folha, igual ao "Mais"; no computador, embaixo do botão. Fecha com Esc, clique fora ou ao escolher um item.
  */
 function MenuDoTopo({ sair, pessoa, base }: MenuDoTopoProps) {
   const [aberto, setAberto] = useState(false);
+  const telaPequena = useTelaPequena();
   const caixa = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
 
   useEffect(() => setAberto(false), [pathname]);
 
   useEffect(() => {
-    if (!aberto) return;
+    if (!aberto || telaPequena) return;
     const fora = (e: MouseEvent) =>
       !caixa.current?.contains(e.target as Node) && setAberto(false);
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setAberto(false);
@@ -629,7 +632,53 @@ function MenuDoTopo({ sair, pessoa, base }: MenuDoTopoProps) {
       document.removeEventListener("mousedown", fora);
       document.removeEventListener("keydown", esc);
     };
-  }, [aberto]);
+  }, [aberto, telaPequena]);
+
+  const titulo = pessoa ? "Sua conta" : "Mais opções";
+  const conteudo = (
+    <div className="flex flex-col gap-3">
+      {pessoa && (
+        <div className="flex flex-col gap-4 rounded-2xl bg-fundo p-4">
+          <div className="flex items-center gap-3">
+            <Avatar pessoa={pessoa} tamanho="size-12 shrink-0 text-lg" />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate font-semibold text-texto">
+                {pessoa.nome}
+              </span>
+              <span className="truncate text-sm text-texto-suave">
+                {pessoa.email}
+              </span>
+            </span>
+          </div>
+          <Link
+            to={`${base}/perfil`}
+            onClick={() => setAberto(false)}
+            className="flex min-h-11 items-center justify-center rounded-full border border-borda text-sm font-medium text-texto transition-colors hover:border-primaria"
+          >
+            Ver perfil
+          </Link>
+        </div>
+      )}
+      <div className="flex flex-col divide-y divide-borda rounded-2xl bg-fundo px-4">
+        <NavLink
+          to={`${base}/relatorio`}
+          className={({ isActive }) =>
+            `${itemDoMenuDoTopo} max-sm:hidden ${isActive ? "text-primaria" : ""}`
+          }
+        >
+          <FileDown aria-hidden className="size-5 opacity-70" />
+          Relatório do mês
+          <ChevronRight aria-hidden className="ml-auto size-4 opacity-50" />
+        </NavLink>
+        <div className="flex min-h-14 items-center gap-3 text-texto">
+          <Palette aria-hidden className="size-5 opacity-70" />
+          <span className="mr-auto">Aparência</span>
+          <SeletorDeTema />
+        </div>
+        {sair}
+      </div>
+    </div>
+  );
 
   return (
     <div ref={caixa} className="relative">
@@ -661,55 +710,31 @@ function MenuDoTopo({ sair, pessoa, base }: MenuDoTopoProps) {
         </button>
       )}
       <AnimatePresence>
-        {aberto && (
+        {aberto && !telaPequena && (
           <motion.div
             initial={{ opacity: 0, y: -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute right-0 mt-3 flex w-72 origin-top-right flex-col overflow-hidden rounded-2xl border border-borda bg-superficie"
+            className="absolute right-0 z-30 mt-3 w-80 origin-top-right rounded-3xl border border-borda bg-superficie p-4"
           >
-            {pessoa && (
-              <NavLink
-                to={`${base}/perfil`}
-                aria-label="Ver perfil"
-                className="flex items-center gap-3 border-b border-borda p-4 transition-colors hover:bg-fundo"
-              >
-                <Avatar pessoa={pessoa} tamanho="size-11" />
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-semibold text-texto">
-                    {pessoa.nome}
-                  </span>
-                  <span className="truncate text-sm text-texto-suave">
-                    {pessoa.email}
-                  </span>
-                </span>
-                <ChevronRight aria-hidden className="ml-auto size-5 shrink-0 text-texto-suave" />
-              </NavLink>
-            )}
-            <div className="hidden border-b border-borda p-2 sm:block">
-              <NavLink
-                to={`${base}/relatorio`}
-                className={({ isActive }) =>
-                  `${itemDoMenuDoTopo} ${isActive ? "bg-primaria-suave text-primaria" : ""}`
-                }
-              >
-                <FileDown aria-hidden className="size-5" />
-                Relatório do mês
-              </NavLink>
-            </div>
-            <div className="flex flex-col gap-3 p-4">
-              <span className="text-sm text-texto-suave">Aparência</span>
-              <SeletorDeTema />
-            </div>
-            {sair && (
-              <div className="flex flex-col gap-1 border-t border-borda p-2">
-                {sair}
-              </div>
-            )}
+            {conteudo}
           </motion.div>
         )}
       </AnimatePresence>
+      {aberto && telaPequena && (
+        <Dialogo
+          rotulo={titulo}
+          entrada="baixo"
+          aoFechar={() => setAberto(false)}
+          className={folhaNoCelular("sm:max-w-lg")}
+          cabecalho={
+            <h2 className="text-xl font-semibold tracking-tight">{titulo}</h2>
+          }
+        >
+          {conteudo}
+        </Dialogo>
+      )}
     </div>
   );
 }
@@ -730,7 +755,7 @@ function Moldura({
   sair,
   conta,
   assistente,
-  rodape,
+  avisoDoRodape,
   aviso,
   fecharAviso,
 }: MolduraProps) {
@@ -863,10 +888,20 @@ function Moldura({
                 <Outlet />
               </motion.div>
             </AnimatePresence>
-            <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-4 text-center text-sm text-texto-suave">
-              <ShieldCheck aria-hidden className="size-4 shrink-0 opacity-70" />
-              {rodape}
-            </p>
+            <footer className="mt-4 flex flex-col gap-6 border-t border-borda pt-6 text-sm text-texto-suave sm:mt-0">
+              {avisoDoRodape && (
+                <p className="flex items-start gap-2">
+                  <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 opacity-70" />
+                  <span>{avisoDoRodape}</span>
+                </p>
+              )}
+              <div className="flex items-center justify-between gap-4">
+                <MarcaDoRodape />
+                <Link to="/privacidade" className="transition-colors hover:text-texto">
+                  Privacidade
+                </Link>
+              </div>
+            </footer>
           </div>
         </main>
         <BarraDoCelular

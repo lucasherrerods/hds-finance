@@ -85,6 +85,7 @@ describe('recortesDaEvolucao', () => {
     const recortes = recortesDaEvolucao(meses)
 
     expect(recortes.map((r) => r.rotulo)).toEqual(['Últimos 12 meses', 'Todo o período', '2026', '2025'])
+    expect(recortes.map((r) => r.rotuloCurto ?? r.rotulo)).toEqual(['12 meses', 'Tudo', '2026', '2025'])
     expect(recortes.map((r) => r.meses.length)).toEqual([12, 15, 9, 6])
   })
 

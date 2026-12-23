@@ -20,7 +20,7 @@ describe('gráficos compartilhados', () => {
     expect(screen.getByRole('group', { name: 'Guardado: 27%' })).toBeTruthy()
   })
 
-  it('a distribuição junta o que passa do máximo em Outros e escreve o percentual', () => {
+  it('a distribuição junta o que passa do máximo em Demais e escreve o percentual', () => {
     render(
       <Distribuicao
         rotulo="Gastos"
@@ -29,7 +29,7 @@ describe('gráficos compartilhados', () => {
         partes={[{ rotulo: 'A', valor: 50 }, { rotulo: 'B', valor: 30 }, { rotulo: 'C', valor: 20 }]}
       />,
     )
-    expect(screen.getByText('Outros')).toBeTruthy()
+    expect(screen.getByText('Demais')).toBeTruthy()
     expect(screen.getByText('50%')).toBeTruthy()
   })
 

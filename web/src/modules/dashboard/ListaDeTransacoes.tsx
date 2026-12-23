@@ -163,19 +163,19 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
         </Dialogo>
       )}
 
-      <div className="azul faixa faixa-final -mt-[1.125rem] grid grid-cols-2 gap-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
-        <Indicador rotulo="Total" icone={Hash} soNoComputador>
-          {visiveis.length}
+      <div className="azul faixa faixa-final -mt-[1.125rem] grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {/* A cor segue o que venceu: sobrou é verde como as receitas, faltou é vermelho como as despesas. */}
+        <Indicador rotulo="Resultado" principal sufixo={sufixo} icone={Equal} cor={totais.resultado > 0 ? 'text-entrada' : totais.resultado < 0 ? 'text-saida' : ''}>
+          {formatarMoeda(totais.resultado)}
         </Indicador>
         <Indicador rotulo={soMovimento ? 'Entradas' : 'Receitas'} sufixo={sufixo} icone={ArrowDownLeft} cor="text-entrada">
           {formatarMoedaComSinal(totais.entradas, 'entrada')}
         </Indicador>
-        <Indicador rotulo={soMovimento ? 'Saídas' : 'Despesas'} sufixo={sufixo} icone={ArrowUpRight} cor="text-saida" principal>
+        <Indicador rotulo={soMovimento ? 'Saídas' : 'Despesas'} sufixo={sufixo} icone={ArrowUpRight} cor="text-saida">
           {formatarMoedaComSinal(totais.saidas, 'saida')}
         </Indicador>
-        {/* A cor segue o que venceu: sobrou é verde como as receitas, faltou é vermelho como as despesas. */}
-        <Indicador rotulo="Resultado" sufixo={sufixo} icone={Equal} cor={totais.resultado > 0 ? 'text-entrada' : totais.resultado < 0 ? 'text-saida' : ''}>
-          {formatarMoeda(totais.resultado)}
+        <Indicador rotulo="Total" icone={Hash} soNoComputador>
+          {visiveis.length}
         </Indicador>
       </div>
 
@@ -355,11 +355,11 @@ function Filtro({ rotulo, valor, aoMudar, children }: FiltroProps) {
   )
 }
 
-type IndicadorProps = { rotulo: string; sufixo?: string; soNoComputador?: boolean; /** No celular, vem primeiro e grande. */ principal?: boolean; icone: LucideIcon; cor?: string; children: ReactNode }
+type IndicadorProps = { rotulo: string; sufixo?: string; soNoComputador?: boolean; /** Vem sozinho na primeira linha, grande. */ principal?: boolean; icone: LucideIcon; cor?: string; children: ReactNode }
 
 function Indicador({ rotulo, sufixo, soNoComputador = false, principal = false, icone: Icone, cor = '', children }: IndicadorProps) {
   return (
-    <div role="group" aria-label={[rotulo, sufixo].filter(Boolean).join(' ')} className={`items-center gap-3 rounded-2xl sm:flex ${soNoComputador ? 'hidden' : 'flex'} ${principal ? 'order-first col-span-2 max-sm:justify-center max-sm:text-center lg:col-span-1' : 'bg-superficie px-4 py-3'}`}>
+    <div role="group" aria-label={[rotulo, sufixo].filter(Boolean).join(' ')} className={`items-center gap-3 rounded-2xl sm:flex ${soNoComputador ? 'hidden' : 'flex'} ${principal ? 'col-span-full max-sm:justify-center max-sm:text-center' : 'bg-superficie px-4 py-3'}`}>
       <Icone aria-hidden className={`hidden size-5 shrink-0 opacity-70 ${principal ? '' : 'sm:block'} ${cor}`} />
       <span className="flex flex-col">
         <span className="text-xs text-texto-suave sm:text-sm">

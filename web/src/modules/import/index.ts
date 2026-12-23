@@ -1,6 +1,7 @@
 export { comAjuste, formularioDoExtrato, iguaisA, type Ajuste } from './ajustes'
 export { enviarExtrato } from './api'
 export { esquecerArquivos, lerArquivosSalvos, salvarArquivos, type ArquivosSalvos } from './arquivosSalvos'
+export { ComoExportar } from './ComoExportar'
 export { EnvioDeExtrato } from './EnvioDeExtrato'
 export type {
   Anomalia,

@@ -134,7 +134,7 @@ export function EnvioDeExtrato({ aoResumir }: Props) {
           <span className="text-xl font-semibold tracking-tight">Arrasta os arquivos pra cá</span>
         )}
         <span className="text-texto-suave">
-          {temArquivo ? 'Clique para trocar os arquivos.' : 'Ou clique para escolher um ou mais. Extratos do Inter (.ofx ou .csv), do Nubank, do Banco do Brasil e do Santander (.csv) e do Itaú (.pdf), até 2 MB no total.'}
+          {temArquivo ? 'Clique para trocar os arquivos.' : 'Ou clique para escolher um ou mais extratos, até 2 MB no total.'}
         </span>
         <input
           id="extrato"
@@ -145,9 +145,7 @@ export function EnvioDeExtrato({ aoResumir }: Props) {
           className="sr-only"
         />
       </motion.label>
-      <p className="text-sm text-texto-suave">
-        O servidor não guarda nada. O arquivo fica salvo só neste navegador por {PRAZO_EM_DIAS} dias, para você importar de novo.
-      </p>
+      <p className="text-sm text-texto-suave">O arquivo fica salvo só neste navegador por {PRAZO_EM_DIAS} dias.</p>
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
         <button
           type="submit"

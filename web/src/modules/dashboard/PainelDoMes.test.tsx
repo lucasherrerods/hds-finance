@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Painel } from '../import'
+import { Destaque } from './Destaque'
 import { PainelDoMes } from './PainelDoMes'
 
 const painel: Painel = {
@@ -39,7 +40,7 @@ describe('PainelDoMes', () => {
   })
 
   it('o destaque traz só a frase: os números dela já estão no resto da tela', () => {
-    render(<PainelDoMes painel={painel} />)
+    render(<Destaque painel={painel} />)
 
     const destaque = screen.getByRole('region', { name: 'Destaque do mês' })
     expect(destaque).toHaveTextContent('Alimentação subiu 64%')

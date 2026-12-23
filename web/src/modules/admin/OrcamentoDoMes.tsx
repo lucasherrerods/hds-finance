@@ -12,7 +12,7 @@ type Props = {
 }
 
 const rotuloDa: Record<Orcamento['situacao'], string> = { Tranquilo: 'No limite', Atencao: 'Atenção', Estourou: 'Estourou' }
-const corDa: Record<Orcamento['situacao'], string> = { Tranquilo: 'bg-primaria', Atencao: 'bg-calor-3', Estourou: 'bg-saida' }
+const corDa: Record<Orcamento['situacao'], string> = { Tranquilo: 'bg-entrada', Atencao: 'bg-atencao', Estourou: 'bg-saida' }
 
 /** Limite por grupo no mês mais recente. A situação vem escrita, além da cor da barra. */
 export function OrcamentoDoMes({ orcamento, grupos, aoSalvar }: Props) {

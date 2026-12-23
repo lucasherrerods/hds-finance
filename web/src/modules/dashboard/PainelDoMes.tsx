@@ -3,7 +3,6 @@ import { lazy, Suspense } from 'react'
 import { formatarMoeda, formatarPercentual, Revelar, useTelaPequena } from '../../shared'
 import type { Painel } from '../import'
 import { Cartao } from './Cartao'
-import { Destaque } from './Destaque'
 import { MapaDeCalor } from './MapaDeCalor'
 import { comparacaoDoRitmo } from './painel'
 import { PrincipaisCategorias } from './PrincipaisCategorias'
@@ -26,7 +25,6 @@ export function PainelDoMes({ painel }: Props) {
 function PainelNoCelular({ painel }: Props) {
   return (
     <div className="flex flex-col gap-4">
-      <Destaque painel={painel} />
       <Ritmo painel={painel} />
       <MapaDeCalor painel={painel} />
     </div>
@@ -35,24 +33,21 @@ function PainelNoCelular({ painel }: Props) {
 
 function PainelInteiro({ painel }: Props) {
   return (
-    <div className="flex flex-col gap-6">
-      <Destaque painel={painel} />
-      <div className="grid gap-6 lg:grid-cols-12">
+    <div className="grid gap-6 lg:grid-cols-12">
+      <Revelar className="min-w-0 lg:col-span-7">
+        <Ritmo painel={painel} />
+      </Revelar>
+      <Revelar atraso={0.1} className="min-w-0 lg:col-span-5">
+        <PrincipaisCategorias categorias={painel.principaisCategorias} />
+      </Revelar>
+      {painel.transacoesRecentes.length > 0 && (
         <Revelar className="min-w-0 lg:col-span-7">
-          <Ritmo painel={painel} />
+          <TransacoesRecentes transacoes={painel.transacoesRecentes.slice(0, RECENTES)} />
         </Revelar>
-        <Revelar atraso={0.1} className="min-w-0 lg:col-span-5">
-          <PrincipaisCategorias categorias={painel.principaisCategorias} />
-        </Revelar>
-        {painel.transacoesRecentes.length > 0 && (
-          <Revelar className="min-w-0 lg:col-span-7">
-            <TransacoesRecentes transacoes={painel.transacoesRecentes.slice(0, RECENTES)} />
-          </Revelar>
-        )}
-        <Revelar atraso={0.1} className="min-w-0 lg:col-span-5">
-          <MapaDeCalor painel={painel} />
-        </Revelar>
-      </div>
+      )}
+      <Revelar atraso={0.1} className="min-w-0 lg:col-span-5">
+        <MapaDeCalor painel={painel} />
+      </Revelar>
     </div>
   )
 }

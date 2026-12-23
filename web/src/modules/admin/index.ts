@@ -21,6 +21,7 @@ export {
   type Recorrente,
 } from './api'
 export { AssistenteDoMes } from './AssistenteDoMes'
+export { ContasAPagar } from './ContasAPagar'
 export { OrcamentoDoMes } from './OrcamentoDoMes'
 export { ProjecaoDoMes } from './ProjecaoDoMes'
 export { RecorrentesDoMes } from './RecorrentesDoMes'

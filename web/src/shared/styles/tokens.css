@@ -71,6 +71,12 @@
 @layer base {
   :root {
     color-scheme: light;
+    /* O texto em cima de cada cor dos gráficos. Fora do @theme, que descarta o que só é usado em style. */
+    --color-sobre-grafico-1: #f5f7fa;
+    --color-sobre-grafico-2: #19191a;
+    --color-sobre-grafico-3: #f5f7fa;
+    --color-sobre-grafico-4: #f5f7fa;
+    --color-sobre-grafico-5: #f5f7fa;
   }
 
   :root[data-tema='escuro'] {
@@ -93,6 +99,11 @@
     --color-grafico-3: #3a9c8a;
     --color-grafico-4: #8468b8;
     --color-grafico-5: #cc7a5a;
+    --color-sobre-grafico-1: #0f0f10;
+    --color-sobre-grafico-2: #0f0f10;
+    --color-sobre-grafico-3: #0f0f10;
+    --color-sobre-grafico-4: #0f0f10;
+    --color-sobre-grafico-5: #0f0f10;
   }
 
   html {
@@ -340,57 +351,29 @@
   }
 }
 
-/* Carregando: o traço cresce e encolhe enquanto gira pelo anel da logo, e as letras acendem no meio da volta. */
-@keyframes carregando-giro {
-  to {
-    rotate: 360deg;
-  }
-}
-
-@keyframes carregando-arco {
+/* Carregando: a linha de gastos se desenha da esquerda para a direita, para um instante e recomeça. */
+@keyframes linha-desenhando {
   0% {
-    stroke-dasharray: 2 98;
-    stroke-dashoffset: 0;
-  }
-  50% {
-    stroke-dasharray: 65 35;
-    stroke-dashoffset: -20;
-  }
-  100% {
-    stroke-dasharray: 2 98;
-    stroke-dashoffset: -98;
-  }
-}
-
-@keyframes carregando-letras {
-  0%,
-  100% {
-    opacity: 0.25;
-  }
-  50% {
+    clip-path: inset(-10% 100% -10% 0);
     opacity: 1;
   }
+  65%,
+  85% {
+    clip-path: inset(-10% 0 -10% 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(-10% 0 -10% 0);
+    opacity: 0;
+  }
 }
 
-.carregando-traco {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation:
-    carregando-giro 1.8s linear infinite,
-    carregando-arco 1.8s ease-in-out infinite;
-}
-
-.carregando-letras {
-  animation: carregando-letras 1.8s ease-in-out infinite;
+.linha-desenhando {
+  animation: linha-desenhando 2.2s cubic-bezier(0.45, 0, 0.2, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .carregando-traco {
+  .linha-desenhando {
     animation: none;
-    stroke-dasharray: none;
-  }
-
-  .carregando-letras {
-    animation-duration: 3.6s;
   }
 }

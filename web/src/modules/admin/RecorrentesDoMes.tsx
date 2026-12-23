@@ -12,6 +12,9 @@ type Props = {
 
 type Edicao = { novo: true } | { novo: false; recorrente: Recorrente }
 
+/** Para o cartão das contas a pagar levar até aqui. */
+export const ID_DOS_RECORRENTES = 'recorrentes'
+
 const botaoPequeno =
   'grid size-8 shrink-0 place-items-center rounded-full border border-borda text-texto-suave transition-colors hover:border-primaria hover:text-texto'
 
@@ -32,7 +35,7 @@ export function RecorrentesDoMes({ recorrentes, aoMudar }: Props) {
   }
 
   return (
-    <section aria-label="Recorrentes" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
+    <section id={ID_DOS_RECORRENTES} aria-label="Recorrentes" className="scroll-mt-28 flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
       <header className="flex items-start justify-between gap-4">
         <span className="flex flex-col gap-1">
           <h3 className="flex items-center gap-2 titulo-do-cartao">
@@ -60,8 +63,8 @@ export function RecorrentesDoMes({ recorrentes, aoMudar }: Props) {
           {recorrentes.map((r) => (
             <li key={r.descricao} aria-label={r.descricao} className="flex flex-col gap-2 border-t border-borda py-3 first:border-0">
               <span className="flex items-center gap-3">
-                <span className={`icone-da-lista ${tomDaCategoria(r.categoria)}`}>
-                  <IconeDaCategoria categoria={r.categoria} className="size-5 opacity-70 sm:size-4" />
+                <span className={`icone-da-lista ${tomDaCategoria(r.categoria, r.grupo)}`}>
+                  <IconeDaCategoria categoria={r.categoria} grupo={r.grupo} className="size-5 opacity-70 sm:size-4" />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-medium" title={r.descricao}>

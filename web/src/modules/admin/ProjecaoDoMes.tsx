@@ -7,7 +7,7 @@ import type { Projecao } from './api'
  * O destaque é o que ainda dá para gastar sem mexer no investimento; a projeção vem como aviso logo abaixo.
  * Os números vêm prontos da api, que mistura o ritmo do mês com o costume dos anteriores.
  */
-export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
+export function ProjecaoDoMes({ projecao: p, semLivre = false }: { projecao: Projecao; /** O alto da tela já mostra quanto está livre. */ semLivre?: boolean }) {
   const diasQueFaltam = p.diasNoMes - p.diasPassados
   const livrePositivo = p.livre >= 0
   const cabe = p.saldoProjetado >= 0
@@ -19,17 +19,19 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
         Projeção do mês
       </h3>
 
-      <div role="group" aria-label="Livre até o fim do mês" className="flex flex-col gap-1">
-        <span className="text-texto-suave">Livre até o fim do mês</span>
-        <span className={`text-2xl sm:text-3xl font-bold tracking-tight tabular-nums ${livrePositivo ? 'text-entrada' : 'text-saida'}`}>
-          {formatarMoeda(p.livre)}
-        </span>
-        <span className="text-sm text-texto-suave">
-          {livrePositivo && diasQueFaltam > 0
-            ? `${formatarMoeda(p.livrePorDia)} por dia nos ${diasQueFaltam} dias que faltam, sem mexer no investido`
-            : 'O que este mês deixa gastar já acabou, sem mexer no investido'}
-        </span>
-      </div>
+      {!semLivre && (
+        <div role="group" aria-label="Livre até o fim do mês" className="flex flex-col gap-1">
+          <span className="text-texto-suave">Livre até o fim do mês</span>
+          <span className={`text-2xl sm:text-3xl font-bold tracking-tight tabular-nums ${livrePositivo ? 'text-entrada' : 'text-saida'}`}>
+            {formatarMoeda(p.livre)}
+          </span>
+          <span className="text-sm text-texto-suave">
+            {livrePositivo && diasQueFaltam > 0
+              ? `${formatarMoeda(p.livrePorDia)} por dia nos ${diasQueFaltam} dias que faltam, sem mexer no investido`
+              : 'O que este mês deixa gastar já acabou, sem mexer no investido'}
+          </span>
+        </div>
+      )}
 
       <p className={`text-sm text-texto sm:rounded-xl sm:p-4 sm:text-base ${cabe ? 'sm:bg-fundo' : 'sm:bg-calor-1'}`}>
         {cabe ? (

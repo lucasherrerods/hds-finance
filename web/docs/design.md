@@ -74,7 +74,27 @@ As regras 1, 2, 4, 6, 7, 9 e 11 são conferidas por `src/shared/styles/tokens.te
 
 O número principal de cada tela mora no topo azul, de ponta a ponta, junto do cabeçalho do site, e o resto sobe numa folha de cantos redondos por cima. É igual no celular e no computador: muda só a disposição, com o que está empilhado indo para o lado. Um bloco azul solto no meio da página não se usa.
 
-A classe `azul` troca os tokens, então o que está dentro usa as cores de sempre (`text-texto`, `text-entrada`) e clareia sozinho, nos dois temas. `faixa` leva até as bordas, `encosta` junta com a de cima e `faixa-final` faz a folha. Sem degradê. Gráfico colorido dentro dele leva `bg-pagina` atrás, e painel que abre por cima da tela fica fora dele.
+A classe `azul` troca os tokens, então o que está dentro usa as cores de sempre (`text-texto`, `text-entrada`) e clareia sozinho, nos dois temas. `faixa` leva até as bordas, `encosta` junta com a de cima e `faixa-final` faz a folha. Sem degradê. Painel que abre por cima da tela fica fora dele.
+
+- **O número da Visão geral** é o que ainda dá para gastar, no mês corrente da conta; nos outros casos, o que saiu no mês. Entrou, Saiu e Sobrou vêm menores, cada um com uma faixa da sua cor à esquerda.
+- **O gráfico do topo** muda de cor com o ritmo: verde abaixo do mês anterior, vermelho acima. A etiqueta no ponto de hoje diz a diferença por escrito.
+- **A frase do mês** (`Destaque`) mora dentro do topo, embaixo do gráfico.
+
+## Como exportar o extrato
+
+Em `/testar`, `ComoExportar` mostra o caminho numa animação em loop, desenhada com os tokens: a pessoa escolhe o banco e vê os três passos. As telas são genéricas, sem imitar o app de nenhum banco. Tem botão de pausa, e com "reduzir movimento" fica parada, trocando só pelos passos.
+
+## Menus
+
+Cada item mora num lugar só. No celular, o "Mais" da barra tem as telas que não cabem nela, em blocos, e embaixo o extrato aberto com o botão de trocar ou incluir. O menu do topo ("..." ou a foto) é da pessoa e do aparelho: perfil, aparência (Claro e Escuro lado a lado) e sair ou salvar na conta. O relatório entra nele só no computador, onde não há "Mais".
+
+## Carregando
+
+O painel carrega com a própria tela em esqueleto (`PainelCarregando`): topo azul no lugar, a linha de gastos se desenhando e cartões vazios na folha. Os números entram sem trocar de tela, então as medidas dele acompanham as do topo. Onde não há painel atrás, `Carregando` mostra só a linha, e em tela cheia a logo parada em cima. Nada de logo girando.
+
+## Grupos e cores
+
+Cada grupo de gasto tem a mesma cor no gráfico e na lista ao lado: os cinco maiores usam `corDoLugar`, e do sexto em diante é um neutro ("Demais"), para nenhuma cor se repetir. Texto em cima da cor usa `textoSobreOLugar`. Na tela Categorias, a linha do grupo é a própria barra, com um fundo de 20% da cor dele. No orçamento, verde é dentro do limite, amarelo é atenção e vermelho é estourado, sempre com a situação escrita.
 
 ## No celular
 

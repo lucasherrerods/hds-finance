@@ -1,5 +1,5 @@
 export { Barra } from './Barra'
-export { corDaSerie, CORES_DOS_GRAFICOS } from './cores'
+export { corDaSerie, corDoLugar, CORES_DOS_GRAFICOS, textoSobreOLugar } from './cores'
 export { Distribuicao } from './Distribuicao'
 export { Medidor } from './Medidor'
 export { Ranking, type ItemDoRanking } from './Ranking'

@@ -98,7 +98,7 @@ export function SaldoDaConta({ saldos: todos }: { saldos: Saldo[] }) {
         </button>
         {escolha}
       </div>
-      <ul className={`${comContas ? 'grid' : 'hidden'} gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-3`}>
+      <ul className={`${comContas ? 'grid' : 'hidden'} gap-3 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]`}>
         {saldos.map((s) => (
           <li key={bancoDo(s)} className="flex items-center gap-3 rounded-xl bg-fundo p-3">
             <IconeDoBanco banco={bancoDo(s)} pequeno />

@@ -1,6 +1,7 @@
 import {
   CreditCard,
   ChevronDown,
+  ChevronRight,
   Ellipsis,
   Database,
   FileDown,
@@ -14,7 +15,6 @@ import {
   RotateCcw,
   ShieldCheck,
   Tags,
-  UserRound,
   TrendingUp,
   Upload,
   Plus,
@@ -69,9 +69,8 @@ import {
 } from "../../modules/import";
 import {
   BotaoDeOcultarValores,
-  BotaoDeTema,
+  SeletorDeTema,
   Dialogo,
-  Carregando,
   folhaNoCelular,
   formatarMesCurto,
   Logo,
@@ -79,6 +78,7 @@ import {
 } from "../../shared";
 import { useResultado } from "../contextoDoResultado";
 import { AvisoFlutuante, type Aviso } from "./AvisoFlutuante";
+import { PainelCarregando } from "./PainelCarregando";
 import { Avatar } from "./partes";
 import {
   ContextoDoDashboard,
@@ -219,9 +219,9 @@ function DashboardDaDemonstracao() {
     <button
       type="button"
       onClick={() => void salvarNaConta()}
-      className={`flex items-center gap-2 ${className}`}
+      className={className}
     >
-      <LogIn aria-hidden className="size-4" />
+      <LogIn aria-hidden className="size-5" />
       <span>Salvar na minha conta</span>
     </button>
   );
@@ -262,17 +262,14 @@ function DashboardDaDemonstracao() {
         </button>
       }
       acaoDaBarra={
-        <>
-          <button
-            type="button"
-            onClick={trocarExtrato}
-            className={itemDoMenu(false)}
-          >
-            <Upload aria-hidden className="size-5 opacity-70" />
-            Trocar extrato
-          </button>
-          {botaoDeSalvar(itemDoMenu(false))}
-        </>
+        <button
+          type="button"
+          onClick={trocarExtrato}
+          className={acaoDoExtrato}
+        >
+          <Upload aria-hidden className="size-4" />
+          Trocar extrato
+        </button>
       }
       sair={botaoDeSalvar(itemDoMenuDoTopo)}
       rodape={
@@ -468,7 +465,7 @@ function DashboardDoAdmin() {
 
   if (estado.tipo === "sem-sessao") return <Navigate to="/entrar" replace />;
   if (estado.tipo === "carregando")
-    return <Carregando rotulo="Lendo o histórico…" telaCheia />;
+    return <PainelCarregando rotulo="Lendo o histórico…" />;
   if (estado.tipo === "erro") {
     return (
       <TelaCheia>
@@ -543,7 +540,7 @@ function DashboardDoAdmin() {
       }
       acao={botaoDeIncluir()}
       acaoDoMeio={botaoDeIncluir(undefined, botaoDoMeio, Plus)}
-      acaoDaBarra={botaoDeIncluir("Incluir extrato", itemDoMenu(false))}
+      acaoDaBarra={botaoDeIncluir("Incluir extrato", acaoDoExtrato)}
       conta={{
         ...conta,
         baixarDados: () => void baixarDados(),
@@ -569,7 +566,7 @@ function DashboardDoAdmin() {
 }
 
 const itemDoMenuDoTopo =
-  "flex w-full items-center gap-3 rounded-xl p-2 px-3 text-texto-suave transition-colors hover:bg-fundo hover:text-texto";
+  "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-texto-suave transition-colors hover:bg-fundo hover:text-texto";
 
 function TelaCheia({ children }: { children: ReactNode }) {
   return (
@@ -610,7 +607,8 @@ type MenuDoTopoProps = {
 };
 
 /**
- * O que não precisa ficar à mostra: relatório, tema e, conforme o modo, a conta ou o salvar na conta.
+ * O que é da pessoa e do aparelho: perfil, tema e sair (ou salvar na conta). O relatório entra só no computador,
+ * porque no celular ele já está no "Mais".
  * Na conta, o botão é a foto da pessoa. Fecha com Esc, clique fora ou ao escolher um item.
  */
 function MenuDoTopo({ sair, pessoa, base }: MenuDoTopoProps) {
@@ -672,7 +670,11 @@ function MenuDoTopo({ sair, pessoa, base }: MenuDoTopoProps) {
             className="absolute right-0 mt-3 flex w-72 origin-top-right flex-col overflow-hidden rounded-2xl border border-borda bg-superficie"
           >
             {pessoa && (
-              <div className="flex items-center gap-3 border-b border-borda bg-fundo/50 p-4">
+              <NavLink
+                to={`${base}/perfil`}
+                aria-label="Ver perfil"
+                className="flex items-center gap-3 border-b border-borda p-4 transition-colors hover:bg-fundo"
+              >
                 <Avatar pessoa={pessoa} tamanho="size-11" />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate font-semibold text-texto">
@@ -682,20 +684,10 @@ function MenuDoTopo({ sair, pessoa, base }: MenuDoTopoProps) {
                     {pessoa.email}
                   </span>
                 </span>
-              </div>
+                <ChevronRight aria-hidden className="ml-auto size-5 shrink-0 text-texto-suave" />
+              </NavLink>
             )}
-            <div className="flex flex-col gap-1 p-2">
-              {pessoa && (
-                <NavLink
-                  to={`${base}/perfil`}
-                  className={({ isActive }) =>
-                    `${itemDoMenuDoTopo} ${isActive ? "bg-primaria-suave text-primaria" : ""}`
-                  }
-                >
-                  <UserRound aria-hidden className="size-5" />
-                  Ver perfil
-                </NavLink>
-              )}
+            <div className="hidden border-b border-borda p-2 sm:block">
               <NavLink
                 to={`${base}/relatorio`}
                 className={({ isActive }) =>
@@ -705,7 +697,10 @@ function MenuDoTopo({ sair, pessoa, base }: MenuDoTopoProps) {
                 <FileDown aria-hidden className="size-5" />
                 Relatório do mês
               </NavLink>
-              <BotaoDeTema comRotulo className="w-full rounded-xl px-3" />
+            </div>
+            <div className="flex flex-col gap-3 p-4">
+              <span className="text-sm text-texto-suave">Aparência</span>
+              <SeletorDeTema />
             </div>
             {sair && (
               <div className="flex flex-col gap-1 border-t border-borda p-2">
@@ -740,6 +735,10 @@ function Moldura({
   fecharAviso,
 }: MolduraProps) {
   const { pathname } = useLocation();
+  // A primeira seção entra parada, no lugar do esqueleto; só a troca de seção anima.
+  const [rotaInicial] = useState(pathname);
+  const [navegou, setNavegou] = useState(false);
+  if (!navegou && pathname !== rotaInicial) setNavegou(true);
   const IconeDaOrigem = origem.icone;
 
   return (
@@ -856,7 +855,7 @@ function Moldura({
               <motion.div
                 key={pathname}
                 className="flex flex-col gap-4 sm:gap-8"
-                initial={{ opacity: 0, y: 16 }}
+                initial={navegou ? { opacity: 0, y: 16 } : false}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.3, ease: SUAVE }}
@@ -890,10 +889,13 @@ const itemDaBarra = (ativo: boolean) =>
       : "text-texto-suave hover:text-texto"
   }`;
 
-const itemDoMenu = (ativo: boolean) =>
-  `flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left font-medium transition-colors ${
-    ativo ? "bg-primaria-suave text-primaria" : "text-texto hover:bg-fundo"
+const blocoDoMais = (ativo: boolean) =>
+  `flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl px-2 text-center text-sm font-medium transition-colors ${
+    ativo ? "bg-primaria-suave text-primaria" : "bg-fundo text-texto"
   }`;
+
+const acaoDoExtrato =
+  "flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-borda px-4 text-sm font-medium transition-colors hover:border-primaria";
 
 // Como no app do banco: o que se usa todo dia fica na barra; o resto, no "Mais".
 const naBarra = ["", "/transacoes", "/categorias"];
@@ -978,28 +980,33 @@ function BarraDoCelular({
             <h2 className="text-xl font-semibold tracking-tight">Mais</h2>
           }
         >
-          <ul className="flex flex-col gap-1">
+          <ul className={`grid gap-2 ${doMenu.length % 3 === 0 ? "grid-cols-3" : "grid-cols-2"}`}>
             {doMenu.map(({ caminho, rotulo, icone: Icone }) => (
               <li key={caminho}>
                 <NavLink
                   to={`${base}${caminho}`}
                   end
                   onClick={() => setAberto(false)}
-                  className={({ isActive }) => itemDoMenu(isActive)}
+                  className={({ isActive }) => blocoDoMais(isActive)}
                 >
-                  <Icone aria-hidden className="size-5 opacity-70" />
+                  <Icone aria-hidden className="size-6 text-primaria" />
                   {rotulo}
                 </NavLink>
               </li>
             ))}
-            <li className="mt-2 border-t border-borda pt-3">{acao}</li>
           </ul>
-          <p className="flex items-center gap-2 text-sm text-texto-suave">
-            <IconeDaOrigem aria-hidden className="size-4 shrink-0 opacity-60" />
-            <span className="min-w-0 truncate">{origem.nome}</span>
-            <span aria-hidden>·</span>
-            <span className="shrink-0">{resumo}</span>
-          </p>
+          <div className="flex flex-col gap-4 rounded-2xl bg-fundo p-4">
+            <div className="flex items-center gap-3">
+              <span className="icone-da-lista bg-superficie">
+                <IconeDaOrigem aria-hidden className="size-5 opacity-70" />
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate font-medium">{origem.nome}</span>
+                <span className="text-sm text-texto-suave">{resumo}</span>
+              </span>
+            </div>
+            {acao}
+          </div>
         </Dialogo>
       )}
     </>

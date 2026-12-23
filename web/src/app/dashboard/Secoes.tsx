@@ -1,7 +1,7 @@
 import { ArrowDownLeft, Crown, Download, ShieldCheck, ArrowUpRight, Check, ChevronRight, Sparkles, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { AtalhoDoIphone, AvisosNoAparelho, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugestoesDeCategoria } from '../../modules/admin'
+import { AtalhoDoIphone, AvisosNoAparelho, ContasAPagar, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugestoesDeCategoria } from '../../modules/admin'
 import {
   Abas,
   AnaliseDoPeriodo,
@@ -26,7 +26,7 @@ import {
 } from '../../modules/dashboard'
 import type { ResumoMensal } from '../../modules/import'
 import { BaixarRelatorio, CompartilharMes, CompartilharRetrospectiva } from '../../modules/report'
-import { formatarMes, formatarMesCurto, formatarMoeda, formatarMoedaComSinal, useTelaPequena } from '../../shared'
+import { formatarMes, formatarMesCurto, formatarMoeda, formatarMoedaComSinal, Revelar, useTelaPequena } from '../../shared'
 import { useDashboard } from './contextoDoDashboard'
 import { Avatar, CabecalhoDaSecao, CartaoDeNumero, GrupoDeNumeros, SemDados } from './partes'
 import { TopoDaVisaoGeral } from './TopoDaVisaoGeral'
@@ -52,7 +52,7 @@ export function VisaoGeral() {
           {formatarMoeda(ultimo.emprestimos)} de empréstimo entraram na conta e não contam como receita.
         </p>
       ) : null}
-      {dados.projecao && <ProjecaoDoMes projecao={dados.projecao} />}
+      {dados.projecao && <ProjecaoDoMes projecao={dados.projecao} semLivre />}
       {/* minmax(0,1fr): sem ele, um valor longo estica a coluna para fora da tela no celular. */}
       {!arquivos && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 lg:grid-cols-2">
@@ -72,10 +72,14 @@ export function VisaoGeral() {
       <TopoDaVisaoGeral
         mes={formatarMes(ultimo.ano, ultimo.mes).toLowerCase()}
         indicadores={indicadores}
-        ritmo={resumo.painel?.ritmo ?? []}
+        painel={resumo.painel}
+        projecao={dados.projecao}
         comCartoes={!arquivos}
       />
-      {saldo}
+      <Revelar atraso={0.1} className="flex flex-col gap-4 empty:hidden sm:gap-6 lg:flex-row lg:[&>*]:flex-1">
+        {saldo}
+        {dados.projecao && <ContasAPagar recorrentes={dados.recorrentes ?? []} />}
+      </Revelar>
       {painel}
       {divisao}
       {avisos}

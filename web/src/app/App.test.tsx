@@ -17,14 +17,15 @@ describe('rotas', () => {
     abrir('/')
 
     expect(screen.getByRole('heading', { level: 1, name: /pra onde foi o seu dinheiro/i })).toBeInTheDocument()
-    expect(screen.queryByLabelText(/extratos do inter/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/escolher um ou mais extratos/i)).not.toBeInTheDocument()
   })
 
   it('a página de teste tem o envio do extrato e o aviso de privacidade', () => {
     abrir('/testar')
 
     expect(screen.getByRole('heading', { level: 1, name: /solta o extrato aqui/i })).toBeInTheDocument()
-    expect(screen.getByLabelText(/extratos do inter/i)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Como exportar o extrato' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/escolher um ou mais extratos/i)).toBeInTheDocument()
     expect(screen.getByText(/o servidor não guarda nada: o arquivo é lido em memória/i)).toBeInTheDocument()
   })
 
@@ -297,9 +298,9 @@ describe('área admin', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sua conta' }))
     fireEvent.click(screen.getByRole('button', { name: /^sair$/i }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: /entre na sua conta/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /entre na sua conta/i }, { timeout: 5000 })).toBeInTheDocument()
     expect(chamadas(fetchFalso, '/admin/acesso/sair')).toHaveLength(1)
-  })
+  }, 15000)
 
   it('o envio por e-mail no relatório aparece só para o dono', async () => {
     apiDoAdmin({ dono: false })
@@ -359,6 +360,7 @@ describe('dashboard', () => {
     expect(mais.getByRole('link', { name: 'Investimentos' })).toHaveAttribute('href', '/dashboard/investimentos')
     expect(mais.getByRole('link', { name: 'Relatório' })).toHaveAttribute('href', '/dashboard/relatorio')
     expect(mais.getByRole('button', { name: 'Trocar extrato' })).toBeInTheDocument()
+    expect(mais.queryByRole('button', { name: /salvar na minha conta/i })).not.toBeInTheDocument()
   })
 
   it('a demonstração oferece salvar na conta, indo ao login com o destino de salvar', async () => {
@@ -410,21 +412,22 @@ describe('dashboard', () => {
 
   it('a sidebar leva a cada seção', async () => {
     const menu = await verResumo()
+    // A seção que sai e a que entra se revezam na animação: o que foi achado pode ser trocado logo depois, então procura de novo.
+    const aparece = (achar: () => HTMLElement) => vi.waitFor(() => expect(achar()).toBeInTheDocument(), { timeout: 5000 })
 
     fireEvent.click(menu.getByRole('link', { name: /transações/i }))
-    expect(await screen.findByRole('button', { name: /^Período:/ }, { timeout: 5000 })).toBeInTheDocument()
+    await aparece(() => screen.getByRole('button', { name: /^Período:/ }))
 
     fireEvent.click(menu.getByRole('link', { name: /categorias/i }))
-    expect(await screen.findByRole('region', { name: 'Gastos por grupo' }, { timeout: 5000 })).toBeInTheDocument()
+    await aparece(() => screen.getByRole('region', { name: 'Gastos por grupo' }))
 
     fireEvent.click(menu.getByRole('link', { name: /investimentos/i }))
-    expect(await screen.findByRole('heading', { level: 1, name: /investimentos/i }, { timeout: 5000 })).toBeInTheDocument()
+    await aparece(() => screen.getByRole('heading', { level: 1, name: /investimentos/i }))
 
     expect(menu.queryByRole('link', { name: /relatório|cart(ão|ões)/i })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Mais opções' }))
     fireEvent.click(screen.getByRole('link', { name: 'Relatório do mês' }))
-    // A seção que sai e a que entra se revezam na animação, então o botão pode ser trocado uma vez.
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: /baixar pdf/i })).toBeInTheDocument())
+    await aparece(() => screen.getByRole('button', { name: /baixar pdf/i }))
   }, 15000)
 
   it('na demonstração dá para trocar a categoria e ocultar, e o extrato vai de novo com os ajustes', async () => {

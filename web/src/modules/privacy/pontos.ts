@@ -6,7 +6,7 @@ export const pontos = [
   },
   {
     titulo: 'O que fica no seu navegador',
-    texto: 'O resumo e as suas mudanças ficam só na memória da aba e somem ao recarregar ou fechar. O último arquivo enviado fica guardado só neste navegador por 7 dias, para você importar de novo sem procurar: ele nunca volta ao servidor e sai na hora pelo botão "Esquecer". Fora isso, só a sua escolha de tema claro ou escuro.',
+    texto: 'O resumo e as suas mudanças ficam só na memória da aba e somem ao recarregar ou fechar. O último arquivo enviado fica guardado só neste navegador por 7 dias, para você importar de novo sem procurar: ele nunca volta ao servidor e sai na hora pelo botão "Esquecer". Fora isso, só a sua escolha de tema claro ou escuro e, na conta, quais bancos aparecem no saldo.',
   },
   {
     titulo: 'Cookies e rastreamento',

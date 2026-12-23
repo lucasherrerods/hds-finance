@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, Check } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Link } from 'react-router'
-import { formatarMes, formatarMoeda, formatarMoedaComSinal } from '../../shared'
+import { formatarMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco, nomesDosBancos, type NomeDoBanco } from '../../shared'
 import { mesDeExemplo } from './exemplo'
 
 const SUAVE = [0.22, 1, 0.36, 1] as const
@@ -22,7 +22,7 @@ export function Inicio() {
       >
         <h1 className="text-5xl leading-[1.05] font-bold tracking-[-0.03em] sm:text-6xl">Pra onde foi o seu dinheiro esse mês?</h1>
         <p className="max-w-[48ch] text-lg leading-relaxed text-texto-suave">
-          Manda o extrato do Inter ou do Nubank e vê quanto entrou, quanto saiu e onde foi parar o resto.
+          Manda o extrato do seu banco e vê quanto entrou, quanto saiu e onde foi parar o resto.
         </p>
         <Link
           to="/testar"
@@ -39,6 +39,7 @@ export function Inicio() {
             </li>
           ))}
         </ul>
+        <BancosAceitos />
       </motion.div>
 
       <motion.div
@@ -50,6 +51,40 @@ export function Inicio() {
         <MesDeExemplo />
       </motion.div>
     </section>
+  )
+}
+
+const bancosAceitos = Object.keys(nomesDosBancos) as NomeDoBanco[]
+
+/** Os selos entram um a um, com uma mola, e sobem um pouco ao passar o mouse. */
+function BancosAceitos() {
+  return (
+    <div className="flex flex-col gap-3">
+      <span className="text-sm text-texto-suave">Aceita extratos do</span>
+      <motion.ul
+        aria-label="Bancos aceitos"
+        initial="escondido"
+        animate="visivel"
+        variants={{ visivel: { transition: { delayChildren: 0.5, staggerChildren: 0.08 } } }}
+        className="flex flex-wrap items-center gap-3"
+      >
+        {bancosAceitos.map((banco) => (
+          <motion.li
+            key={banco}
+            title={nomesDosBancos[banco]}
+            variants={{
+              escondido: { opacity: 0, y: 12, scale: 0.6, rotate: -8 },
+              visivel: { opacity: 1, y: 0, scale: 1, rotate: 0, transition: { type: 'spring', stiffness: 420, damping: 18 } },
+            }}
+            whileHover={{ y: -4, scale: 1.08, transition: { type: 'spring', stiffness: 500, damping: 15 } }}
+            className="cursor-default"
+          >
+            <IconeDoBanco banco={banco} />
+            <span className="sr-only">{nomesDosBancos[banco]}</span>
+          </motion.li>
+        ))}
+      </motion.ul>
+    </div>
   )
 }
 

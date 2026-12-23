@@ -15,7 +15,7 @@ public class FormatosDeExtratoTestes
     }
 
     [Theory]
-    [InlineData("extrato.pdf")]
+    [InlineData("extrato.xlsx")]
     [InlineData("extrato")]
     public void Extensao_desconhecida_nao_tem_formato(string nome)
     {

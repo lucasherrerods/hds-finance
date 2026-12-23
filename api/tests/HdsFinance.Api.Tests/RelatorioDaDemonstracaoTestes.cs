@@ -50,7 +50,7 @@ public class RelatorioDaDemonstracaoTestes(WebApplicationFactory<Program> fabric
     [Fact]
     public async Task Formato_nao_suportado_e_recusado()
     {
-        var conteudo = new MultipartFormDataContent { { new ByteArrayContent([1, 2, 3]), "arquivo", "extrato.pdf" } };
+        var conteudo = new MultipartFormDataContent { { new ByteArrayContent([1, 2, 3]), "arquivo", "extrato.xlsx" } };
 
         var resposta = await fabrica.CreateClient().PostAsync(Rota, conteudo);
 

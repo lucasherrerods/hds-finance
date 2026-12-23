@@ -134,12 +134,12 @@ export function EnvioDeExtrato({ aoResumir }: Props) {
           <span className="text-xl font-semibold tracking-tight">Arrasta os arquivos pra cá</span>
         )}
         <span className="text-texto-suave">
-          {temArquivo ? 'Clique para trocar os arquivos.' : 'Ou clique para escolher um ou mais. Extratos do Inter (.ofx ou .csv) e do Nubank (.csv), até 2 MB no total.'}
+          {temArquivo ? 'Clique para trocar os arquivos.' : 'Ou clique para escolher um ou mais. Extratos do Inter (.ofx ou .csv), do Nubank, do Banco do Brasil e do Santander (.csv) e do Itaú (.pdf), até 2 MB no total.'}
         </span>
         <input
           id="extrato"
           type="file"
-          accept=".ofx,.csv"
+          accept=".ofx,.csv,.pdf"
           multiple
           onChange={(e) => escolher(e.target.files)}
           className="sr-only"

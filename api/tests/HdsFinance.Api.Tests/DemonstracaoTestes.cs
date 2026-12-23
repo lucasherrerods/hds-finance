@@ -79,7 +79,7 @@ public class DemonstracaoTestes(WebApplicationFactory<Program> fabrica) : IClass
     [Fact]
     public async Task Formato_nao_suportado_e_recusado()
     {
-        var resposta = await ClienteCom().PostAsync(Rota, Arquivo([1, 2, 3], "extrato.pdf"));
+        var resposta = await ClienteCom().PostAsync(Rota, Arquivo([1, 2, 3], "extrato.xlsx"));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnsupportedMediaType);
     }

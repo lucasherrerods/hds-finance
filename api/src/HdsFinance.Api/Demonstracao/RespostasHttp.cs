@@ -55,6 +55,10 @@ public static class RespostasHttp
         }),
         ResultadoDaFatura.Invalida i => Results.Problem(
             title: "Fatura inválida", detail: i.Motivo, statusCode: StatusCodes.Status422UnprocessableEntity),
+        // O painel lê "extrato" e manda o mesmo arquivo como extrato.
+        ResultadoDaFatura.ExtratoDaConta => Results.Problem(
+            title: "Não é fatura", detail: "O arquivo é o extrato da conta, não uma fatura.", statusCode: StatusCodes.Status422UnprocessableEntity,
+            extensions: new Dictionary<string, object?> { ["extrato"] = true }),
         _ => Results.Problem(title: "Senha necessária", detail: "A fatura tem senha, ou a senha não confere.", statusCode: StatusCodes.Status423Locked),
     };
 

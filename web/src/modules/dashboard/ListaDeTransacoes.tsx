@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowUpRight, Clock, CreditCard, Equal, Eye, EyeOff, Hash, Search, SlidersHorizontal, Trash2, X, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Fragment, useId, useState, type MouseEvent, type ReactNode } from 'react'
-import { Dialogo, formatarData, formatarDiaEMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco, Interruptor, useTelaPequena } from '../../shared'
+import { Dialogo, formatarData, formatarDiaEMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco, Interruptor, nomeDoBanco, useTelaPequena } from '../../shared'
 import type { GrupoDeCategoria, TransacaoCategorizada } from '../import'
 import { totaisFiltrados, type Totais } from './intervalo'
 import { IconeDaCategoria } from './IconeDaCategoria'
@@ -89,7 +89,9 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
           <Filtro rotulo="Banco" valor={filtros.banco ?? ''} aoMudar={(banco) => mudar({ banco })}>
             <option value="">Todas as contas</option>
             {bancos.map((b) => (
-              <option key={b}>{b}</option>
+              <option key={b} value={b}>
+                {nomeDoBanco(b)}
+              </option>
             ))}
           </Filtro>
         )}

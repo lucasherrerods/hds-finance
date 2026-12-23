@@ -82,7 +82,7 @@ internal static class FaturaFicticia
         return pdf.Build();
     }
 
-    private static void EscreverEm(PdfPageBuilder pagina, PdfDocumentBuilder.AddedFont fonte, double y, (double X, string Texto)[] partes)
+    internal static void EscreverEm(PdfPageBuilder pagina, PdfDocumentBuilder.AddedFont fonte, double y, (double X, string Texto)[] partes)
     {
         foreach (var (x, texto) in partes)
         {

@@ -2,7 +2,7 @@ import { BarChart3, Download, Upload, type LucideIcon } from 'lucide-react'
 import { Secao } from './Secao'
 
 const passos: { icone: LucideIcon; titulo: string; texto: string }[] = [
-  { icone: Download, titulo: 'Exporta', texto: 'No app do Inter ou do Nubank, escolhe o período e exporta o extrato da conta.' },
+  { icone: Download, titulo: 'Exporta', texto: 'No app do seu banco, escolhe o período e exporta o extrato da conta.' },
   { icone: Upload, titulo: 'Envia', texto: 'Solta o arquivo aqui. Ele é lido na hora e esquecido logo depois.' },
   { icone: BarChart3, titulo: 'Confere', texto: 'Quanto entrou, quanto saiu, quanto sobrou e onde foi parar o resto.' },
 ]

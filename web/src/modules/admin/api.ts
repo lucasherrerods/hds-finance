@@ -131,7 +131,7 @@ export async function adicionarExtrato(arquivo: File, fechar = true): Promise<Re
 /** `sobras`: compras lidas dos prints que a fatura fechada não confirmou. */
 export type ResultadoDaFatura =
   | { ok: true; transacoesNovas: number; duplicadas: number; sobras?: DadosDaTransacao[] }
-  | { ok: false; mensagem: string; pedeSenha: boolean }
+  | { ok: false; mensagem: string; pedeSenha: boolean; /** O PDF é o extrato da conta (Itaú), não fatura. */ ehExtrato?: true }
 
 /** A senha vai no corpo e só abre o PDF: a api não guarda. */
 export async function adicionarFatura(arquivo: File, senha: string): Promise<ResultadoDaFatura> {
@@ -142,10 +142,12 @@ export async function adicionarFatura(arquivo: File, senha: string): Promise<Res
   const resposta = await chamarAdmin('/faturas', { method: 'POST', body: corpo })
   if (!resposta) return { ...falhaSemServidor, pedeSenha: false }
   if (resposta.ok) return { ok: true, ...((await resposta.json()) as Omit<Extract<ResultadoDaFatura, { ok: true }>, 'ok'>) }
+  const ehExtrato = resposta.status === 422 && Boolean(((await resposta.clone().json().catch(() => ({}))) as { extrato?: boolean }).extrato)
   return {
     ok: false,
     mensagem: await mensagemDoProblema(resposta, 'Não foi possível importar a fatura.'),
     pedeSenha: resposta.status === 423,
+    ...(ehExtrato ? { ehExtrato: true as const } : {}),
   }
 }
 

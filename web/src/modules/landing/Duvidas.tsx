@@ -13,7 +13,7 @@ const perguntas = [
   },
   {
     pergunta: 'Quais bancos e arquivos funcionam?',
-    resposta: 'Extrato da conta do Inter em OFX ou CSV e extrato da conta do Nubank em CSV, até 2 MB no total. Dá para mandar vários meses de uma vez.',
+    resposta: 'Extrato da conta do Inter em OFX ou CSV, do Nubank, do Banco do Brasil e do Santander em CSV e do Itaú em PDF, até 2 MB no total. Dá para mandar vários meses de uma vez.',
   },
   {
     pergunta: 'Meu extrato fica guardado?',

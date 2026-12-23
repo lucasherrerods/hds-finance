@@ -16,7 +16,6 @@ namespace HdsFinance.Infrastructure.Extratos;
 public sealed partial class LeitorFaturaInterPdf
 {
     private const string NaoEhFatura = "O arquivo não parece uma fatura do cartão Inter.";
-    private const double FolgaDaLinha = 3;
     private static readonly string[] Meses = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
     public ResultadoDaLeituraDeFatura Ler(byte[] conteudo, string? senha)
@@ -37,28 +36,9 @@ public sealed partial class LeitorFaturaInterPdf
         }
     }
 
-    private static IEnumerable<string> Linhas(Page pagina)
-    {
-        var atual = new List<Word>();
-        foreach (var palavra in pagina.GetWords().OrderByDescending(p => p.BoundingBox.Bottom))
-        {
-            if (atual.Count > 0 && atual[0].BoundingBox.Bottom - palavra.BoundingBox.Bottom > FolgaDaLinha)
-            {
-                yield return Juntar(atual);
-                atual.Clear();
-            }
+    private static IEnumerable<string> Linhas(Page pagina) => LinhasDoPdf.Agrupar(pagina).Select(Juntar);
 
-            atual.Add(palavra);
-        }
-
-        if (atual.Count > 0)
-        {
-            yield return Juntar(atual);
-        }
-    }
-
-    private static string Juntar(List<Word> palavras) =>
-        TextoLimpo(string.Join(' ', palavras.OrderBy(p => p.BoundingBox.Left).Select(p => p.Text)));
+    private static string Juntar(List<Word> palavras) => TextoLimpo(string.Join(' ', palavras.Select(p => p.Text)));
 
     /// <summary>PDF pode trazer caractere de controle ou inválido no meio do texto, e o Postgres recusa gravar.</summary>
     internal static string TextoLimpo(string texto)

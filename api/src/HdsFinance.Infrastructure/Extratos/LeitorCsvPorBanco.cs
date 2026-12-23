@@ -5,7 +5,7 @@ using HdsFinance.Domain;
 
 namespace HdsFinance.Infrastructure.Extratos;
 
-/// <summary>Reconhece pelo cabeçalho se o CSV é da conta do Nubank; senão, é do Inter.</summary>
+/// <summary>Reconhece pelo cabeçalho se o CSV é da conta do Nubank, do Banco do Brasil ou do Santander; senão, é do Inter.</summary>
 public sealed partial class LeitorCsvPorBanco : ILeitorDeExtrato
 {
     private const string CabecalhoDoNubank = "Data,Valor,Identificador,";
@@ -21,6 +21,16 @@ public sealed partial class LeitorCsvPorBanco : ILeitorDeExtrato
         if (texto.StartsWith(CabecalhoDoNubank, StringComparison.OrdinalIgnoreCase))
         {
             return LerNubank(texto);
+        }
+
+        if (LeitorCsvBancoDoBrasil.Reconhece(texto))
+        {
+            return LeitorCsvBancoDoBrasil.Ler(texto);
+        }
+
+        if (LeitorCsvSantander.Reconhece(texto))
+        {
+            return LeitorCsvSantander.Ler(texto);
         }
 
         memoria.Position = 0;

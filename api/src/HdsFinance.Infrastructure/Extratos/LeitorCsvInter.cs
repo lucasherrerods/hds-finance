@@ -8,7 +8,6 @@ namespace HdsFinance.Infrastructure.Extratos;
 public sealed class LeitorCsvInter : ILeitorDeExtrato
 {
     private const string InicioDoCabecalho = "Data Lançamento";
-    private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
 
     public FormatoDeExtrato Formato => FormatoDeExtrato.Csv;
 
@@ -44,7 +43,7 @@ public sealed class LeitorCsvInter : ILeitorDeExtrato
                 return new ResultadoDaLeitura.Falha(numeroDaLinha, "Data da transação inválida.");
             }
 
-            if (!decimal.TryParse(colunas[3].Trim(), NumberStyles.Number | NumberStyles.AllowLeadingSign, PtBr, out var valor))
+            if (!ValorEmReais.TentarLer(colunas[3], out var valor))
             {
                 return new ResultadoDaLeitura.Falha(numeroDaLinha, "Valor da transação inválido.");
             }
@@ -52,7 +51,7 @@ public sealed class LeitorCsvInter : ILeitorDeExtrato
             var descricao = $"{colunas[1].Trim()} {colunas[2].Trim()}".Trim();
             transacoes.Add(new Transacao(data, valor, descricao, TipoDeTransacao.Comum));
             saldos.Add(colunas.Length > 4 &&
-                decimal.TryParse(colunas[4].Trim(), NumberStyles.Number | NumberStyles.AllowLeadingSign, PtBr, out var saldo)
+                ValorEmReais.TentarLer(colunas[4], out var saldo)
                     ? saldo
                     : null);
         }

@@ -49,5 +49,6 @@ public class ImportarFaturaTestes
     {
         (await Importar(new ResultadoDaLeituraDeFatura.SenhaNecessaria())).Should().BeOfType<ResultadoDaFatura.SenhaNecessaria>();
         (await Importar(new ResultadoDaLeituraDeFatura.Invalida("motivo"))).Should().Be(new ResultadoDaFatura.Invalida("motivo"));
+        (await Importar(new ResultadoDaLeituraDeFatura.ExtratoDaConta())).Should().BeOfType<ResultadoDaFatura.ExtratoDaConta>();
     }
 }

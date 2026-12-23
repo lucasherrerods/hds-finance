@@ -1,0 +1,19 @@
+Extrato de conta corrente
+Nome;Fulano
+Agência;0000
+Conta;00.000000.0
+Período do extrato;01/12/2026 a 22/12/2026
+
+Lançamentos:
+Data;Descrição;Valor;Saldo
+22/12/2026;"Pix enviado
+Fulana de tal";-45,76;231,35
+18/12/2026;Resgate cdb/rdb;40,00;277,11
+18/12/2026;Aplicacao cdb/rdb;-1000,00;237,11
+17/12/2026;"Liquido de vencimento
+Cnpj 000000000000100";968,40;1237,11
+02/12/2026;"Pix enviado
+Uber do brasil tecnologia";-31,29;268,71
+01/12/2026;"Pix recebido
+Ciclano exemplo";300,00;300,00
+

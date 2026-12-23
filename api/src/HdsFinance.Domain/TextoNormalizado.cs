@@ -4,7 +4,7 @@ using System.Text;
 namespace HdsFinance.Domain;
 
 /// <summary>Maiúsculas, sem acentos e com um espaço só entre as palavras.</summary>
-internal static class TextoNormalizado
+public static class TextoNormalizado
 {
     public static string De(string texto)
     {

@@ -31,7 +31,8 @@ public static class Composicao
     public static IServiceCollection AdicionarNucleo(this IServiceCollection services, IConfiguration configuracao)
     {
         services.AddSingleton<ILeitorDeExtrato, LeitorOfx>();
-        // O CSV pode ser da conta do Inter ou do Nubank: o cabeçalho diz qual.
+        services.AddSingleton<ILeitorDeExtrato, LeitorExtratoItauPdf>();
+        // O CSV pode ser da conta do Inter, do Nubank, do Banco do Brasil ou do Santander: o cabeçalho diz qual.
         services.AddSingleton<ILeitorDeExtrato, LeitorCsvPorBanco>();
         services.AddSingleton(new ClassificadorDeTipo(configuracao.GetSection("TermosDeTransferenciaPropria").Get<string[]>()));
         services.AddSingleton(RegrasDaConfiguracao(configuracao));
@@ -77,9 +78,8 @@ public static class Composicao
         services.AddDbContext<BancoDoAdmin>(o => o.UseNpgsql(configuracao.GetConnectionString(ConexaoDoBanco)));
         services.AddScoped<IRepositorioDeUsuarios, UsuariosPostgres>();
         services.AddScoped<IRepositorioDeTransacoes, RepositorioPostgres>();
-        // Só o admin lê o Nubank; a demonstração continua com os leitores do Inter.
         services.AddScoped(provedor => new ImportarExtrato(
-            [new LeitorOfx(), new LeitorCsvPorBanco()],
+            provedor.GetServices<ILeitorDeExtrato>(),
             provedor.GetRequiredService<IRepositorioDeTransacoes>(),
             provedor.GetRequiredService<ClassificadorDeTipo>()));
         services.AddScoped<IRegistroDoAdmin, RegistroPostgres>();

@@ -18,6 +18,8 @@ export type ResumoMensal = {
   emprestimos?: number
   /** As saídas pelo meio de pagamento; as três somam `saidas`. */
   saidasPorMeio?: SaidasPorMeio
+  /** Pagamento de fatura que saiu da conta no mês: fora de `saidas`, porque as compras já contaram. */
+  faturaPaga?: number
 }
 
 /** O extrato da conta não traz rendimentos: é só o que saiu para investir e o que voltou. */

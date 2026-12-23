@@ -6,8 +6,8 @@ export type ParteDasSaidas = { rotulo: string; valor: number }
 export function partesDasSaidas(porMeio: SaidasPorMeio | undefined): ParteDasSaidas[] {
   if (!porMeio || (porMeio.noCartao === 0 && porMeio.aConfirmar === 0)) return []
   return [
-    { rotulo: 'na conta', valor: porMeio.naConta },
-    { rotulo: 'no cartão', valor: porMeio.noCartao },
+    { rotulo: 'direto na conta', valor: porMeio.naConta },
+    { rotulo: 'em compras no cartão', valor: porMeio.noCartao },
     { rotulo: 'a confirmar', valor: porMeio.aConfirmar },
   ].filter((p) => p.valor !== 0)
 }

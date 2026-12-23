@@ -30,6 +30,9 @@ public sealed record ResumoMensal(
     /// <summary>O que foi gasto no cartão no mês, já com os estornos abatidos.</summary>
     public decimal ComprasNoCartao { get; init; }
 
+    /// <summary>O pagamento de fatura que saiu da conta no mês. Fora das saídas: as compras dela já contaram no dia em que foram feitas.</summary>
+    public decimal FaturaPaga { get; init; }
+
     public SaidasPorMeio SaidasPorMeio { get; init; } = SaidasPorMeio.Zeradas;
 
     public IReadOnlyList<GastoPorCategoria> GastosPorCategoria { get; init; } = [];
@@ -57,6 +60,7 @@ public sealed record ResumoMensal(
         {
             GastosPorCategoria = gastos,
             SaidasPorMeio = SaidasPorMeio.Separar(gastosDoMes),
+            FaturaPaga = -doMes.Where(t => !t.Oculta && t.Tipo == TipoDeTransacao.PagamentoDeFatura && t.Valor < 0).Sum(t => t.Valor),
             Emprestimos = doMes.Where(t => !t.Oculta && t.EhEmprestimoRecebido).Sum(t => t.Valor),
             ComprasNoCartao = -doMes.Where(t => !t.Oculta && t.Tipo == TipoDeTransacao.CompraNoCartao).Sum(t => t.Valor),
             OutrosBancos = -doMes.Where(t => !t.Oculta && t.Banco != Banco.Inter && t.Tipo != TipoDeTransacao.CompraNoCartao).Sum(t => t.Valor),

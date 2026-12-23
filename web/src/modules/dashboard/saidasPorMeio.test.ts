@@ -4,8 +4,8 @@ import { partesDasSaidas } from './saidasPorMeio'
 describe('partesDasSaidas', () => {
   it('lista só os meios com valor, na ordem conta, cartão, a confirmar', () => {
     expect(partesDasSaidas({ naConta: 200, noCartao: 160, aConfirmar: 0 })).toEqual([
-      { rotulo: 'na conta', valor: 200 },
-      { rotulo: 'no cartão', valor: 160 },
+      { rotulo: 'direto na conta', valor: 200 },
+      { rotulo: 'em compras no cartão', valor: 160 },
     ])
   })
 
@@ -19,8 +19,8 @@ describe('partesDasSaidas', () => {
 
   it('mantém o cartão negativo quando os estornos passam das compras', () => {
     expect(partesDasSaidas({ naConta: 100, noCartao: -20, aConfirmar: 5 })).toEqual([
-      { rotulo: 'na conta', valor: 100 },
-      { rotulo: 'no cartão', valor: -20 },
+      { rotulo: 'direto na conta', valor: 100 },
+      { rotulo: 'em compras no cartão', valor: -20 },
       { rotulo: 'a confirmar', valor: 5 },
     ])
   })

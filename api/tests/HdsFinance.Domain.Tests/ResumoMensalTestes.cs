@@ -165,6 +165,22 @@ public class ResumoMensalCategoriasTestes
 
 public class ResumoMensalSaidasPorMeioTestes
 {
+    [Fact]
+    public void A_fatura_paga_no_mes_fica_a_parte_e_fora_das_saidas()
+    {
+        var dia = new DateOnly(2026, 10, 5);
+        var resumo = ResumoMensal.Calcular(new MesDeReferencia(2026, 10), 0m,
+        [
+            new(dia, -200m, "Mercado fictício", TipoDeTransacao.Comum),
+            new(dia, -70m, "Pagamento de fatura", TipoDeTransacao.PagamentoDeFatura),
+            new(dia, -30m, "Pagamento de fatura oculto", TipoDeTransacao.PagamentoDeFatura) { Oculta = true },
+            new(dia.AddMonths(-1), -90m, "Pagamento de fatura", TipoDeTransacao.PagamentoDeFatura),
+        ]);
+
+        resumo.FaturaPaga.Should().Be(70m);
+        resumo.Saidas.Should().Be(200m);
+    }
+
     private static readonly MesDeReferencia Outubro = new(2026, 10);
 
     private static Transacao Nova(decimal valor) => new(new DateOnly(2026, 10, 5), valor, "Descrição fictícia", TipoDeTransacao.Comum);

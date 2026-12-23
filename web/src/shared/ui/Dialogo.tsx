@@ -10,6 +10,8 @@ type Props = {
   className: string
   /** "lado" entra deslizando da direita, como painel; "centro" cresce de leve no meio da tela; "baixo" sobe como folha de celular. */
   entrada?: 'centro' | 'lado' | 'baixo'
+  /** Ocupa a janela inteira, com o cabeçalho no azul do topo; quem está dentro cuida da própria rolagem. */
+  telaCheia?: boolean
 }
 
 const movimentos = {
@@ -19,7 +21,7 @@ const movimentos = {
 }
 
 /** Abre ao ser montado. O dialog nativo cuida do foco; Esc, o botão e o clique fora fecham com a animação de saída. */
-export function Dialogo({ rotulo, aoFechar, cabecalho, children, className, entrada = 'centro' }: Props) {
+export function Dialogo({ rotulo, aoFechar, cabecalho, children, className, entrada = 'centro', telaCheia = false }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null)
   const [fechando, setFechando] = useState(false)
   const semMovimento = useReducedMotion()
@@ -53,10 +55,10 @@ export function Dialogo({ rotulo, aoFechar, cabecalho, children, className, entr
       animate={fechando ? fechado : aberto}
       transition={{ type: 'spring', duration: fechando ? 0.2 : 0.35, bounce: fechando ? 0 : 0.15 }}
       onAnimationComplete={() => fechando && dialogo.current?.close()}
-      className={`overflow-y-auto overscroll-contain border-borda bg-superficie text-texto backdrop:bg-fundo/50 ${className}`}
+      className={`overscroll-contain border-borda text-texto backdrop:bg-fundo/50 ${telaCheia ? 'm-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-fundo' : 'overflow-y-auto bg-superficie'} ${className}`}
     >
-      <div className="flex min-h-full flex-col gap-4 p-4 sm:gap-6 sm:p-6">
-        <header className="flex items-center gap-4">
+      <div className={telaCheia ? 'flex h-full flex-col' : 'flex min-h-full flex-col gap-4 p-4 sm:gap-6 sm:p-6'}>
+        <header className={`flex items-center gap-4 ${telaCheia ? 'azul shrink-0 px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 sm:px-6' : ''}`}>
           {cabecalho}
           <button
             type="button"

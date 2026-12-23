@@ -76,6 +76,46 @@ public class SugerirCategoriasTestes
         (await sugerir.ExecutarAsync(Transacoes)).Itens.Single().Categoria.Should().Be("Jogos");
     }
 
+    [Fact]
+    public async Task O_mesmo_lugar_vira_uma_sugestao_so_e_pix_para_pessoa_nao_vai_para_a_ia()
+    {
+        var assistente = new AssistenteFalso("{\"sugestoes\":[{\"descricao\":\"Cantina Ficticia 01\",\"categoria\":\"Jogos\"}]}");
+        var dia = new DateOnly(2026, 10, 2);
+        var sugerir = new SugerirCategorias(assistente, new MemoriaDoAssistente(), Categorizador.Padrao);
+        Transacao[] transacoes =
+        [
+            new(dia, -30m, "Cantina Ficticia 01", TipoDeTransacao.Comum),
+            new(dia, -20m, "Cantina Ficticia 02", TipoDeTransacao.Comum),
+            new(dia, -90m, "Pix enviado Fulano Ficticio", TipoDeTransacao.Comum),
+        ];
+
+        var sugestoes = await sugerir.ExecutarAsync(transacoes);
+
+        assistente.Pedidos.Single().Should().NotContain("Fulano");
+        sugestoes.Itens.Should().Equal(
+            new SugestaoDeCategoria("Cantina Ficticia 01", "Jogos", 2, 50m), new SugestaoDeCategoria("Pix enviado Fulano Ficticio", null, 1, 90m));
+        sugerir.ContarLugares(transacoes).Should().Be(2);
+    }
+
+    private sealed class PreferenciasFixas(bool ligado) : IRepositorioDePreferencias
+    {
+        public Task<PreferenciasDaIa> ObterAsync(CancellationToken cancelamento = default) => Task.FromResult(new PreferenciasDaIa(ligado));
+
+        public Task DefinirAsync(PreferenciasDaIa preferencias, CancellationToken cancelamento = default) => Task.CompletedTask;
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task Ao_importar_a_ia_so_e_chamada_por_quem_ligou(bool ligado, int esperadas)
+    {
+        var assistente = new AssistenteFalso("{\"sugestoes\":[{\"descricao\":\"Pagamento XPTO\",\"categoria\":\"Jogos\"}]}");
+        var aoImportar = new SugerirAoImportar(new PreferenciasFixas(ligado), new SugerirCategorias(assistente, new MemoriaDoAssistente(), Categorizador.Padrao));
+
+        (await aoImportar.ExecutarAsync(Transacoes)).Should().Be(new SugestoesAoImportar(ligado, 1, esperadas));
+        assistente.Pedidos.Should().HaveCount(esperadas);
+    }
+
     private static readonly Transacao[] DeDoisMeses =
     [
         .. Transacoes,

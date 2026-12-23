@@ -5,6 +5,7 @@ import { Cabecalho, Rodape } from '../modules/landing'
 import { PoliticaDePrivacidade } from '../modules/privacy'
 import { LayoutDoDashboard } from './dashboard/LayoutDoDashboard'
 import { CartaoDeCredito, Categorias, Evolucao, Investimentos, Perfil, Relatorio, Retrospectiva, Transacoes, VisaoGeral } from './dashboard/Secoes'
+import { Objetivos } from './dashboard/Objetivos'
 import { PaginaDeEntrada } from './PaginaDeEntrada'
 import { PaginaDeTeste } from './PaginaDeTeste'
 import { PaginaInicial } from './PaginaInicial'
@@ -29,6 +30,7 @@ export function App() {
         <Route path="/painel" element={<LayoutDoDashboard modo="admin" />}>
           {secoes}
           <Route path="cartao" element={<CartaoDeCredito />} />
+          <Route path="objetivos" element={<Objetivos />} />
           <Route path="perfil" element={<Perfil />} />
         </Route>
         <Route path="/admin/*" element={<EnderecoAntigo />} />

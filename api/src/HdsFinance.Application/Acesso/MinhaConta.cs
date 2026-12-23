@@ -1,4 +1,5 @@
 using HdsFinance.Application.Admin;
+using HdsFinance.Application.Assistente;
 using HdsFinance.Application.Categorias;
 using HdsFinance.Application.Extratos;
 using HdsFinance.Domain;
@@ -13,7 +14,9 @@ public sealed record DadosDaConta(
     IReadOnlyList<RecorrenteDefinida> Recorrentes,
     IReadOnlyList<CategoriaAprendida> CategoriasAprendidas,
     IReadOnlyList<AparelhoSalvo> Aparelhos,
-    IReadOnlyList<TipoDeAviso> AvisosDesligados);
+    IReadOnlyList<TipoDeAviso> AvisosDesligados,
+    IReadOnlyList<Objetivo> Objetivos,
+    PreferenciasDaIa Preferencias);
 
 /// <summary>Os direitos de quem tem conta: ver e levar os próprios dados, e apagar a conta com tudo dentro.</summary>
 public sealed class MinhaConta(
@@ -24,7 +27,9 @@ public sealed class MinhaConta(
     IRepositorioDeRecorrentes recorrentes,
     ICategoriasAprendidas aprendidas,
     IRepositorioDeAparelhos aparelhos,
-    IRepositorioDeAvisosDesligados avisosDesligados)
+    IRepositorioDeAvisosDesligados avisosDesligados,
+    IRepositorioDeObjetivos objetivos,
+    IRepositorioDePreferencias preferencias)
 {
     public async Task<Usuario?> UsuarioAsync(CancellationToken cancelamento = default) =>
         usuario.Definido ? await usuarios.ObterAsync(usuario.Id, cancelamento) : null;
@@ -38,7 +43,9 @@ public sealed class MinhaConta(
                 await recorrentes.ListarAsync(cancelamento),
                 await aprendidas.ListarAsync(cancelamento),
                 await aparelhos.ListarAsync(cancelamento),
-                await avisosDesligados.ListarAsync(cancelamento))
+                await avisosDesligados.ListarAsync(cancelamento),
+                await objetivos.ListarAsync(cancelamento),
+                await preferencias.ObterAsync(cancelamento))
             : null;
 
     public async Task<bool> ApagarAsync(CancellationToken cancelamento = default)

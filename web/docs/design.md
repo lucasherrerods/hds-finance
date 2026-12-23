@@ -90,6 +90,18 @@ Cada item mora num lugar só. No celular, o "Mais" da barra tem as telas que nã
 
 Abas que não cabem no celular ganham um rótulo curto ("12 meses", "Tudo"), para dividirem a largura sem cortar.
 
+## A marca
+
+`Marca` é a logo com o cartão saindo de trás, no cabeçalho, na entrada, no rodapé e no ícone do aplicativo. Abaixo de 40px o cartão vira borrão: na aba do navegador e em espaços pequenos vai só a `Logo`. Os ícones de `web/public` saem de `web/scripts/gerar-icones.ps1`, com o mesmo desenho: quem muda um muda o outro.
+
+## Assistente
+
+Abre em tela cheia (`Dialogo` com `telaCheia`), com o cabeçalho no azul do topo. No computador, "Analisar" e as perguntas frequentes ficam numa coluna ao lado da conversa; no celular, aparecem na tela vazia e depois viram uma fileira em cima do campo. Nada é enviado à IA ao abrir. Lista de valores vem num cartão embaixo do balão, nunca só no texto.
+
+## Objetivos
+
+O topo azul traz o total guardado e as abas; cada objetivo é um cartão com barra, porcentagem e uma frase que diz se chega no prazo. A cor da frase só reforça o que está escrito.
+
 ## Carregando
 
 O painel carrega com a própria tela em esqueleto (`PainelCarregando`): topo azul no lugar, a linha de gastos se desenhando e cartões vazios na folha. Os números entram sem trocar de tela, então as medidas dele acompanham as do topo. Onde não há painel atrás (ida para o Google, leitura do extrato), `Carregando` mostra a logo parada e um cartão que sai de trás dela, gira e volta. Nada de logo girando.

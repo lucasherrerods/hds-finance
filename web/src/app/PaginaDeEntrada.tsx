@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { Link, useSearchParams } from "react-router";
 import { enderecoDeEntrar } from "../modules/admin";
 import { useEffect, useState } from "react";
-import { Carregando, Logo } from "../shared";
+import { Carregando, Marca } from "../shared";
 import foto from "../assets/entrada.webp";
 
 const suave = [0.22, 1, 0.36, 1] as const;
@@ -51,7 +51,7 @@ export function PaginaDeEntrada() {
             to="/"
             className="flex w-fit items-center gap-2 text-lg font-semibold tracking-tight"
           >
-            <Logo className="size-8 text-primaria" />
+            <Marca className="size-11 text-primaria" />
             hds finance
           </Link>
         </motion.div>

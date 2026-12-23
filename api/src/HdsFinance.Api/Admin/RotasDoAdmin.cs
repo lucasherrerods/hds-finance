@@ -64,7 +64,17 @@ public sealed record TransacaoExportadaJson(DateOnly Data, string Descricao, dec
 public sealed record DadosDaContaJson(
     UsuarioJson Usuario, IReadOnlyList<TransacaoExportadaJson> Transacoes, IReadOnlyDictionary<string, decimal> Orcamentos,
     IReadOnlyList<RecorrenteDefinida> Recorrentes, IReadOnlyList<CategoriaAprendida> CategoriasAprendidas,
-    IReadOnlyList<AparelhoExportadoJson> Aparelhos, IReadOnlyList<string> AvisosDesligados);
+    IReadOnlyList<AparelhoExportadoJson> Aparelhos, IReadOnlyList<string> AvisosDesligados,
+    IReadOnlyList<ObjetivoJson> Objetivos, PreferenciasDaIa Preferencias);
+
+/// <summary>O que a pessoa preenche. O tipo é o nome do enum.</summary>
+public sealed record ObjetivoPedidoJson(string? Nome, decimal Meta, decimal Guardado, DateOnly? Prazo, decimal? PorMes, string? Tipo);
+
+public sealed record ObjetivoJson(
+    int Id, string Nome, decimal Meta, decimal Guardado, DateOnly? Prazo, decimal? PorMes, string Tipo, decimal Falta, int Percentual, bool Realizado,
+    decimal? PorMesNecessario, bool? ChegaNoPrazo, DateOnly? Previsao, bool Vencido);
+
+public sealed record GuardarJson(decimal Valor);
 
 /// <summary>Sem as chaves do aparelho: elas só servem para cifrar os avisos.</summary>
 public sealed record AparelhoExportadoJson(string Endereco, DateTimeOffset Desde);
@@ -93,7 +103,7 @@ public sealed record PerguntaJson(string? Pergunta, IReadOnlyList<MensagemDoChat
 
 public sealed record MensagemDoChatJson(bool DaPessoa, string? Texto);
 
-public sealed record RespostaJson(string Resposta);
+public sealed record RespostaJson(string Resposta, IReadOnlyList<ItemDaResposta>? Itens = null, IReadOnlyList<string>? Proximas = null);
 
 /// <summary>O que o atalho do iPhone manda: o valor vem como texto, do jeito que a Carteira mostra.</summary>
 public sealed record CompraDoAtalhoJson(string? Valor, string? Estabelecimento, string? Cartao);
@@ -227,7 +237,17 @@ public static class RotasDoAdmin
         // POST com corpo: a descrição na URL iria parar nos logs de acesso.
         protegidas.MapPost("/recorrentes/remover", RemoverRecorrenteAsync);
 
+        protegidas.MapGet("/objetivos", ObjetivosAsync);
+        protegidas.MapPost("/objetivos", CriarObjetivoAsync);
+        protegidas.MapPut("/objetivos/{id:int}", MudarObjetivoAsync);
+        protegidas.MapPost("/objetivos/{id:int}/guardar", GuardarNoObjetivoAsync);
+        protegidas.MapDelete("/objetivos/{id:int}", ApagarObjetivoAsync);
+
         var assistente = protegidas.MapGroup("/assistente");
+        assistente.MapGet("/preferencias", async (IRepositorioDePreferencias preferencias, CancellationToken cancelamento) =>
+            Results.Ok(await preferencias.ObterAsync(cancelamento)));
+        assistente.MapPut("/preferencias", DefinirPreferenciasAsync);
+        assistente.MapPost("/sugestoes/ao-importar", SugestoesAoImportarAsync);
         assistente.MapGet("/analise", AnaliseAsync);
         assistente.MapGet("/sugestoes", SugestoesAsync);
         assistente.MapGet("/sugestoes/meses", MesesSemCategoriaAsync);
@@ -325,14 +345,15 @@ public static class RotasDoAdmin
         return Results.NoContent();
     }
 
-    private static async Task<IResult> ExportarAsync(MinhaConta conta, UsuarioAtual atual, CancellationToken cancelamento) =>
+    private static async Task<IResult> ExportarAsync(MinhaConta conta, UsuarioAtual atual, TimeProvider tempo, CancellationToken cancelamento) =>
         await conta.ExportarAsync(cancelamento) is { } dados
             ? Results.Json(
                 new DadosDaContaJson(UsuarioJsonDe(dados.Usuario, atual.Dono), dados.Transacoes
                     .Select(t => new TransacaoExportadaJson(t.Data, t.Descricao, t.Valor, t.Tipo.ToString(), t.Categoria, t.Oculta, t.Banco.ToString())).ToList(), dados.Orcamentos,
                     dados.Recorrentes, dados.CategoriasAprendidas,
                     dados.Aparelhos.Select(a => new AparelhoExportadoJson(a.Aparelho.Endereco, a.CriadoEm)).ToList(),
-                    Nomes(dados.AvisosDesligados)),
+                    Nomes(dados.AvisosDesligados),
+                    dados.Objetivos.Select(o => ObjetivoJsonDe(o, tempo)).ToList(), dados.Preferencias),
                 contentType: "application/json",
                 statusCode: StatusCodes.Status200OK)
             : NaoAutenticado();
@@ -509,6 +530,51 @@ public static class RotasDoAdmin
             ? Results.NoContent()
             : Results.Problem(title: "Recorrente não encontrado", statusCode: StatusCodes.Status404NotFound);
 
+    private static ObjetivoJson ObjetivoJsonDe(Objetivo o, TimeProvider tempo)
+    {
+        var andamento = o.Andamento(DateOnly.FromDateTime(tempo.GetLocalNow().Date));
+        return new ObjetivoJson(o.Id, o.Nome, o.Meta, o.Guardado, o.Prazo, o.PorMes, o.Tipo.ToString(), o.Falta, o.Percentual, o.Realizado,
+            andamento.PorMesNecessario, andamento.ChegaNoPrazo, andamento.Previsao, andamento.Vencido);
+    }
+
+    private static Objetivo ObjetivoDe(ObjetivoPedidoJson pedido, int id = 0) => new(
+        id, pedido.Nome ?? string.Empty, pedido.Meta, pedido.Guardado, pedido.Prazo, pedido.PorMes,
+        Enum.TryParse<TipoDeObjetivo>(pedido.Tipo, out var tipo) ? tipo : TipoDeObjetivo.Outro);
+
+    private static async Task<IResult> ObjetivosAsync(CuidarDosObjetivos objetivos, TimeProvider tempo, CancellationToken cancelamento) =>
+        Results.Ok((await objetivos.ListarAsync(cancelamento)).Select(o => ObjetivoJsonDe(o, tempo)).ToList());
+
+    private static async Task<IResult> CriarObjetivoAsync(ObjetivoPedidoJson pedido, CuidarDosObjetivos objetivos, CancellationToken cancelamento) =>
+        RespostaDoObjetivo(await objetivos.CriarAsync(ObjetivoDe(pedido), cancelamento));
+
+    private static async Task<IResult> MudarObjetivoAsync(int id, ObjetivoPedidoJson pedido, CuidarDosObjetivos objetivos, CancellationToken cancelamento) =>
+        RespostaDoObjetivo(await objetivos.MudarAsync(ObjetivoDe(pedido, id), cancelamento));
+
+    private static async Task<IResult> GuardarNoObjetivoAsync(int id, GuardarJson pedido, CuidarDosObjetivos objetivos, CancellationToken cancelamento) =>
+        RespostaDoObjetivo(await objetivos.GuardarAsync(id, pedido.Valor, cancelamento));
+
+    private static async Task<IResult> ApagarObjetivoAsync(int id, CuidarDosObjetivos objetivos, CancellationToken cancelamento) =>
+        RespostaDoObjetivo(await objetivos.ApagarAsync(id, cancelamento));
+
+    private static IResult RespostaDoObjetivo(ResultadoDoObjetivo resultado) => resultado switch
+    {
+        ResultadoDoObjetivo.Feito => Results.NoContent(),
+        ResultadoDoObjetivo.NaoEncontrado => Results.Problem(title: "Objetivo não encontrado", statusCode: StatusCodes.Status404NotFound),
+        _ => Results.Problem(
+            title: "Objetivo inválido",
+            detail: $"Informe um nome de até {CuidarDosObjetivos.TamanhoDoNome} letras e valores válidos. O guardado não fica abaixo de zero, e cabem até {CuidarDosObjetivos.Limite} objetivos.",
+            statusCode: StatusCodes.Status400BadRequest),
+    };
+
+    private static async Task<IResult> DefinirPreferenciasAsync(PreferenciasDaIa pedido, IRepositorioDePreferencias preferencias, CancellationToken cancelamento)
+    {
+        await preferencias.DefinirAsync(pedido, cancelamento);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> SugestoesAoImportarAsync(FecharMes fechar, SugerirAoImportar sugerir, CancellationToken cancelamento) =>
+        Results.Ok(await sugerir.ExecutarAsync(await fechar.TransacoesAsync(cancelamento), cancelamento));
+
     private static async Task<IResult> CorrigirCategoriaAsync(CorrecaoJson correcao, CorrigirCategoria corrigir, CancellationToken cancelamento) =>
         await corrigir.ExecutarAsync(correcao.Descricao ?? string.Empty, correcao.Categoria ?? string.Empty, cancelamento) switch
         {
@@ -626,8 +692,9 @@ public static class RotasDoAdmin
             .Where(m => !string.IsNullOrWhiteSpace(m?.Texto))
             .Select(m => new MensagemDaConversa(m!.DaPessoa, m.Texto!))
             .ToList();
-        return Results.Ok(new RespostaJson(await responder.ExecutarAsync(
-            await consultar.ExecutarAsync(cancelamento), pedido.Pergunta ?? string.Empty, anteriores, cancelamento)));
+        var resposta = await responder.ExecutarAsync(
+            await consultar.ExecutarAsync(cancelamento), pedido.Pergunta ?? string.Empty, anteriores, cancelamento);
+        return Results.Ok(new RespostaJson(resposta.Texto, resposta.Itens, resposta.Proximas));
     }
 
     private static (bool Valido, MesDeReferencia? Mes) LerMes(string? texto) =>

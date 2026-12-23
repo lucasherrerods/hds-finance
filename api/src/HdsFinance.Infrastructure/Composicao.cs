@@ -103,6 +103,8 @@ public static class Composicao
         services.AddScoped<DefinirOrcamento>();
         services.AddScoped<IRepositorioDeRecorrentes, RecorrentesPostgres>();
         services.AddScoped<DefinirRecorrente>();
+        services.AddScoped<IRepositorioDeObjetivos, ObjetivosPostgres>();
+        services.AddScoped<CuidarDosObjetivos>();
         services.AddScoped<ConsultarHistorico>();
         services.AddScoped<ApagarDados>();
         services.AddScoped<AjustarTransacao>();
@@ -142,6 +144,8 @@ public static class Composicao
         services.AddSingleton<MemoriaDoAssistente>();
         services.AddScoped<AnalisarMes>();
         services.AddScoped<SugerirCategorias>();
+        services.AddScoped<IRepositorioDePreferencias, PreferenciasPostgres>();
+        services.AddScoped<SugerirAoImportar>();
         services.AddScoped<ResponderPergunta>();
         services.AddScoped<ConversaDoBot>();
 

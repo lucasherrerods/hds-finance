@@ -2,6 +2,7 @@ using Microsoft.Extensions.Time.Testing;
 using FluentAssertions;
 using HdsFinance.Application.Acesso;
 using HdsFinance.Application.Admin;
+using HdsFinance.Application.Assistente;
 using HdsFinance.Domain;
 using HdsFinance.Infrastructure.Repositorios;
 using Microsoft.Data.Sqlite;
@@ -17,6 +18,8 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
     private static readonly Transacao Mercado = new(new DateOnly(2026, 10, 3), -80m, "Mercado", TipoDeTransacao.Comum);
 
     private static readonly Aparelho Celular = new("https://web.push.apple.com/abc", "chave", "segredo");
+
+    private static readonly Objetivo Viagem = new(0, "Viagem", 12000m, 900.50m, new DateOnly(2027, 7, 1), 500m, TipoDeObjetivo.Viagem);
 
     public SeparacaoPorUsuarioTestes()
     {
@@ -142,6 +145,8 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
             await new TokensDoAtalhoPostgres(banco).CriarAsync("Atalho", $"resumo-{id}", DateTimeOffset.UnixEpoch);
             await new AparelhosPostgres(banco).GuardarAsync(Celular, DateTimeOffset.UnixEpoch);
             await new AvisosDesligadosPostgres(banco).DefinirAsync(TipoDeAviso.Dia, ligado: false);
+            await new ObjetivosPostgres(banco).AdicionarAsync(Viagem);
+            await new PreferenciasPostgres(banco).DefinirAsync(new PreferenciasDaIa(true));
         }
 
         await using (var banco = NovoBanco(null))
@@ -157,12 +162,40 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
             (await new AparelhosPostgres(daAna).ListarAsync()).Should().BeEmpty();
             (await new AvisosDesligadosPostgres(daAna).ListarAsync()).Should().BeEmpty();
             (await new RegistroPostgres(daAna).CoberturaAsync()).CobertoAte.Should().BeNull();
+            (await new ObjetivosPostgres(daAna).ListarAsync()).Should().BeEmpty();
+            (await new PreferenciasPostgres(daAna).ObterAsync()).SugerirAoImportar.Should().BeFalse();
         }
 
         await using var doBeto = NovoBanco(beto);
         (await new RepositorioPostgres(doBeto).ListarAsync()).Should().Equal(Mercado);
         (await new TokensDoAtalhoPostgres(doBeto).ListarAsync()).Should().HaveCount(1);
         (await new AparelhosPostgres(doBeto).ListarAsync()).Should().HaveCount(1);
+        (await new ObjetivosPostgres(doBeto).ListarAsync()).Should().HaveCount(1);
+        (await new PreferenciasPostgres(doBeto).ObterAsync()).SugerirAoImportar.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Objetivos_e_preferencias_sao_de_cada_um()
+    {
+        var ana = await EntrarAsync(Ana);
+        var beto = await EntrarAsync(Beto);
+        await using (var banco = NovoBanco(ana))
+        {
+            await new ObjetivosPostgres(banco).AdicionarAsync(Viagem);
+            await new PreferenciasPostgres(banco).DefinirAsync(new PreferenciasDaIa(true));
+        }
+
+        await using var daAna = NovoBanco(ana);
+        var salvo = (await new ObjetivosPostgres(daAna).ListarAsync()).Should().ContainSingle().Subject;
+        salvo.Should().Be(Viagem with { Id = salvo.Id });
+
+        await using var doBeto = NovoBanco(beto);
+        var objetivos = new ObjetivosPostgres(doBeto);
+        (await objetivos.ListarAsync()).Should().BeEmpty();
+        (await objetivos.AtualizarAsync(salvo with { Nome = "Outro" })).Should().BeFalse();
+        (await objetivos.RemoverAsync(salvo.Id)).Should().BeFalse();
+        (await new PreferenciasPostgres(doBeto).ObterAsync()).SugerirAoImportar.Should().BeFalse();
+        (await new ObjetivosPostgres(daAna).ListarAsync()).Should().Equal(salvo);
     }
 
     [Fact]

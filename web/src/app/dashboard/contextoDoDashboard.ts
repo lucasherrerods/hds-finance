@@ -33,6 +33,8 @@ export type ValorDoDashboard = {
   edicao?: EdicaoDoHistorico
   /** Só na área admin: avisa e busca o histórico de novo depois de uma mudança feita fora da lista de transações. */
   aoHistoricoMudar?: (mensagem: string) => void
+  /** Só na área admin: mostra um aviso sem mexer no histórico. */
+  avisar?: (mensagem: string) => void
   /** Só a conta do dono manda o fechamento por e-mail. */
   envioPorEmail?: boolean
   /** Só na conta: quem entrou e o que a página de perfil faz com a conta. */

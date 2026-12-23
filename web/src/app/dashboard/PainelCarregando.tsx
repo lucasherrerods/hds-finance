@@ -1,4 +1,4 @@
-import { Esqueleto, LinhaDesenhando, Logo } from '../../shared'
+import { Esqueleto, LinhaDesenhando, Marca } from '../../shared'
 
 const vezes = (n: number) => Array.from({ length: n }, (_, i) => i)
 
@@ -16,7 +16,7 @@ export function PainelCarregando({ rotulo }: { rotulo: string }) {
         <div className="cabecalho-no-topo">
           <div className="mx-auto flex h-14 w-full max-w-[86rem] items-center justify-between px-4 sm:h-16 sm:px-6">
             <span className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-              <Logo className="size-8" />
+              <Marca className="size-11" />
               hds finance
             </span>
             <span className="azul flex gap-3">
@@ -26,7 +26,7 @@ export function PainelCarregando({ rotulo }: { rotulo: string }) {
             </span>
           </div>
           <div className="azul mx-auto hidden h-11 w-full max-w-[86rem] items-center gap-8 px-9 sm:flex">
-            {vezes(6).map((i) => (
+            {vezes(7).map((i) => (
               <Esqueleto key={i} className="h-3 w-20" />
             ))}
           </div>

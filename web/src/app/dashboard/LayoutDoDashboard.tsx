@@ -16,6 +16,7 @@ import {
   Palette,
   ShieldCheck,
   Tags,
+  Target,
   TrendingUp,
   Upload,
   Plus,
@@ -39,6 +40,7 @@ import {
   apagarMes,
   apagarTransacao,
   buscarHistorico,
+  buscarSugestoesAoImportar,
   corrigirCategoria,
   esquecerAnalises,
   mudarCategoria,
@@ -51,6 +53,7 @@ import {
   enderecoDeEntrar,
   sair,
   salvarDaDemonstracao,
+  SugestoesDeCategoria,
   type Conta,
   type Historico,
 } from "../../modules/admin";
@@ -75,7 +78,7 @@ import {
   Dialogo,
   folhaNoCelular,
   formatarMesCurto,
-  Logo,
+  Marca,
   useTelaPequena,
 } from "../../shared";
 import { useResultado } from "../contextoDoResultado";
@@ -96,10 +99,11 @@ const secoes: { caminho: string; rotulo: string; icone: LucideIcon }[] = [
   { caminho: "/investimentos", rotulo: "Investimentos", icone: PiggyBank },
 ];
 
-// A demonstração não lê fatura.
+// A demonstração não lê fatura nem guarda objetivos.
 const secoesDoAdmin = [
   ...secoes,
   { caminho: "/cartao", rotulo: "Cartões", icone: CreditCard },
+  { caminho: "/objetivos", rotulo: "Objetivos", icone: Target },
 ];
 
 const SUAVE = [0.22, 1, 0.36, 1] as const;
@@ -303,6 +307,7 @@ function DashboardDoAdmin() {
   const [aviso, setAviso] = useState<Aviso | null>(null);
   // Cada mudança no histórico muda a versão, e o efeito busca o histórico de novo.
   const [versao, setVersao] = useState(0);
+  const [revisao, setRevisao] = useState<"sugestoes" | "meses" | null>(null);
   const navegar = useNavigate();
   const [parametros] = useSearchParams();
   const salvarAoEntrar = useRef(parametros.has("salvar"));
@@ -343,6 +348,24 @@ function DashboardDoAdmin() {
     setAviso({ texto: mensagem, ...extra });
     esquecerAnalises();
     setVersao((v) => v + 1);
+  }
+
+  /** O extrato já entrou: a contagem do que ficou sem categoria chega depois, no mesmo aviso. */
+  async function aoImportar(mensagem: string) {
+    mudou(mensagem);
+    const sugestoes = await buscarSugestoesAoImportar();
+    if (!sugestoes?.lugares) return;
+    const { lugares, comSugestao, ligado } = sugestoes;
+    const contagem = `${lugares} ${lugares === 1 ? "lugar ficou" : "lugares ficaram"} sem categoria${comSugestao ? `, ${comSugestao} com sugestão da IA` : ""}.`;
+    const completo: Aviso = {
+      texto: `${mensagem} ${contagem}`,
+      acao: {
+        rotulo: "Revisar categorias",
+        aoClicar: () => setRevisao(ligado ? "sugestoes" : "meses"),
+      },
+    };
+    // Se a pessoa já fez outra coisa, o aviso dela fica.
+    setAviso((atual) => (atual && atual.texto !== mensagem ? atual : completo));
   }
 
   async function aoMudarCategoria(
@@ -494,7 +517,7 @@ function DashboardDoAdmin() {
     icone?: LucideIcon,
   ) => (
     <AdicionarExtrato
-      aoImportar={(mensagem) => mudou(mensagem)}
+      aoImportar={(mensagem) => void aoImportar(mensagem)}
       rotulo={rotulo}
       className={className}
       icone={icone}
@@ -518,8 +541,19 @@ function DashboardDoAdmin() {
   }
 
   return (
+    <>
+    {revisao && (
+      <SugestoesDeCategoria
+        direto={revisao === "sugestoes"}
+        categorias={historico.categorias}
+        grupos={historico.grupos}
+        aoAceitar={(mensagem) => mudou(mensagem)}
+        aoFechar={() => setRevisao(null)}
+      />
+    )}
     <Moldura
       base="/painel"
+      avisar={mostrar}
       dados={{ ...historico, quantidade: historico.transacoes.length }}
       arquivos={null}
       aoHistoricoMudar={mudou}
@@ -563,6 +597,7 @@ function DashboardDoAdmin() {
       aviso={aviso}
       fecharAviso={() => setAviso(null)}
     />
+    </>
   );
 }
 
@@ -584,6 +619,7 @@ type MolduraProps = {
   ajustes?: Ajuste[];
   edicao?: EdicaoDoHistorico;
   aoHistoricoMudar?: (mensagem: string) => void;
+  avisar?: (mensagem: string) => void;
   envioPorEmail?: boolean;
   origem: { icone: LucideIcon; nome: string };
   acao: ReactNode;
@@ -747,6 +783,7 @@ function Moldura({
   ajustes,
   edicao,
   aoHistoricoMudar,
+  avisar,
   envioPorEmail,
   origem,
   acao,
@@ -774,6 +811,7 @@ function Moldura({
         ajustes,
         edicao,
         aoHistoricoMudar,
+        avisar,
         envioPorEmail,
         conta,
       }}
@@ -792,7 +830,7 @@ function Moldura({
               className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight whitespace-nowrap"
             >
               <span data-logo className="flex text-primaria">
-                <Logo className="size-8" />
+                <Marca className="size-11" />
               </span>
               hds finance
             </Link>

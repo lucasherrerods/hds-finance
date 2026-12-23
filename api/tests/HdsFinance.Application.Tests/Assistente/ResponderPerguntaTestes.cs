@@ -15,9 +15,34 @@ public class ResponderPerguntaTestes
         new(new DateOnly(2026, 10, 6), -80m, "Uber", TipoDeTransacao.Comum),
     ]);
 
-    private static Task<string> PerguntarAsync(string? resposta, string pergunta = "quanto gastei?") =>
-        new ResponderPergunta(new AssistenteFalso(resposta), new MemoriaDoAssistente(), new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero)))
-            .ExecutarAsync(new HistoricoConsultado(Meses, null, []), pergunta);
+    private static async Task<string> PerguntarAsync(string? resposta, string pergunta = "quanto gastei?") =>
+        (await new ResponderPergunta(new AssistenteFalso(resposta), new MemoriaDoAssistente(), new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero)))
+            .ExecutarAsync(new HistoricoConsultado(Meses, null, []), pergunta)).Texto;
+
+    private static Recorrente Mensal(string nome, string categoria, decimal valor, OrigemDaRecorrente origem = OrigemDaRecorrente.Confirmada) =>
+        new(nome, categoria, valor, 5, SituacaoDaRecorrente.Pendente, null) { Origem = origem };
+
+    [Fact]
+    public void Assinaturas_somam_so_as_confirmadas_e_contam_as_que_esperam_resposta()
+    {
+        var resposta = ResponderPergunta.Assinaturas(
+        [
+            Mensal("Spotify", "Streaming de música", 20m), Mensal("Netflix", "Streaming de vídeo", 40m), Mensal("Aluguel", "Aluguel e condomínio", 900m),
+            Mensal("Deezer", "Streaming de música", 10m, OrigemDaRecorrente.Sugerida),
+        ]);
+
+        resposta.Itens.Select(i => i.Nome).Should().Equal("Netflix", "Spotify");
+        resposta.Texto.Should().Contain("2 assinaturas: R$ 60,00 por mês, R$ 720,00 em um ano").And.Contain("Mais 1 cobrança");
+        resposta.EmTexto().Should().EndWith("Spotify: R$ 20,00");
+    }
+
+    [Fact]
+    public void Sem_nenhuma_confirmada_mostra_as_sugeridas_como_palpite() =>
+        ResponderPergunta.Assinaturas([Mensal("Deezer", "Streaming de música", 10m, OrigemDaRecorrente.Sugerida)]).Texto.Should().StartWith("Parece que");
+
+    [Fact]
+    public async Task Pergunta_de_assinaturas_responde_mesmo_sem_nenhuma() =>
+        (await PerguntarAsync("{\"tipo\":\"assinaturas\"}")).Should().StartWith("Não achei assinaturas");
 
     [Fact]
     public async Task O_valor_sai_das_contas_e_nao_da_ia() =>

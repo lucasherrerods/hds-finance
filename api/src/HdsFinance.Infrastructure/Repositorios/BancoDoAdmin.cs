@@ -153,6 +153,34 @@ public sealed class AvisoDesligado : IDoUsuario
     public TipoDeAviso Tipo { get; set; }
 }
 
+/// <summary>Uma meta de dinheiro que a pessoa criou.</summary>
+public sealed class ObjetivoSalvo : IDoUsuario
+{
+    public Guid UsuarioId { get; set; }
+
+    public int Id { get; set; }
+
+    public required string Nome { get; set; }
+
+    public decimal Meta { get; set; }
+
+    public decimal Guardado { get; set; }
+
+    public DateOnly? Prazo { get; set; }
+
+    public decimal? PorMes { get; set; }
+
+    public TipoDeObjetivo Tipo { get; set; }
+}
+
+/// <summary>Uma linha por conta. Sem ela, tudo desligado.</summary>
+public sealed class PreferenciaSalva : IDoUsuario
+{
+    public Guid UsuarioId { get; set; }
+
+    public bool SugerirAoImportar { get; set; }
+}
+
 /// <summary>
 /// O banco Postgres das contas. Guarda só o que quem entrou escolheu salvar, nunca o que passa pela demonstração.
 /// Toda consulta enxerga só as linhas do <see cref="UsuarioAtual"/>, e toda linha nova ganha o id dele.
@@ -183,6 +211,10 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
 
     public DbSet<AvisoDesligado> AvisosDesligados => Set<AvisoDesligado>();
 
+    public DbSet<ObjetivoSalvo> Objetivos => Set<ObjetivoSalvo>();
+
+    public DbSet<PreferenciaSalva> Preferencias => Set<PreferenciaSalva>();
+
     protected override void OnModelCreating(ModelBuilder modelo)
     {
         modelo.Entity<TransacaoSalva>(t =>
@@ -203,6 +235,12 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
             a.Property(x => x.Tipo).HasConversion<string>();
         });
         modelo.Entity<TokenDoAtalhoSalvo>().HasIndex(t => t.Resumo).IsUnique();
+        modelo.Entity<ObjetivoSalvo>(o =>
+        {
+            o.HasIndex(x => x.UsuarioId);
+            o.Property(x => x.Tipo).HasConversion<string>();
+        });
+        modelo.Entity<PreferenciaSalva>().HasKey(p => p.UsuarioId);
         modelo.Entity<ExtratoImportado>().HasIndex(e => e.UsuarioId);
         modelo.Entity<ExtratoImportado>().Property(e => e.Banco).HasConversion<string>().HasDefaultValue(Banco.Inter).HasSentinel(Banco.Inter);
         modelo.Entity<TokenDoAtalhoSalvo>().HasIndex(t => t.UsuarioId);
@@ -221,6 +259,8 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
         Filtrar<RecorrenteSalvo>(modelo);
         Filtrar<AparelhoDaConta>(modelo);
         Filtrar<AvisoDesligado>(modelo);
+        Filtrar<ObjetivoSalvo>(modelo);
+        Filtrar<PreferenciaSalva>(modelo);
     }
 
     // O filtro lê o usuário desta instância a cada consulta, inclusive em ExecuteUpdate e ExecuteDelete.

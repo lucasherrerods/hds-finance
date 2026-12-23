@@ -1,6 +1,6 @@
 import { Check, Clock, Pencil, Plus, Repeat, TrendingUp, X } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
-import { Dialogo, folhaNoCelular, formatarMoeda } from '../../shared'
+import { Dialogo, folhaNoCelular, formatarMoeda, lerValor, valorParaCampo } from '../../shared'
 import { IconeDaCategoria, tomDaCategoria } from '../dashboard'
 import { definirRecorrente, removerRecorrente, type DefinicaoDeRecorrente, type Recorrente } from './api'
 
@@ -132,7 +132,7 @@ export function RecorrentesDoMes({ recorrentes, aoMudar }: Props) {
 function EditarRecorrente({ edicao, aoFechar, aoSalvar }: { edicao: Edicao; aoFechar: () => void; aoSalvar: (mensagem: string) => void }) {
   const atual = edicao.novo ? null : edicao.recorrente
   const [descricao, setDescricao] = useState(atual?.descricao ?? '')
-  const [valor, setValor] = useState(atual ? String(atual.valor).replace('.', ',') : '')
+  const [valor, setValor] = useState(valorParaCampo(atual?.valor))
   const [dia, setDia] = useState(atual ? String(atual.dia) : '')
   const [erro, setErro] = useState<string | null>(null)
   const id = useId()
@@ -140,7 +140,7 @@ function EditarRecorrente({ edicao, aoFechar, aoSalvar }: { edicao: Edicao; aoFe
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
-    const numero = Number(valor.replace(/\./g, '').replace(',', '.'))
+    const numero = lerValor(valor)
     const diaDoMes = Number(dia)
     if (!descricao.trim() || !(numero > 0) || !Number.isInteger(diaDoMes) || diaDoMes < 1 || diaDoMes > 31) {
       return setErro('Informe o nome, um valor positivo e um dia de 1 a 31.')

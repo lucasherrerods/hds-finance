@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { BotaoDeTema, Logo } from "../../shared";
+import { BotaoDeTema, Marca } from "../../shared";
 
 const secoes = [
   { href: "/#como-usar", rotulo: "Como funciona" },
@@ -16,7 +16,7 @@ export function Cabecalho() {
           to="/"
           className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight whitespace-nowrap"
         >
-          <Logo className="size-8 text-primaria" />
+          <Marca className="size-11 text-primaria" />
           hds finance
         </Link>
 

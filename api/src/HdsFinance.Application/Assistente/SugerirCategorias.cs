@@ -36,13 +36,17 @@ public sealed class SugerirCategorias(IAssistente assistente, MemoriaDoAssistent
             .Select(g => new MesSemCategoria(g.Key.Year, g.Key.Month, g.Count()))
             .ToList();
 
+    /// <summary>Também sem IA: quantos lugares diferentes ficaram sem categoria.</summary>
+    public int ContarLugares(IEnumerable<Transacao> transacoes) =>
+        SemCategoria(transacoes).Select(t => NomeDoLugar.De(t.Descricao)).Distinct().Count();
+
     /// <summary>Sem mês, vão todos os meses.</summary>
     public async Task<SugestoesDeCategoria> ExecutarAsync(IEnumerable<Transacao> transacoes, MesDeReferencia? mes = null, CancellationToken cancelamento = default)
     {
         var semCategoria = SemCategoria(transacoes)
             .Where(t => mes is not { } escolhido || escolhido.Contem(t.Data))
-            .GroupBy(t => t.Descricao.Trim())
-            .Select(g => new SugestaoDeCategoria(g.Key, null, g.Count(), -g.Sum(t => t.Valor)))
+            .GroupBy(t => NomeDoLugar.De(t.Descricao))
+            .Select(g => new SugestaoDeCategoria(g.First().Descricao.Trim(), null, g.Count(), -g.Sum(t => t.Valor)))
             .OrderByDescending(s => s.Valor)
             .Take(Limite)
             .ToList();
@@ -51,9 +55,16 @@ public sealed class SugerirCategorias(IAssistente assistente, MemoriaDoAssistent
             return new SugestoesDeCategoria(true, []);
         }
 
+        // O nome de uma pessoa não diz o motivo do gasto: não sai daqui, e quem escolhe é a própria pessoa.
+        var paraIa = semCategoria.Where(s => !NomeDoLugar.PareceTransferenciaParaPessoa(s.Descricao)).ToList();
+        if (paraIa.Count == 0)
+        {
+            return new SugestoesDeCategoria(true, semCategoria);
+        }
+
         var escolhas = categorizador.Categorias.Where(c => c != Categorizador.SemCategoria).ToList();
         var pedido = new StringBuilder("Categorias: ").AppendJoin(" | ", escolhas).AppendLine().AppendLine("Descrições:");
-        foreach (var item in semCategoria)
+        foreach (var item in paraIa)
         {
             pedido.AppendLine(item.Descricao);
         }

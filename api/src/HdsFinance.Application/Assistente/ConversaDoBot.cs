@@ -28,7 +28,7 @@ public sealed class ConversaDoBot(FecharMes fechar, ConsultarHistorico consultar
             case "/categoria":
                 return await CategoriaAsync(argumento, cancelamento);
             default:
-                return await responder.ExecutarAsync(await consultar.ExecutarAsync(cancelamento), texto, cancelamento: cancelamento);
+                return (await responder.ExecutarAsync(await consultar.ExecutarAsync(cancelamento), texto, cancelamento: cancelamento)).EmTexto();
         }
     }
 

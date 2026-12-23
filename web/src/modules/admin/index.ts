@@ -7,6 +7,7 @@ export {
   baixarMeusDados,
   buscarConta,
   buscarHistorico,
+  buscarSugestoesAoImportar,
   corrigirCategoria,
   definirRecorrente,
   enderecoDeEntrar,
@@ -29,5 +30,6 @@ export { AtalhoDoIphone } from './AtalhoDoIphone'
 export { AvisosNoAparelho } from './AvisosNoAparelho'
 export { desativarNotificacoes } from './notificacoes'
 export { EnviarFechamento } from './EnviarFechamento'
+export { SugerirAoImportar } from './SugerirAoImportar'
 export { SugestoesDeCategoria } from './SugestoesDeCategoria'
 export { salvarDaDemonstracao } from './salvarDaDemonstracao'

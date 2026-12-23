@@ -28,6 +28,8 @@ export { Barra, corDaSerie,
   textoSobreOLugar, CORES_DOS_GRAFICOS, Distribuicao, Medidor, Ranking, Rosca, Sparkline, type ItemDoRanking } from './ui/graficos'
 export const ENDERECO_DO_CODIGO = 'https://github.com/lucasherrerods/hds-finance'
 export { Logo } from './ui/Logo'
+export { Marca } from './ui/Marca'
+export { lerValor, valorParaCampo } from './format/lerValor'
 export { CaixaDeMarcar } from './ui/CaixaDeMarcar'
 export { Carregando } from './ui/Carregando'
 export { MarcaDoRodape } from './ui/MarcaDoRodape'

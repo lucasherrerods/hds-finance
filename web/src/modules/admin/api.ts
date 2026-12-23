@@ -293,13 +293,38 @@ export async function buscarSugestoes(mes?: string): Promise<{ ok: true; iaRespo
   return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível buscar as sugestões.') }
 }
 
+/** Lugares sem categoria depois de incluir um extrato. Desligado, a IA não foi chamada e `comSugestao` é zero. */
+export type SugestoesAoImportar = { ligado: boolean; lugares: number; comSugestao: number }
+
+/** Nulo quando não deu para saber: o extrato já entrou, então a falha não vira aviso. */
+export async function buscarSugestoesAoImportar(): Promise<SugestoesAoImportar | null> {
+  const resposta = await chamarAdmin('/assistente/sugestoes/ao-importar', { method: 'POST' })
+  return resposta?.ok ? ((await resposta.json().catch(() => null)) as SugestoesAoImportar | null) : null
+}
+
+export async function buscarPreferenciasDaIa(): Promise<{ ok: true; sugerirAoImportar: boolean } | Falha> {
+  const resposta = await chamarAdmin('/assistente/preferencias')
+  if (!resposta) return falhaSemServidor
+  if (resposta.ok) return { ok: true, sugerirAoImportar: ((await resposta.json()) as { sugerirAoImportar: boolean }).sugerirAoImportar }
+  return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível ler esta preferência.') }
+}
+
+export const definirPreferenciasDaIa = (sugerirAoImportar: boolean) =>
+  ajustar('/assistente/preferencias', { sugerirAoImportar }, 'Não foi possível mudar esta preferência.')
+
 export type MensagemDoChat = { daPessoa: boolean; texto: string }
 
+/** Uma linha da lista que acompanha a resposta, como cada assinatura. O valor vem das contas da api, não da IA. */
+export type ItemDaResposta = { nome: string; categoria: string; valor: number }
+
 /** A pergunta e as mensagens anteriores vão no corpo, nunca na URL. A api não guarda a conversa. */
-export async function perguntar(pergunta: string, anteriores: MensagemDoChat[]): Promise<{ ok: true; resposta: string } | Falha> {
+export async function perguntar(
+  pergunta: string,
+  anteriores: MensagemDoChat[],
+): Promise<{ ok: true; resposta: string; itens?: ItemDaResposta[]; proximas?: string[] } | Falha> {
   const resposta = await chamarAdmin('/assistente/pergunta', { method: 'POST', ...json({ pergunta, anteriores }) })
   if (!resposta) return falhaSemServidor
-  if (resposta.ok) return { ok: true, resposta: ((await resposta.json()) as { resposta: string }).resposta }
+  if (resposta.ok) return { ok: true, ...((await resposta.json()) as { resposta: string; itens?: ItemDaResposta[]; proximas?: string[] }) }
   return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível responder.') }
 }
 

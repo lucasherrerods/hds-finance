@@ -1,7 +1,7 @@
 import { ArrowDownLeft, Crown, Download, ShieldCheck, ArrowUpRight, Check, ChevronRight, Sparkles, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { AtalhoDoIphone, AvisosNoAparelho, ContasAPagar, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugestoesDeCategoria } from '../../modules/admin'
+import { AtalhoDoIphone, AvisosNoAparelho, ContasAPagar, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugerirAoImportar, SugestoesDeCategoria } from '../../modules/admin'
 import {
   Abas,
   AnaliseDoPeriodo,
@@ -581,6 +581,8 @@ export function Perfil() {
       )}
 
       <AvisosNoAparelho className={cartao} />
+
+      <SugerirAoImportar className={cartao} />
 
       <section aria-label="Seus dados" className={cartao}>
         <span className="flex items-start gap-3">

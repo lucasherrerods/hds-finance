@@ -13,7 +13,7 @@ public sealed record GastoPorCategoria(string Categoria, decimal Valor)
         .ToList();
 }
 
-/// <summary>Uma correção feita pela pessoa: aquela descrição, inteira, vai sempre para aquela categoria.</summary>
+/// <summary>Uma correção feita pela pessoa: aquela descrição, e o mesmo lugar escrito de outro jeito, vai sempre para aquela categoria.</summary>
 public sealed record CategoriaAprendida(string Descricao, string Categoria);
 
 /// <summary>
@@ -32,51 +32,72 @@ public sealed class Categorizador
     public static Categorizador Padrao { get; } = new(
     [
         new RegraDeCategoria("Streaming de vídeo",
-            ["netflix", "youtube", "disney", "prime video", "amazon prime", "hbo", "globoplay", "paramount"]),
-        new RegraDeCategoria("Streaming de música", ["spotify", "deezer"]),
-        new RegraDeCategoria("Serviços digitais", ["icloud", "apple com", "chatgpt", "openai", "google one"]),
+            ["netflix", "youtube", "disney", "prime video", "amazon prime", "hbo", "globoplay", "paramount", "crunchyroll", "telecine", "mubi"]),
+        new RegraDeCategoria("Streaming de música", ["spotify", "deezer", "tidal"]),
+        new RegraDeCategoria("Serviços digitais",
+        [
+            "icloud", "apple com", "chatgpt", "openai", "google one", "claude ai", "anthropic", "canva", "dropbox",
+            "github", "microsoft", "adobe", "notion", "duolingo", "tinder",
+        ]),
         new RegraDeCategoria("Compras online",
         [
             "amazon", "mercado livre", "mercadolivre", "shopee", "magalu", "magazine luiza", "americanas",
-            "aliexpress", "shein",
+            "aliexpress", "shein", "temu", "enjoei", "olx",
         ]),
         new RegraDeCategoria("Delivery de alimentos", ["ifood", "ifd", "rappi", "ze delivery", "zedelivery"]),
-        new RegraDeCategoria("Supermercado", ["mercado", "supermercado", "atacadao", "assai", "carrefour", "pao de acucar"]),
+        new RegraDeCategoria("Supermercado",
+        [
+            "mercado", "supermercado", "supermercados", "hipermercado", "minimercado", "mercadinho", "mercearia", "atacadao",
+            "atacadista", "assai", "carrefour", "pao de acucar", "sams club", "oxxo", "zaffari", "tenda atacado",
+        ]),
         new RegraDeCategoria("Restaurantes, bares e lanchonetes",
-            ["restaurante", "lanchonete", "pizzaria", "hamburgueria", "cafeteria"]),
-        new RegraDeCategoria("Alimentos e bebidas", ["padaria", "hortifruti", "acougue"]),
-        new RegraDeCategoria("Táxi e transporte privado urbano", ["uber", "99app", "99pop", "99 taxi", "cabify"]),
-        new RegraDeCategoria("Combustível", ["posto", "combustivel", "ipiranga", "shell", "petrobras"]),
+
+            [
+                "restaurante", "lanchonete", "pizzaria", "pizza", "hamburgueria", "burger", "burguer", "cafeteria", "churrascaria",
+                "bar", "boteco", "sushi", "temakeria", "pastelaria", "mcdonalds", "mc donalds", "habibs", "outback", "subway",
+                "starbucks", "madero", "kfc", "spoleto", "giraffas",
+            ]),
+        new RegraDeCategoria("Alimentos e bebidas", ["padaria", "panificadora", "confeitaria", "hortifruti", "acougue", "emporio", "adega"]),
+        new RegraDeCategoria("Lanches e guloseimas",
+            ["sorveteria", "sorvetes", "doceria", "chocolates", "cacau show", "kopenhagen", "acai"]),
+        new RegraDeCategoria("Táxi e transporte privado urbano", ["uber", "99 corrida", "99 ride", "99 tecnologia", "99app", "99pop", "99 taxi", "cabify", "taxi", "indrive"]),
+        new RegraDeCategoria("Combustível", ["posto", "auto posto", "combustivel", "combustiveis", "abastece ai", "ipiranga", "shell", "petrobras"]),
         new RegraDeCategoria("Pedágios e pagamentos no veículo",
-            ["estacionamento", "pedagio", "sem parar", "veloe", "conectcar"]),
-        new RegraDeCategoria("Transporte público", ["metro", "onibus", "bilhete unico"]),
+            ["estacionamento", "pedagio", "sem parar", "veloe", "conectcar", "estapar", "zona azul", "taggy"]),
+        new RegraDeCategoria("Transporte público", ["metro", "onibus", "bilhete unico", "cptm", "sptrans", "riocard"]),
         new RegraDeCategoria("Aluguel e condomínio", ["aluguel", "condominio"]),
         new RegraDeCategoria("Contas da casa",
-            ["energia", "luz", "enel", "cemig", "copel", "light", "agua", "sabesp", "gas", "comgas"]),
-        new RegraDeCategoria("Internet e telefone", ["internet", "vivo", "claro", "tim"]),
-        new RegraDeCategoria("Farmácia", ["farmacia", "drogaria", "drogasil", "raia", "pague menos"]),
-        new RegraDeCategoria("Academia", ["academia", "smart fit", "smartfit"]),
+            ["energia", "luz", "enel", "cemig", "copel", "light", "agua", "sabesp", "gas", "comgas", "neoenergia", "equatorial", "energisa",
+                "cpfl", "edp", "celesc", "coelba", "sanepar", "copasa", "cedae", "embasa", "ultragaz", "liquigas"]),
+        new RegraDeCategoria("Internet e telefone", ["internet", "vivo", "claro", "tim", "telefonica"]),
+        new RegraDeCategoria("Farmácia", ["farmacia", "farmacias", "drogaria", "drogarias", "drogasil", "raia", "pague menos", "panvel", "drogao"]),
+        new RegraDeCategoria("Academia", ["academia", "smart fit", "smartfit", "gympass", "wellhub", "totalpass", "bluefit", "crossfit"]),
         new RegraDeCategoria("Consultas e planos de saúde",
-            ["hospital", "clinica", "laboratorio", "dentista", "odonto", "unimed", "amil"]),
-        new RegraDeCategoria("Cinema e eventos", ["cinema", "ingresso", "sympla", "teatro"]),
-        new RegraDeCategoria("Jogos", ["steam", "playstation", "xbox", "nintendo"]),
+            ["hospital", "clinica", "laboratorio", "dentista", "odonto", "unimed", "amil", "hapvida", "psicologo", "psicologa", "fisioterapia"]),
+        new RegraDeCategoria("Bem-estar", ["barbearia", "salao de beleza", "cabeleireiro", "manicure", "estetica", "perfumaria", "boticario", "sephora"]),
+        new RegraDeCategoria("Cinema e eventos", ["cinema", "ingresso", "sympla", "teatro", "cinemark", "cinepolis", "eventim", "ticketmaster"]),
+        new RegraDeCategoria("Jogos", ["steam", "playstation", "xbox", "nintendo", "steampowered", "epic games", "riot games"]),
         new RegraDeCategoria("Viagens",
         [
             "latam", "gol linhas", "azul linhas", "booking", "airbnb", "decolar", "123milhas", "hotel", "pousada", "hostel",
-            "rodoviaria", "buser", "clickbus",
+            "rodoviaria", "buser", "clickbus", "localiza", "movida",
         ]),
         new RegraDeCategoria("Apostas", ["kaizen gaming", "betano", "bet365", "sportingbet", "blaze", "pixbet", "estrela bet", "bet"]),
-        new RegraDeCategoria("Cursos", ["escola", "faculdade", "curso", "udemy", "alura"]),
-        new RegraDeCategoria("Livros", ["livraria"]),
-        new RegraDeCategoria("Pet shop e veterinário", ["petz", "cobasi", "petshop", "pet shop", "veterinario"]),
+        new RegraDeCategoria("Cursos", ["escola", "faculdade", "curso", "udemy", "alura", "hotmart"]),
+        new RegraDeCategoria("Livros", ["livraria", "kindle", "estante virtual"]),
+        new RegraDeCategoria("Pet shop e veterinário", ["petz", "cobasi", "petshop", "pet shop", "veterinario", "veterinaria", "petlove"]),
         new RegraDeCategoria("Tarifas bancárias", ["tarifa", "anuidade"]),
         new RegraDeCategoria("Juros e IOF", ["iof", "juros"]),
         new RegraDeCategoria("Impostos", ["imposto", "iptu", "ipva", "darf"]),
-        new RegraDeCategoria("Lojas", ["loja"]),
+        new RegraDeCategoria("Vestuário",
+            ["renner", "riachuelo", "lojas marisa", "cia hering", "centauro", "netshoes", "decathlon", "calcados", "modas"]),
+        new RegraDeCategoria("Compras", ["leroy merlin", "kalunga", "casas bahia", "havan", "daiso", "papelaria", "ferragens", "material de construcao"]),
+        new RegraDeCategoria("Lojas", ["loja", "lojas"]),
     ]);
 
     private readonly (string Categoria, string[] Palavras)[] _regras;
     private readonly IReadOnlyDictionary<string, string> _aprendidas = new Dictionary<string, string>();
+    private readonly IReadOnlyDictionary<string, string> _porLugar = new Dictionary<string, string>();
 
     public Categorizador(IEnumerable<RegraDeCategoria> regras)
     {
@@ -89,6 +110,11 @@ public sealed class Categorizador
     {
         _regras = original._regras;
         _aprendidas = aprendidas;
+        // O mesmo lugar com duas categorias não ensina nada sobre a terceira descrição.
+        _porLugar = aprendidas
+            .GroupBy(a => NomeDoLugar.De(a.Key), a => a.Value)
+            .Where(g => g.Distinct().Count() == 1)
+            .ToDictionary(g => g.Key, g => g.First());
     }
 
     /// <summary>
@@ -123,6 +149,7 @@ public sealed class Categorizador
     public string Categorizar(Transacao transacao) =>
         transacao.Categoria is { } escolhida && escolhida != TransacaoCategorizada.CategoriaDeEntrada ? escolhida
         : _aprendidas.TryGetValue(ChaveDaDescricao(transacao.Descricao), out var aprendida)
+            || _porLugar.TryGetValue(NomeDoLugar.De(transacao.Descricao), out aprendida)
             ? aprendida
             : Emprestimo.NaDescricao(transacao.Descricao) ? Emprestimo.Categoria
             : _regras.FirstOrDefault(r => TextoNormalizado.ContemAlgum(transacao.Descricao, r.Palavras)).Categoria ?? SemCategoria;

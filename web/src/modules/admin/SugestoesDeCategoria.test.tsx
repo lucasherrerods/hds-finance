@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SugestoesDeCategoria } from './SugestoesDeCategoria'
 
-vi.mock('./api', () => ({ buscarSugestoes: vi.fn(), buscarMesesSemCategoria: vi.fn(), corrigirCategoria: vi.fn() }))
+vi.mock('./api', () => ({ buscarSugestoes: vi.fn(), buscarMesesSemCategoria: vi.fn(), corrigirCategoria: vi.fn(), buscarPreferenciasDaIa: vi.fn(), definirPreferenciasDaIa: vi.fn() }))
 const api = await import('./api')
 
 const grupos = [
@@ -24,19 +24,22 @@ beforeEach(() => {
     ],
   })
   vi.mocked(api.corrigirCategoria).mockResolvedValue({ ok: true })
+  vi.mocked(api.buscarPreferenciasDaIa).mockResolvedValue({ ok: true, sugerirAoImportar: false })
+  vi.mocked(api.definirPreferenciasDaIa).mockResolvedValue({ ok: true })
 })
 
 const escolher = async (nome: RegExp) => fireEvent.click(await screen.findByRole('button', { name: nome }))
 
 afterEach(() => vi.resetAllMocks())
 
-const abrir = (aoAceitar = vi.fn()) =>
+const abrir = (aoAceitar = vi.fn(), direto = false) =>
   render(
     <SugestoesDeCategoria
       categorias={['Cinema e eventos', 'Jogos', 'Lojas', 'Sem categoria']}
       grupos={grupos}
       aoAceitar={aoAceitar}
       aoFechar={vi.fn()}
+      direto={direto}
     />,
   )
 
@@ -118,6 +121,41 @@ describe('SugestoesDeCategoria', () => {
     expect(screen.getByText('Pagamento XPTO')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
     await vi.waitFor(() => expect(vi.mocked(api.buscarSugestoes).mock.calls).toEqual([['2026-11'], ['2026-11']]))
+  })
+
+  it('depois de importar, abre direto nas sugestões e aceita todas de uma vez, menos as em branco', async () => {
+    vi.mocked(api.buscarSugestoes).mockResolvedValue({
+      ok: true,
+      iaRespondeu: true,
+      sugestoes: [
+        { descricao: 'Loja A', categoria: 'Lojas', quantidade: 1, valor: 30 },
+        { descricao: 'Loja B', categoria: 'Jogos', quantidade: 1, valor: 20 },
+        { descricao: 'Pix enviado Fulano', categoria: null, quantidade: 1, valor: 10 },
+      ],
+    })
+    const aoAceitar = vi.fn()
+    abrir(aoAceitar, true)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Aceitar todas (2)' }))
+
+    await vi.waitFor(() => expect(aoAceitar).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(api.corrigirCategoria).mock.calls).toEqual([['Loja A', 'Lojas'], ['Loja B', 'Jogos']])
+    expect(screen.queryByText('Loja A')).not.toBeInTheDocument()
+    expect(screen.getByText('Pix enviado Fulano')).toBeInTheDocument()
+    expect(api.buscarMesesSemCategoria).not.toHaveBeenCalled()
+  })
+
+  it('a chave de sugerir ao importar começa desligada e volta atrás se o servidor recusar', async () => {
+    vi.mocked(api.definirPreferenciasDaIa).mockResolvedValue({ ok: false, mensagem: 'Sem conexão.' })
+    abrir()
+    const chave = await screen.findByRole('switch', { name: 'Sugerir categorias ao importar' })
+    await vi.waitFor(() => expect(chave).toBeEnabled())
+    expect(chave).not.toBeChecked()
+
+    fireEvent.click(chave)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sem conexão.')
+    expect(chave).not.toBeChecked()
   })
 
   it('sem sugestões, avisa', async () => {

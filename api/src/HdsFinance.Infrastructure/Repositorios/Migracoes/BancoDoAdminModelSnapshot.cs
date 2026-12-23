@@ -129,6 +129,46 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.ToTable("MesesEnviados");
                 });
 
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.ObjetivoSalvo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Guardado")
+                        .IsRequired()
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Meta")
+                        .IsRequired()
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PorMes")
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateOnly?>("Prazo")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("Objetivos");
+                });
+
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.OrcamentoSalvo", b =>
                 {
                     b.Property<Guid>("UsuarioId")
@@ -144,6 +184,20 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.HasKey("UsuarioId", "Grupo");
 
                     b.ToTable("Orcamentos");
+                });
+
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.PreferenciaSalva", b =>
+                {
+                    b.Property<Guid>("UsuarioId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("SugerirAoImportar")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("UsuarioId");
+
+                    b.ToTable("Preferencias");
                 });
 
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.RecorrenteSalvo", b =>

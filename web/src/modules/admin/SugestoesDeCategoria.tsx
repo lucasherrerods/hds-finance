@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Dialogo, folhaNoCelular, formatarMes, formatarMoeda } from '../../shared'
 import type { GrupoDeCategoria } from '../import'
 import { buscarMesesSemCategoria, buscarSugestoes, corrigirCategoria, type MesSemCategoria, type SugestaoDeCategoria } from './api'
+import { SugerirAoImportar } from './SugerirAoImportar'
 
 type Props = {
   /** As categorias que dá para escolher no lugar da sugerida. */
@@ -11,6 +12,8 @@ type Props = {
   /** Chamado depois de aplicar, para o painel buscar o histórico de novo. */
   aoAceitar?: (mensagem: string) => void
   aoFechar: () => void
+  /** Pula a escolha do mês: depois de importar, as sugestões de todos os meses já foram pedidas. */
+  direto?: boolean
 }
 
 type Estado =
@@ -29,10 +32,11 @@ const botao =
  * Área admin: a IA sugere uma categoria para o que as regras não reconheceram. A pessoa pode trocar
  * a sugestão antes de aplicar; aplicar vira categoria aprendida, aqui e nas próximas importações.
  */
-export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar }: Props) {
+export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar, direto = false }: Props) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'contando' })
   const [escolhas, setEscolhas] = useState<Record<string, string>>({})
   const [aviso, setAviso] = useState<string | null>(null)
+  const [aplicando, setAplicando] = useState(false)
 
   // Primeiro só conta os meses, sem IA: ela é chamada depois que o admin escolhe o recorte.
   const contar = useCallback(async () => {
@@ -42,25 +46,47 @@ export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar }
     setEstado(resultado.ok ? { tipo: 'meses', meses: resultado.meses } : { tipo: 'erro', mensagem: resultado.mensagem, escolheu: false })
   }, [])
 
-  useEffect(() => {
-    void contar()
-  }, [contar])
-
-  async function sugerir(mes?: string) {
+  const sugerir = useCallback(async (mes?: string) => {
     setEstado({ tipo: 'buscando' })
     const resultado = await buscarSugestoes(mes)
     setEstado(resultado.ok ? { tipo: 'pronto', iaRespondeu: resultado.iaRespondeu, mes, sugestoes: resultado.sugestoes } : { tipo: 'erro', mensagem: resultado.mensagem, escolheu: true })
-  }
+  }, [])
+
+  useEffect(() => {
+    void (direto ? sugerir() : contar())
+  }, [direto, contar, sugerir])
+
+  const escolhaDe = (sugestao: SugestaoDeCategoria) => escolhas[sugestao.descricao] ?? sugestao.categoria
+  const tirar = (descricoes: Set<string>) =>
+    setEstado((atual) => (atual.tipo === 'pronto' ? { ...atual, sugestoes: atual.sugestoes.filter((s) => !descricoes.has(s.descricao)) } : atual))
 
   async function aplicar(sugestao: SugestaoDeCategoria) {
-    const categoria = escolhas[sugestao.descricao] ?? sugestao.categoria
+    const categoria = escolhaDe(sugestao)
     if (!categoria) return
     const resultado = await corrigirCategoria(sugestao.descricao, categoria)
     if (!resultado.ok) return setAviso(resultado.mensagem)
-    setEstado((atual) =>
-      atual.tipo === 'pronto' ? { ...atual, sugestoes: atual.sugestoes.filter((s) => s.descricao !== sugestao.descricao) } : atual,
-    )
+    tirar(new Set([sugestao.descricao]))
     aoAceitar?.(`"${sugestao.descricao}" agora é ${categoria} em todas, aqui e nas próximas importações.`)
+  }
+
+  const prontas = estado.tipo === 'pronto' ? estado.sugestoes.filter(escolhaDe) : []
+
+  // Uma de cada vez, e o painel só busca o histórico de novo no fim. Se uma falhar, as que já foram ficam.
+  async function aplicarTodas() {
+    setAplicando(true)
+    setAviso(null)
+    const feitas = new Set<string>()
+    for (const sugestao of prontas) {
+      const resultado = await corrigirCategoria(sugestao.descricao, escolhaDe(sugestao)!)
+      if (!resultado.ok) {
+        setAviso(resultado.mensagem)
+        break
+      }
+      feitas.add(sugestao.descricao)
+    }
+    setAplicando(false)
+    tirar(feitas)
+    if (feitas.size > 0) aoAceitar?.(`${feitas.size} ${feitas.size === 1 ? 'lugar categorizado' : 'lugares categorizados'}, aqui e nas próximas importações.`)
   }
 
   const escolhiveis = categorias.filter((c) => c !== 'Sem categoria')
@@ -82,7 +108,7 @@ export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar }
       }
     >
       <p className="text-texto-suave">
-        A IA sugere uma categoria para o que as regras não reconheceram. Troque se quiser e aplique: nada muda sem você aplicar.
+        A IA sugere uma categoria para o que as regras não reconheceram. Troque se quiser e aplique: nada muda sem você aplicar. Pix para pessoas não vai para a IA: esses você escolhe.
       </p>
       {estado.tipo === 'contando' && <p role="status">Procurando gastos sem categoria…</p>}
       {estado.tipo === 'meses' && estado.meses.length === 0 && (
@@ -91,6 +117,7 @@ export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar }
         </p>
       )}
       {estado.tipo === 'meses' && estado.meses.length > 0 && <EscolhaDoMes meses={estado.meses} aoEscolher={(mes) => void sugerir(mes)} />}
+      {estado.tipo === 'meses' && <SugerirAoImportar className="flex flex-col gap-3 rounded-xl border border-borda bg-fundo p-4" />}
       {(estado.tipo === 'pronto' || (estado.tipo === 'erro' && estado.escolheu)) && (
         <button type="button" onClick={() => void contar()} className="flex items-center gap-2 self-start text-sm text-texto-suave transition-colors hover:text-texto">
           <ArrowLeft aria-hidden className="size-4" />
@@ -124,6 +151,17 @@ export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar }
           {aviso}
         </p>
       )}
+      {prontas.length > 1 && (
+        <button
+          type="button"
+          disabled={aplicando}
+          onClick={() => void aplicarTodas()}
+          className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-primaria px-6 font-semibold text-primaria-texto transition-opacity disabled:opacity-50 sm:self-start"
+        >
+          <Check aria-hidden className="size-4" />
+          {aplicando ? 'Aplicando…' : `Aceitar todas (${prontas.length})`}
+        </button>
+      )}
       {estado.tipo === 'pronto' && estado.sugestoes.length > 0 && (
         <ul className="flex flex-col divide-y divide-borda">
           {estado.sugestoes.map((s) => (
@@ -137,7 +175,7 @@ export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar }
               </span>
               <select
                 aria-label={`Categoria para ${s.descricao}`}
-                value={escolhas[s.descricao] ?? s.categoria ?? ''}
+                value={escolhaDe(s) ?? ''}
                 onChange={(e) => setEscolhas({ ...escolhas, [s.descricao]: e.target.value })}
                 className="h-10 max-w-full rounded-full border border-borda bg-fundo px-3 text-sm"
               >
@@ -156,7 +194,7 @@ export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar }
                     ))
                   : escolhiveis.map((c) => <option key={c}>{c}</option>)}
               </select>
-              <button type="button" onClick={() => void aplicar(s)} disabled={!(escolhas[s.descricao] ?? s.categoria)} className={botao} aria-label={`Aplicar para ${s.descricao}`}>
+              <button type="button" onClick={() => void aplicar(s)} disabled={aplicando || !escolhaDe(s)} className={botao} aria-label={`Aplicar para ${s.descricao}`}>
                 <Check aria-hidden className="size-4" />
                 Aplicar
               </button>

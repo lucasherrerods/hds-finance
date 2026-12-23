@@ -98,6 +98,44 @@ public class CategorizadorTestes
             .Categorizar(Gasto("MERCADO EXEMPLO")).Should().Be("Lazer");
     }
 
+    [Theory]
+    [InlineData("Compra no debito Smart Fit 042", "Academia")]
+    [InlineData("Compra no debito Burger King", "Restaurantes, bares e lanchonetes")]
+    [InlineData("MC DONALDS SHOPPING", "Restaurantes, bares e lanchonetes")]
+    [InlineData("Compra no debito Outback", "Restaurantes, bares e lanchonetes")]
+    [InlineData("OXXO EXEMPLO", "Supermercado")]
+    [InlineData("Sorveteria Exemplo", "Lanches e guloseimas")]
+    [InlineData("99 *Corrida", "Táxi e transporte privado urbano")]
+    [InlineData("Auto Posto Exemplo", "Combustível")]
+    [InlineData("Compra no debito Renner", "Vestuário")]
+    [InlineData("Leroy Merlin", "Compras")]
+    [InlineData("Barbearia Exemplo", "Bem-estar")]
+    [InlineData("Claude.ai Subscription", "Serviços digitais")]
+    [InlineData("Pagamento efetuado Neoenergia", "Contas da casa")]
+    public void As_regras_padrao_reconhecem_redes_e_servicos_do_dia_a_dia(string descricao, string esperada)
+    {
+        Categorizador.Padrao.Categorizar(Gasto(descricao)).Should().Be(esperada);
+    }
+
+    [Fact]
+    public void A_correcao_vale_para_o_mesmo_lugar_com_outro_numero_ou_maquininha()
+    {
+        var comCorrecao = Categorizador.Padrao.ComAprendidas([new CategoriaAprendida("Compra no debito Cantina Ficticia 01", "Jogos")]);
+
+        comCorrecao.Categorizar(Gasto("PAG*CANTINA FICTICIA 02")).Should().Be("Jogos");
+        comCorrecao.Categorizar(Gasto("Cantina Ficticia do Porto")).Should().Be(Categorizador.SemCategoria);
+    }
+
+    [Fact]
+    public void Com_o_mesmo_lugar_em_duas_categorias_so_vale_a_descricao_igual()
+    {
+        var comCorrecoes = Categorizador.Padrao.ComAprendidas(
+            [new CategoriaAprendida("Cantina Ficticia 01", "Jogos"), new CategoriaAprendida("Cantina Ficticia 02", "Livros")]);
+
+        comCorrecoes.Categorizar(Gasto("Cantina Ficticia 02")).Should().Be("Livros");
+        comCorrecoes.Categorizar(Gasto("Cantina Ficticia 03")).Should().Be(Categorizador.SemCategoria);
+    }
+
     [Fact]
     public void A_chave_da_correcao_ignora_acento_caixa_e_pontuacao()
     {

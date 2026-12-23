@@ -29,7 +29,7 @@ public class ConselhoTestes
     {
         var ia = new AssistenteEmFila(QuerConselho, conselho);
         var responder = new ResponderPergunta(ia, new MemoriaDoAssistente(), new FakeTimeProvider(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero)));
-        return (await responder.ExecutarAsync(Historico, Pergunta, anteriores), ia);
+        return ((await responder.ExecutarAsync(Historico, Pergunta, anteriores)).Texto, ia);
     }
 
     [Fact]

@@ -293,6 +293,42 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
     }
 
     [Fact]
+    public async Task Objetivo_e_criado_guarda_dinheiro_sai_nos_dados_e_e_so_da_propria_conta()
+    {
+        var ana = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        (await ana.PostAsJsonAsync("/admin/objetivos", new { nome = "Viagem", meta = 1000, guardado = 100, tipo = "Viagem" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var criado = (await ana.GetFromJsonAsync<List<ObjetivoJson>>("/admin/objetivos"))!.Single();
+
+        (await ana.PostAsJsonAsync($"/admin/objetivos/{criado.Id}/guardar", new { valor = 900 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ana.PostAsJsonAsync($"/admin/objetivos/{criado.Id}/guardar", new { valor = -5000 })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ana.PostAsJsonAsync("/admin/objetivos", new { nome = " ", meta = 1000 })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        using var dados = JsonDocument.Parse(await ana.GetStringAsync("/admin/conta/dados"));
+        dados.RootElement.GetProperty("objetivos")[0].GetProperty("realizado").GetBoolean().Should().BeTrue();
+
+        var beto = await ClienteLogadoAsync(email: "beto@exemplo.com");
+        (await beto.GetFromJsonAsync<List<ObjetivoJson>>("/admin/objetivos")).Should().BeEmpty();
+        (await beto.DeleteAsync($"/admin/objetivos/{criado.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ana.DeleteAsync($"/admin/objetivos/{criado.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Sugerir_ao_importar_comeca_desligado_e_so_chama_a_ia_depois_de_ligar()
+    {
+        var cliente = await ClienteLogadoAsync();
+        (await cliente.PostAsync("/admin/extratos?fechar=false", Amostra())).EnsureSuccessStatusCode();
+
+        var antes = await (await cliente.PostAsync("/admin/assistente/sugestoes/ao-importar", null)).Content.ReadFromJsonAsync<SugestoesAoImportar>();
+        antes!.Ligado.Should().BeFalse();
+        _assistente.Pedidos.Should().BeEmpty();
+
+        (await cliente.PutAsJsonAsync("/admin/assistente/preferencias", new { sugerirAoImportar = true })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await cliente.GetFromJsonAsync<PreferenciasDaIa>("/admin/assistente/preferencias"))!.SugerirAoImportar.Should().BeTrue();
+        var depois = await (await cliente.PostAsync("/admin/assistente/sugestoes/ao-importar", null)).Content.ReadFromJsonAsync<SugestoesAoImportar>();
+        depois!.Ligado.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Baixa_os_proprios_dados_em_json()
     {
         var cliente = await ClienteLogadoAsync(email: "ana@exemplo.com");

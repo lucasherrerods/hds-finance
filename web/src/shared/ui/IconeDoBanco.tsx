@@ -12,9 +12,9 @@ export const nomesDosBancos: Record<NomeDoBanco, string> = {
 export const nomeDoBanco = (banco: string) => nomesDosBancos[banco as NomeDoBanco] ?? banco
 
 // Logos servidas pelo próprio site: a do Nubank vem do simple-icons (CC0); as outras, do Wikimedia Commons, em public/bancos.
-// O fundo de cada logo: a do Itaú já traz o próprio quadrado, a do Inter fica solta, a do BB no amarelo dele.
+// O fundo de cada logo: a do Itaú já traz o próprio quadrado; a do Inter, em branco, vai no laranja dele; a do BB, no amarelo.
 const arquivos: Partial<Record<NomeDoBanco, { src: string; fundo: string }>> = {
-  Inter: { src: '/bancos/inter.svg', fundo: '' },
+  Inter: { src: '/bancos/inter.svg', fundo: 'bg-inter p-[14%]' },
   Itau: { src: '/bancos/itau.svg', fundo: '' },
   BancoDoBrasil: { src: '/bancos/bancodobrasil.svg', fundo: 'bg-bancodobrasil p-[18%]' },
   Santander: { src: '/bancos/santander.svg', fundo: 'bg-fundo-do-logo p-[18%]' },

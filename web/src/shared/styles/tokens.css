@@ -33,6 +33,12 @@
   --color-inter-texto: #1a1410;
   --color-nubank: #820ad1;
   --color-nubank-texto: #f5f1f9;
+  --color-itau: #1b3a8c;
+  --color-itau-texto: #ffb15c;
+  --color-bancodobrasil: #f6d531;
+  --color-bancodobrasil-texto: #1b2f6e;
+  --color-santander: #d81e1e;
+  --color-santander-texto: #fbf2f2;
 
   /* Sobre a foto da entrada, que é escura nos dois temas: texto claro e a base escurecida. */
   --color-sobre-foto: #eef2f8;

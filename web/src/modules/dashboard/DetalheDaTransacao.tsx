@@ -16,6 +16,7 @@ import {
   formatarData,
   formatarMoedaComSinal,
   IconeDoBanco,
+  nomeDoBanco,
 } from "../../shared";
 import type { TransacaoCategorizada } from "../import";
 import { CategoriaDaTransacao } from "./CategoriaDaTransacao";
@@ -90,7 +91,7 @@ export function DetalheDaTransacao({
         <Dado icone={Landmark} rotulo="Conta">
           <span className="flex items-center gap-2">
             <IconeDoBanco banco={banco} pequeno />
-            {banco}
+            {nomeDoBanco(banco)}
             {t.noCartao && (
               <span className="flex items-center gap-1 text-sm text-texto-suave">
                 <CreditCard aria-hidden className="size-3.5 opacity-70" />

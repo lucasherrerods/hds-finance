@@ -162,7 +162,8 @@ async Task<int> RelatorioAsync(string[] opcoes)
 int Conferir(string[] caminhos)
 {
     string? senha = null;
-    if (caminhos.Any(c => c.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)))
+    // Extrato do Itaú não tem senha; só a fatura pede.
+    if (caminhos.Any(c => c.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) && File.Exists(c) && !LeitorExtratoItauPdf.Reconhece(File.ReadAllBytes(c))))
     {
         Console.Write("Senha do PDF (Enter se não tiver): ");
         senha = LerSenha();
@@ -181,12 +182,19 @@ int Conferir(string[] caminhos)
 
 (bool Ok, string Texto) ConferirUm(string caminho, string? senha)
 {
-    if (FormatosDeExtrato.PeloNomeDoArquivo(caminho) == FormatoDeExtrato.Csv)
+    var formato = FormatosDeExtrato.PeloNomeDoArquivo(caminho);
+    ILeitorDeExtrato? leitor = formato == FormatoDeExtrato.Csv ? new LeitorCsvPorBanco()
+        : formato == FormatoDeExtrato.Pdf && LeitorExtratoItauPdf.Reconhece(File.ReadAllBytes(caminho)) ? new LeitorExtratoItauPdf()
+        : null;
+    if (leitor is not null)
     {
         using var conteudo = File.OpenRead(caminho);
-        if (new LeitorCsvPorBanco().LerAsync(conteudo).GetAwaiter().GetResult() is ResultadoDaLeitura.Sucesso extrato)
+        switch (leitor.LerAsync(conteudo).GetAwaiter().GetResult())
         {
-            return (true, $"extrato do {extrato.Banco}, {extrato.Transacoes.Count} linhas");
+            case ResultadoDaLeitura.Sucesso extrato:
+                return (true, $"extrato do {extrato.Banco}, {extrato.Transacoes.Count} linhas, saldo final {(extrato.SaldoFinal is null ? "não informado" : "informado")}");
+            case ResultadoDaLeitura.Falha falha when formato == FormatoDeExtrato.Pdf:
+                return (false, $"linha {falha.Linha}: {falha.Motivo}");
         }
     }
 

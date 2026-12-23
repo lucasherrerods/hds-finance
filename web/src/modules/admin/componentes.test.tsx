@@ -99,6 +99,35 @@ describe('AdicionarExtrato em lote', () => {
     expect(vi.mocked(api.adicionarExtrato).mock.calls).toEqual([[conta, false], [inter, true]])
   })
 
+  it('manda como extrato o pdf que a api diz ser extrato, e ele não fecha o mês', async () => {
+    vi.mocked(api.adicionarExtrato).mockResolvedValue(extrato)
+    vi.mocked(api.adicionarFatura).mockResolvedValue({ ok: false, mensagem: 'É extrato.', pedeSenha: false, ehExtrato: true })
+    const aoImportar = vi.fn()
+    render(<AdicionarExtrato aoImportar={aoImportar} />)
+    const inter = new File(['x'], 'inter.ofx')
+    const itau = new File(['%PDF'], 'extrato.pdf')
+
+    escolher([inter, itau])
+
+    await vi.waitFor(() => expect(aoImportar).toHaveBeenCalled())
+    expect(vi.mocked(api.adicionarExtrato).mock.calls).toEqual([[itau, false], [inter, true]])
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('reconhece pelo cabeçalho o csv do Banco do Brasil e do Santander e deixa os dois antes do Inter', async () => {
+    vi.mocked(api.adicionarExtrato).mockResolvedValue(extrato)
+    const aoImportar = vi.fn()
+    render(<AdicionarExtrato aoImportar={aoImportar} />)
+    const inter = new File(['Extrato Conta Corrente\nData Lançamento;Histórico;Descrição;Valor;Saldo'], 'inter.csv')
+    const bb = new File(['"Data","Lançamento","Detalhes","Nº documento","Valor","Tipo Lançamento"'], 'extrato.csv')
+    const santander = new File(['Extrato de conta corrente\nLançamentos:\nData;Descrição;Valor;Saldo'], 'conta.csv')
+
+    escolher([inter, bb, santander])
+
+    await vi.waitFor(() => expect(aoImportar).toHaveBeenCalled())
+    expect(vi.mocked(api.adicionarExtrato).mock.calls).toEqual([[bb, false], [santander, false], [inter, true]])
+  })
+
   it('um arquivo com erro não impede os outros', async () => {
     vi.mocked(api.adicionarFatura).mockResolvedValue({ ok: false, mensagem: 'Não fecha.', pedeSenha: false })
     vi.mocked(api.adicionarExtrato).mockResolvedValue(extrato)

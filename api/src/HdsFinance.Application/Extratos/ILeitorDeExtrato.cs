@@ -6,6 +6,7 @@ public enum FormatoDeExtrato
 {
     Ofx,
     Csv,
+    Pdf,
 }
 
 public interface ILeitorDeExtrato

@@ -182,6 +182,12 @@ describe('adicionarFatura', () => {
 
     expect(await adicionarFatura(new File(['x'], 'nov.pdf'), '')).toEqual({ ok: false, mensagem: 'Tem senha.', pedeSenha: true })
   })
+
+  it('diz quando o pdf é o extrato da conta, e não uma fatura', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: 'É extrato.', extrato: true }), { status: 422 })))
+
+    expect(await adicionarFatura(new File(['x'], 'itau.pdf'), '')).toEqual({ ok: false, mensagem: 'É extrato.', pedeSenha: false, ehExtrato: true })
+  })
 })
 
 describe('tokens do atalho', () => {

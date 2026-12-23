@@ -15,6 +15,7 @@
 - **Também:** em 14/12/2026, falhou "a demonstração oferece salvar na conta" rodando dashboard, admin e app juntos, e na suíte inteira falharam "a sidebar leva a cada seção", "trocar a categoria vale só para a transação" e o perfil, com as mudanças da divisão das saídas; o arquivo sozinho passou (35 de 35).
 - **Também:** em 16/12/2026, o `App.test.tsx` falhou também sozinho: "a sidebar leva a cada seção" em 1 de 5 rodadas, com e sem o chat do assistente, e o perfil ("Ver perfil" não apareceu no menu) uma vez, com o chat, sem repetir em outras 5.
 - **Também:** em 18/12/2026, na suíte inteira, falhou em duas de duas rodadas com a retrospectiva, as anomalias e o simulador, e na `main` sem mudanças falhou junto com o perfil e "a demonstração oferece salvar na conta"; o arquivo sozinho passou (35 de 35) duas vezes.
+- **Também:** em 22/12/2026, na suíte inteira, falharam "trocar a categoria vale só para a transação", "sair, no menu da conta" e "a sidebar leva a cada seção", com os leitores de outros bancos; sozinho, falhou uma vez no perfil ("Ver perfil" não apareceu) e passou inteiro (35 de 35) nas duas rodadas seguintes.
 - **Suspeita:** a mesma do teste do painel da conta: máquina carregada e o `findByRole` sem folga para a seção carregar.
 - **Próximo passo:** tratar junto com o `testTimeout` do item acima.
 

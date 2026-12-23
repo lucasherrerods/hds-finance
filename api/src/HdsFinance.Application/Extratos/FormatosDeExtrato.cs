@@ -7,6 +7,7 @@ public static class FormatosDeExtrato
         {
             ".ofx" => FormatoDeExtrato.Ofx,
             ".csv" => FormatoDeExtrato.Csv,
+            ".pdf" => FormatoDeExtrato.Pdf,
             _ => null,
         };
 }

@@ -11,6 +11,9 @@ public abstract record ResultadoDaLeituraDeFatura
 
     /// <summary>O motivo nunca traz trecho do arquivo.</summary>
     public sealed record Invalida(string Motivo) : ResultadoDaLeituraDeFatura;
+
+    /// <summary>O PDF é o extrato da conta, não uma fatura: quem mandou deve incluir como extrato.</summary>
+    public sealed record ExtratoDaConta : ResultadoDaLeituraDeFatura;
 }
 
 /// <summary>Porta: lê a fatura em memória. A senha só abre o arquivo e não é guardada.</summary>
@@ -30,6 +33,8 @@ public abstract record ResultadoDaFatura
     public sealed record SenhaNecessaria : ResultadoDaFatura;
 
     public sealed record Invalida(string Motivo) : ResultadoDaFatura;
+
+    public sealed record ExtratoDaConta : ResultadoDaFatura;
 }
 
 /// <summary>Guarda as compras da fatura. Se os números não fecharem, nada é gravado.</summary>
@@ -45,6 +50,8 @@ public sealed class ImportarFatura(ILeitorDeFatura leitor, IRepositorioDeTransac
                 return fatura.Confere() ? await GuardarAsync(fatura, cancelamento) : new ResultadoDaFatura.Invalida(NaoConfere);
             case ResultadoDaLeituraDeFatura.Invalida invalida:
                 return new ResultadoDaFatura.Invalida(invalida.Motivo);
+            case ResultadoDaLeituraDeFatura.ExtratoDaConta:
+                return new ResultadoDaFatura.ExtratoDaConta();
             default:
                 return new ResultadoDaFatura.SenhaNecessaria();
         }

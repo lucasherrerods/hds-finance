@@ -15,6 +15,9 @@ public class ClassificadorDeTipoTestes
     [InlineData("Compra Tesouro Direto")]
     [InlineData("Investimento poupanca")]
     [InlineData("Débito B3 Corretora Ficticia")]
+    [InlineData("BB Rende Fácil")]
+    [InlineData("BB RF Reserva Cofrinho")]
+    [InlineData("RENDIMENTOS - REND PAGO APLIC AUT MAIS")]
     [InlineData("DEBITO B3")]
     public void Aplicacoes_e_resgates_sao_movimentacao_de_investimento(string descricao)
     {

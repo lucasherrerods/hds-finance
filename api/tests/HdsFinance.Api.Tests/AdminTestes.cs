@@ -525,6 +525,22 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
     }
 
     [Fact]
+    public async Task Extrato_do_itau_em_pdf_mandado_como_fatura_volta_marcado_e_entra_como_extrato()
+    {
+        var pdf = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "samples", "itau-extrato.pdf"));
+        MultipartFormDataContent Arquivo() => new() { { new ByteArrayContent(pdf), "arquivo", "extrato.pdf" } };
+        var cliente = await ClienteLogadoAsync();
+
+        var comoFatura = await cliente.PostAsync("/admin/faturas", Arquivo());
+        comoFatura.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await comoFatura.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("extrato").GetBoolean().Should().BeTrue();
+
+        var comoExtrato = await cliente.PostAsync("/admin/extratos?fechar=false", Arquivo());
+        comoExtrato.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await comoExtrato.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("transacoesNovas").GetInt32().Should().Be(6);
+    }
+
+    [Fact]
     public async Task Fatura_exige_sessao_e_recusa_arquivo_que_nao_e_fatura()
     {
         MultipartFormDataContent Arquivo() => new() { { new ByteArrayContent([1, 2, 3]), "arquivo", "fatura.pdf" } };

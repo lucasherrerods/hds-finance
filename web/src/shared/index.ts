@@ -12,7 +12,7 @@ export {
 export { aplicarTema, salvarTema, temaAtual, temaInicial, type Tema } from './tema/tema'
 export { Dialogo } from './ui/Dialogo'
 export { folhaNoCelular } from './ui/folhaNoCelular'
-export { IconeDoBanco, type NomeDoBanco } from './ui/IconeDoBanco'
+export { IconeDoBanco, nomeDoBanco, nomesDosBancos, type NomeDoBanco } from './ui/IconeDoBanco'
 export { IconeGithub, IconeLinkedin } from './ui/IconesDeMarca'
 export { Interruptor } from './ui/Interruptor'
 export { Revelar } from './ui/Revelar'

@@ -22,7 +22,7 @@ export function Inicio() {
       >
         <h1 className="text-5xl leading-[1.05] font-bold tracking-[-0.03em] sm:text-6xl">Pra onde foi o seu dinheiro esse mês?</h1>
         <p className="max-w-[48ch] text-lg leading-relaxed text-texto-suave">
-          Manda o extrato do Inter ou do Nubank e vê quanto entrou, quanto saiu e onde foi parar o resto.
+          Manda o extrato do seu banco e vê quanto entrou, quanto saiu e onde foi parar o resto.
         </p>
         <Link
           to="/testar"

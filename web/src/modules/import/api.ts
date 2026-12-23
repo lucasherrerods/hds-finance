@@ -124,7 +124,7 @@ export type CategoriaComparada = {
   grupo?: string
 }
 
-export type TransacaoCategorizada = { data: string; descricao: string; categoria: string; valor: number; noCartao?: boolean; chave?: string; oculta?: boolean; banco?: 'Inter' | 'Nubank'; grupo?: string; provisoria?: boolean; investimento?: boolean }
+export type TransacaoCategorizada = { data: string; descricao: string; categoria: string; valor: number; noCartao?: boolean; chave?: string; oculta?: boolean; banco?: 'Inter' | 'Nubank' | 'Itau' | 'BancoDoBrasil' | 'Santander'; grupo?: string; provisoria?: boolean; investimento?: boolean }
 
 export type Painel = {
   ano: number

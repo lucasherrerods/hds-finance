@@ -6,6 +6,9 @@ public enum Banco
 {
     Inter,
     Nubank,
+    Itau,
+    BancoDoBrasil,
+    Santander,
 }
 
 public enum TipoDeTransacao

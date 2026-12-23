@@ -17,6 +17,7 @@ import {
   UserRound,
   TrendingUp,
   Upload,
+  Plus,
   type LucideIcon,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -74,6 +75,7 @@ import {
   folhaNoCelular,
   formatarMesCurto,
   Logo,
+  useTelaPequena,
 } from "../../shared";
 import { useResultado } from "../contextoDoResultado";
 import { AvisoFlutuante, type Aviso } from "./AvisoFlutuante";
@@ -101,6 +103,8 @@ const secoesDoAdmin = [
 const SUAVE = [0.22, 1, 0.36, 1] as const;
 const acaoDoTopo =
   "h-10 rounded-full bg-primaria px-4 font-semibold text-primaria-texto transition-transform hover:-translate-y-0.5";
+const botaoDoMeio =
+  "grid size-13 place-items-center rounded-full bg-primaria text-primaria-texto [&_svg]:size-6";
 const iconeDoTopo =
   "grid size-10 place-items-center rounded-full text-texto-suave transition-colors hover:bg-superficie hover:text-texto";
 
@@ -245,6 +249,16 @@ function DashboardDaDemonstracao() {
         >
           <Upload aria-hidden className="size-4" />
           <span className="sr-only sm:not-sr-only">Trocar extrato</span>
+        </button>
+      }
+      acaoDoMeio={
+        <button
+          type="button"
+          aria-label="Trocar extrato"
+          onClick={trocarExtrato}
+          className={botaoDoMeio}
+        >
+          <Plus aria-hidden />
         </button>
       }
       acaoDaBarra={
@@ -475,11 +489,16 @@ function DashboardDoAdmin() {
   }
 
   const { historico, conta } = estado;
-  const botaoDeIncluir = (rotulo?: string, className = acaoDoTopo) => (
+  const botaoDeIncluir = (
+    rotulo?: string,
+    className = acaoDoTopo,
+    icone?: LucideIcon,
+  ) => (
     <AdicionarExtrato
       aoImportar={(mensagem) => mudou(mensagem)}
       rotulo={rotulo}
       className={className}
+      icone={icone}
     />
   );
 
@@ -523,6 +542,7 @@ function DashboardDoAdmin() {
         ) : undefined
       }
       acao={botaoDeIncluir()}
+      acaoDoMeio={botaoDeIncluir(undefined, botaoDoMeio, Plus)}
       acaoDaBarra={botaoDeIncluir("Incluir extrato", itemDoMenu(false))}
       conta={{
         ...conta,
@@ -571,6 +591,8 @@ type MolduraProps = {
   acao: ReactNode;
   /** O mesmo que `acao`, no formato do menu "Mais" do celular. */
   acaoDaBarra: ReactNode;
+  /** A mesma ação no botão do meio da barra do celular. */
+  acaoDoMeio: ReactNode;
   sair?: ReactNode;
   /** Só na conta: a foto vira o botão do menu, que leva ao perfil. */
   conta?: ContaNoPainel;
@@ -709,6 +731,7 @@ function Moldura({
   origem,
   acao,
   acaoDaBarra,
+  acaoDoMeio,
   sair,
   conta,
   assistente,
@@ -736,18 +759,25 @@ function Moldura({
           aria-hidden
           className="pointer-events-none absolute inset-x-0 -top-64 -z-10 mx-auto h-[28rem] max-w-4xl rounded-full bg-brilho opacity-60 blur-[120px]"
         />
-        <header className="sticky top-0 z-20 border-b border-borda bg-fundo/85 backdrop-blur-xl">
+        <header
+          className="cabecalho-no-topo sticky top-0 z-20 border-b backdrop-blur-xl sm:border-borda sm:bg-fundo/85"
+        >
           <div className="mx-auto flex h-14 w-full max-w-[86rem] sm:h-16 items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
             <Link
               to="/"
               className="flex shrink-0 items-center gap-2 text-lg font-semibold tracking-tight whitespace-nowrap"
             >
-              <Logo className="size-8 text-primaria" />
+              <span data-logo className="flex text-primaria">
+                <Logo className="size-8" />
+              </span>
               hds finance
             </Link>
             <div className="flex items-center gap-3 text-sm">
               <div className="hidden sm:block">{acao}</div>
-              <div className="flex items-center gap-0.5 rounded-full sm:gap-2 sm:border sm:border-borda sm:bg-superficie/60 sm:p-1 sm:pr-1.5">
+              <div
+                data-acoes
+                className="flex items-center gap-0.5 rounded-full sm:gap-2 sm:border sm:border-borda sm:bg-superficie/60 sm:p-1 sm:pr-1.5"
+              >
                 {assistente}
                 <BotaoDeOcultarValores />
                 <MenuDoTopo sair={sair} pessoa={conta} base={base} />
@@ -844,6 +874,7 @@ function Moldura({
           base={base}
           secoes={base === "/painel" ? secoesDoAdmin : secoes}
           acao={acaoDaBarra}
+          acaoDoMeio={acaoDoMeio}
           origem={origem}
           resumo={`${periodoDosMeses(dados.meses)} · ${dados.quantidade} transações`}
         />
@@ -853,7 +884,7 @@ function Moldura({
 }
 
 const itemDaBarra = (ativo: boolean) =>
-  `flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 rounded-full px-3 text-xs font-medium transition-colors ${
+  `flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-medium transition-colors ${
     ativo
       ? "bg-primaria-suave text-primaria"
       : "text-texto-suave hover:text-texto"
@@ -871,14 +902,23 @@ type BarraProps = {
   base: string;
   secoes: { caminho: string; rotulo: string; icone: LucideIcon }[];
   acao: ReactNode;
+  acaoDoMeio: ReactNode;
   origem: { icone: LucideIcon; nome: string };
   resumo: string;
 };
 
 /** No celular, os destinos principais ficam numa barra flutuante embaixo, ao alcance do polegar. */
-function BarraDoCelular({ base, secoes, acao, origem, resumo }: BarraProps) {
+function BarraDoCelular({
+  base,
+  secoes,
+  acao,
+  acaoDoMeio,
+  origem,
+  resumo,
+}: BarraProps) {
   const { pathname } = useLocation();
   const [aberto, setAberto] = useState(false);
+  const telaPequena = useTelaPequena();
   const doMenu = [
     ...secoes.filter((s) => !naBarra.includes(s.caminho)),
     { caminho: "/relatorio", rotulo: "Relatório", icone: FileDown },
@@ -892,7 +932,7 @@ function BarraDoCelular({ base, secoes, acao, origem, resumo }: BarraProps) {
       <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-24 bg-linear-to-t from-fundo via-fundo/80 to-transparent sm:hidden" />
       <nav
         aria-label="Atalhos"
-        className="fixed inset-x-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-around rounded-full border border-borda bg-superficie/90 p-1 backdrop-blur-xl sm:hidden"
+        className="fixed inset-x-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 grid grid-cols-[1fr_1fr_3.75rem_1fr_1fr] items-center rounded-full border border-borda bg-superficie/90 p-1 backdrop-blur-xl sm:hidden"
       >
         {naBarra.map((caminho) => {
           const secao = secoes.find((s) => s.caminho === caminho)!;
@@ -902,7 +942,9 @@ function BarraDoCelular({ base, secoes, acao, origem, resumo }: BarraProps) {
               key={caminho}
               to={`${base}${caminho}`}
               end
-              className={({ isActive }) => itemDaBarra(isActive)}
+              className={({ isActive }) =>
+                `${itemDaBarra(isActive)} ${caminho === "/categorias" ? "col-start-4" : ""}`
+              }
             >
               <Icone aria-hidden className="size-5" />
               {caminho === "" ? "Início" : secao.rotulo}
@@ -920,6 +962,12 @@ function BarraDoCelular({ base, secoes, acao, origem, resumo }: BarraProps) {
           Mais
         </button>
       </nav>
+      {/* Fora da barra: o desfoque dela prenderia o pedido de senha da fatura dentro dela. */}
+      {telaPequena && (
+        <div className="fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 mx-auto w-fit sm:hidden">
+          {acaoDoMeio}
+        </div>
+      )}
       {aberto && (
         <Dialogo
           rotulo="Mais"

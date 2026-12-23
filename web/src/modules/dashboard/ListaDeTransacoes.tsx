@@ -139,7 +139,7 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
   return (
     <>
       {/* No computador os filtros ficam na linha; no celular, num painel que sobe de baixo. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:gap-3 lg:flex lg:flex-wrap lg:items-center">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 max-sm:faixa max-sm:-mt-[1.125rem] max-sm:pb-4 sm:gap-3 lg:flex lg:flex-wrap lg:items-center">
         {periodo}
         <button
           type="button"
@@ -163,14 +163,14 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
         </Dialogo>
       )}
 
-      <div className="grid grid-cols-3 rounded-2xl border border-borda bg-superficie py-1 sm:grid-cols-2 sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:py-0 lg:grid-cols-4">
+      <div className="azul grid grid-cols-2 gap-3 max-sm:faixa max-sm:faixa-final max-sm:-mt-[1.125rem] sm:rounded-3xl sm:p-4 lg:grid-cols-4">
         <Indicador rotulo="Total" icone={Hash} soNoComputador>
           {visiveis.length}
         </Indicador>
         <Indicador rotulo={soMovimento ? 'Entradas' : 'Receitas'} sufixo={sufixo} icone={ArrowDownLeft} cor="text-entrada">
           {formatarMoedaComSinal(totais.entradas, 'entrada')}
         </Indicador>
-        <Indicador rotulo={soMovimento ? 'Saídas' : 'Despesas'} sufixo={sufixo} icone={ArrowUpRight} cor="text-saida">
+        <Indicador rotulo={soMovimento ? 'Saídas' : 'Despesas'} sufixo={sufixo} icone={ArrowUpRight} cor="text-saida" principal>
           {formatarMoedaComSinal(totais.saidas, 'saida')}
         </Indicador>
         {/* A cor segue o que venceu: sobrou é verde como as receitas, faltou é vermelho como as despesas. */}
@@ -260,8 +260,8 @@ function Linha({ transacao: t, edicao, semData, aoAbrir }: LinhaProps) {
     <tr role="row" onClick={abrir} className={`group cursor-pointer transition-colors md:hover:bg-fundo/60 ${linha}`}>
       <td role="cell" className={`min-w-0 md:max-w-0 ${celula}`}>
         <span className="flex items-center gap-3">
-          <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${tomDaCategoria(t.categoria, t.grupo)}`}>
-            <IconeDaCategoria categoria={t.categoria} grupo={t.grupo} className="size-4 opacity-70" />
+          <span className={`icone-da-lista ${tomDaCategoria(t.categoria, t.grupo)}`}>
+            <IconeDaCategoria categoria={t.categoria} grupo={t.grupo} className="size-5 opacity-70 sm:size-4" />
           </span>
           <span className="flex min-w-0 flex-col">
             <button
@@ -355,18 +355,18 @@ function Filtro({ rotulo, valor, aoMudar, children }: FiltroProps) {
   )
 }
 
-type IndicadorProps = { rotulo: string; sufixo?: string; soNoComputador?: boolean; icone: LucideIcon; cor?: string; children: ReactNode }
+type IndicadorProps = { rotulo: string; sufixo?: string; soNoComputador?: boolean; /** No celular, vem primeiro e grande. */ principal?: boolean; icone: LucideIcon; cor?: string; children: ReactNode }
 
-function Indicador({ rotulo, sufixo, soNoComputador = false, icone: Icone, cor = '', children }: IndicadorProps) {
+function Indicador({ rotulo, sufixo, soNoComputador = false, principal = false, icone: Icone, cor = '', children }: IndicadorProps) {
   return (
-    <div role="group" aria-label={[rotulo, sufixo].filter(Boolean).join(' ')} className={`items-center gap-3 px-2.5 py-2 sm:flex sm:rounded-2xl sm:border sm:border-borda sm:bg-superficie sm:p-4 ${soNoComputador ? 'hidden' : 'flex'}`}>
+    <div role="group" aria-label={[rotulo, sufixo].filter(Boolean).join(' ')} className={`items-center gap-3 rounded-2xl sm:flex sm:bg-superficie sm:p-4 ${soNoComputador ? 'hidden' : 'flex'} ${principal ? 'order-first col-span-2 max-sm:justify-center max-sm:text-center sm:order-none sm:col-span-1' : 'max-sm:bg-superficie max-sm:px-4 max-sm:py-3'}`}>
       <Icone aria-hidden className={`hidden size-5 shrink-0 sm:block opacity-70 ${cor}`} />
       <span className="flex flex-col">
         <span className="text-xs text-texto-suave sm:text-sm">
           {rotulo}
           {sufixo && <span className="hidden sm:inline"> {sufixo}</span>}
         </span>
-        <span className={`text-sm font-semibold tracking-tight tabular-nums sm:text-lg sm:tracking-normal ${cor}`}>
+        <span className={`${principal ? 'text-4xl font-bold' : 'font-semibold'} tracking-tight tabular-nums sm:text-lg sm:font-semibold sm:tracking-normal ${cor}`}>
           <motion.span key={String(children)} {...surgir} className="inline-block">
             {children}
           </motion.span>

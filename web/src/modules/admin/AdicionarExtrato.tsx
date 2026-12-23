@@ -1,4 +1,4 @@
-import { FilePlus2 } from 'lucide-react'
+import { FilePlus2, type LucideIcon } from 'lucide-react'
 import { useId, useState, type ChangeEvent, type FormEvent } from 'react'
 import type { DadosDaTransacao } from './api'
 import { ehImagem, incluirArquivos, type ArquivoIncluido } from './lote'
@@ -10,6 +10,7 @@ type Props = {
   aoImportar: (mensagem: string) => void
   className?: string
   rotulo?: string
+  icone?: LucideIcon
 }
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
@@ -23,7 +24,7 @@ function frase({ arquivo, resultado }: ArquivoIncluido, sozinho: boolean) {
 }
 
 /** Inclui extratos (.ofx, .csv), faturas do cartão (.pdf) e prints da fatura aberta no histórico do admin, vários de uma vez. */
-export function AdicionarExtrato({ aoImportar, className = '', rotulo }: Props) {
+export function AdicionarExtrato({ aoImportar, className = '', rotulo, icone: Icone = FilePlus2 }: Props) {
   const id = useId()
   const idDaSenha = useId()
   const [importando, setImportando] = useState(false)
@@ -80,7 +81,7 @@ export function AdicionarExtrato({ aoImportar, className = '', rotulo }: Props) 
   return (
     <div className="relative flex flex-col gap-2">
       <label htmlFor={id} aria-busy={importando} className={`flex cursor-pointer items-center gap-2 transition-colors ${className}`}>
-        <FilePlus2 aria-hidden className="size-4" />
+        <Icone aria-hidden className="size-4 shrink-0" />
         {/* No cabeçalho do celular só cabe o ícone; com rótulo próprio, o texto fica. */}
         <span className={rotulo ? undefined : 'sr-only sm:not-sr-only'}>{importando ? 'Importando…' : (rotulo ?? 'Incluir extrato')}</span>
         <input id={id} type="file" multiple accept=".ofx,.csv,.pdf,image/*" onChange={escolher} disabled={importando} className="sr-only" />

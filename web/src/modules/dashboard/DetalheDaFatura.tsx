@@ -63,7 +63,7 @@ export function DetalheDaFatura({ fatura, aoFechar }: { fatura: Fatura; aoFechar
           {fatura.compras.map((c, i) => (
             <li key={c.chave ?? i} className="flex items-center justify-between gap-4 border-t border-borda py-3">
               <span className="flex min-w-0 items-center gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-fundo">
+                <span className="icone-da-lista bg-fundo">
                   <IconeDaCategoria categoria={c.categoria} grupo={c.grupo} className="size-4 opacity-70" />
                 </span>
                 <span className="flex min-w-0 flex-col">

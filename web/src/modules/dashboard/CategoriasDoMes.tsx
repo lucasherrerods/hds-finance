@@ -31,12 +31,15 @@ export function CategoriasDoMes({ meses, aoEscolher }: Props) {
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <section aria-label="Total do mês" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-borda bg-superficie p-4 sm:flex-nowrap sm:gap-6 sm:p-6">
+      <section aria-label="Total do mês" className="azul flex flex-wrap items-center justify-between gap-x-4 gap-y-3 max-sm:faixa max-sm:faixa-final max-sm:-mt-[1.125rem] sm:flex-nowrap sm:gap-6 sm:rounded-3xl sm:p-6">
         <div className="flex flex-col sm:gap-1">
-          <span className="text-2xl font-bold tracking-[-0.03em] tabular-nums sm:text-4xl">{formatarMoeda(total)}</span>
+          <span className="text-3xl font-bold tracking-[-0.03em] tabular-nums sm:text-4xl">{formatarMoeda(total)}</span>
           <span className="text-texto-suave">gasto em {nome}</span>
         </div>
-        <Rosca fatias={grupos.map((g) => ({ rotulo: g.grupo, valor: g.total }))} />
+        {/* As cores das fatias são as dos temas: sobre o azul, precisam do fundo da página atrás. */}
+        <span className="rounded-full bg-pagina p-1.5">
+          <Rosca fatias={grupos.map((g) => ({ rotulo: g.grupo, valor: g.total }))} />
+        </span>
         <div className="flex w-full items-center justify-between gap-1 sm:w-auto">
           <Seta rotulo="Mês anterior" icone={ChevronLeft} ativa={indice > 0} aoClicar={() => setIndice(indice - 1)} />
           <span className="min-w-40 text-center font-medium first-letter:uppercase">{nome}</span>
@@ -54,7 +57,7 @@ export function CategoriasDoMes({ meses, aoEscolher }: Props) {
           transition={{ duration: 0.25, ease: SUAVE }}
           className="flex flex-col rounded-2xl border border-borda bg-superficie"
         >
-          <h2 className="border-b border-borda p-4 text-sm sm:p-6 font-medium tracking-wider text-texto-suave uppercase">Categorias</h2>
+          <h2 className="titulo-do-cartao border-b border-borda p-4 sm:p-6">Categorias</h2>
           {grupos.length === 0 ? (
             <p className="p-4 text-texto-suave sm:p-6">Nenhum gasto neste mês.</p>
           ) : (
@@ -90,11 +93,11 @@ function Grupo({ grupo: g, cor, maior, aoEscolher }: GrupoProps) {
         type="button"
         aria-expanded={aberto}
         onClick={() => setAberto(!aberto)}
-        className="flex min-w-0 flex-1 items-center gap-4 py-4 pl-6 text-left transition-colors hover:bg-fundo/50 sm:gap-4 sm:px-6"
+        className="flex min-w-0 flex-1 items-center gap-4 py-4 pl-4 text-left transition-colors hover:bg-fundo/50 sm:gap-4 sm:px-6"
       >
         <ChevronDown aria-hidden className={`hidden size-4 shrink-0 text-texto-suave transition-transform sm:block ${aberto ? '' : '-rotate-90'}`} />
-        <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${tomDaCategoria(g.grupo, g.grupo)}`}>
-          <IconeDaCategoria categoria={g.grupo} grupo={g.grupo} className="size-4 opacity-70" />
+        <span className={`icone-da-lista ${tomDaCategoria(g.grupo, g.grupo)}`}>
+          <IconeDaCategoria categoria={g.grupo} grupo={g.grupo} className="size-5 opacity-70 sm:size-4" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-semibold">{g.grupo}</span>

@@ -21,7 +21,7 @@ export function OrcamentoDoMes({ orcamento, grupos, aoSalvar }: Props) {
   return (
     <section aria-label="Orçamento do mês" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
       <header className="flex items-center justify-between gap-4">
-        <h3 className="flex items-center gap-2 text-sm font-medium tracking-wider text-texto-suave uppercase">
+        <h3 className="flex items-center gap-2 titulo-do-cartao">
           <Target aria-hidden className="size-4 opacity-70" />
           Orçamento do mês
         </h3>

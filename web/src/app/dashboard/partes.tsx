@@ -2,15 +2,15 @@ import { TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Barra, formatarPercentual, Sparkline } from '../../shared'
 
-type CabecalhoProps = { sobretitulo: string; titulo: string; descricao?: string; acoes?: ReactNode }
+type CabecalhoProps = { sobretitulo: string; titulo: string; descricao?: string; acoes?: ReactNode; /** No celular, o azul acaba aqui: nada abaixo continua o topo. */ sozinho?: boolean }
 
 /** Topo de cada seção: o período em cima, o nome da seção e uma frase curta. */
-export function CabecalhoDaSecao({ sobretitulo, titulo, descricao, acoes }: CabecalhoProps) {
+export function CabecalhoDaSecao({ sobretitulo, titulo, descricao, acoes, sozinho = false }: CabecalhoProps) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4">
+    <header className={`flex flex-wrap items-end justify-between gap-4 max-sm:azul max-sm:faixa max-sm:emenda-do-topo max-sm:-mt-5 max-sm:pt-4 ${sozinho ? 'max-sm:faixa-final' : 'max-sm:pb-4'}`}>
       <div className="flex flex-col sm:gap-2">
         <span className="text-xs font-medium tracking-wider text-texto-suave uppercase sm:text-sm">{sobretitulo}</span>
-        <h1 className="text-xl leading-tight font-bold tracking-[-0.03em] first-letter:uppercase sm:text-4xl">{titulo}</h1>
+        <h1 className="text-2xl leading-tight font-bold tracking-[-0.03em] first-letter:uppercase sm:text-4xl">{titulo}</h1>
         {descricao && <p className="hidden max-w-[60ch] text-texto-suave sm:block">{descricao}</p>}
       </div>
       {acoes}
@@ -32,11 +32,11 @@ type NumeroProps = {
   serie?: number[]
 }
 
-/** Os números lado a lado em cartões; no celular, linhas de um cartão só, para caberem sem rolar. */
+/** Os números num bloco azul: lado a lado no computador; no celular, linhas que continuam o topo da tela. */
 export function GrupoDeNumeros({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-col divide-y divide-borda rounded-2xl border border-borda bg-superficie px-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:divide-y-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0">
-      {children}
+    <div className="azul max-sm:faixa max-sm:faixa-final max-sm:-mt-[1.125rem] sm:rounded-3xl sm:p-4">
+      <div className="flex flex-col divide-y divide-borda rounded-2xl bg-superficie px-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:divide-y-0 sm:rounded-none sm:bg-transparent sm:px-0">{children}</div>
     </div>
   )
 }
@@ -52,7 +52,7 @@ export function CartaoDeNumero({ rotulo, icone: Icone, valor, cor = 'text-texto'
         <Icone aria-hidden className="size-4 opacity-70" />
         {rotulo}
       </span>
-      <span className={`order-2 shrink-0 font-semibold tracking-tight tabular-nums sm:order-none sm:shrink sm:text-2xl sm:break-words ${cor}`}>{valor}</span>
+      <span className={`order-2 shrink-0 text-lg font-semibold tracking-tight tabular-nums sm:order-none sm:shrink sm:text-2xl sm:break-words ${cor}`}>{valor}</span>
       {proporcao !== undefined && (
         <span className={`hidden sm:block ${cor}`}>
           <Barra fracao={proporcao} cor="bg-current" />

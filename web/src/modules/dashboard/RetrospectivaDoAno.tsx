@@ -12,7 +12,7 @@ export function RetrospectivaDoAno({ retrospectiva: r }: { retrospectiva: Retros
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 lg:grid-cols-3">
-      <Cartao indice={0} className="lg:col-span-2">
+      <Cartao indice={0} azul className="max-sm:faixa max-sm:faixa-final max-sm:-mt-[1.125rem] sm:rounded-3xl sm:p-6 lg:col-span-2">
         <span className="text-texto-suave">{guardou ? `Em ${r.ano}, sobrou` : `Em ${r.ano}, faltou`}</span>
         <span className={`text-4xl font-bold tracking-[-0.03em] tabular-nums sm:text-6xl ${guardou ? 'text-entrada' : 'text-saida'}`}>
           {formatarMoeda(Math.abs(r.sobra))}
@@ -79,16 +79,16 @@ export function RetrospectivaDoAno({ retrospectiva: r }: { retrospectiva: Retros
   )
 }
 
-function Cartao({ indice, titulo, className = '', children }: { indice: number; titulo?: string; className?: string; children: ReactNode }) {
+function Cartao({ indice, titulo, azul = false, className = '', children }: { indice: number; titulo?: string; /** O número do ano, no bloco azul. */ azul?: boolean; className?: string; children: ReactNode }) {
   return (
     <motion.section
       aria-label={titulo}
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: indice * 0.08, ease: [0.22, 1, 0.36, 1] }}
-      className={`flex flex-col justify-center gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6 ${className}`}
+      className={`flex flex-col justify-center gap-4 ${azul ? 'azul' : 'rounded-2xl border border-borda bg-superficie p-4 sm:p-6'} ${className}`}
     >
-      {titulo && <h3 className="text-sm font-medium tracking-wider text-texto-suave uppercase">{titulo}</h3>}
+      {titulo && <h3 className="titulo-do-cartao">{titulo}</h3>}
       {children}
     </motion.section>
   )
@@ -97,7 +97,7 @@ function Cartao({ indice, titulo, className = '', children }: { indice: number; 
 function Destaque({ indice, icone: Icone, titulo, children }: { indice: number; icone: LucideIcon; titulo: string; children: ReactNode }) {
   return (
     <Cartao indice={indice}>
-      <h3 className="flex items-center gap-2 text-sm font-medium tracking-wider text-texto-suave uppercase">
+      <h3 className="flex items-center gap-2 titulo-do-cartao">
         <Icone aria-hidden className="size-4 opacity-70" />
         {titulo}
       </h3>

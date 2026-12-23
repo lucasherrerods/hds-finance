@@ -27,9 +27,10 @@ import {
 } from '../../modules/dashboard'
 import type { ResumoMensal } from '../../modules/import'
 import { BaixarRelatorio, CompartilharMes, CompartilharRetrospectiva } from '../../modules/report'
-import { formatarMes, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
+import { formatarMes, formatarMesCurto, formatarMoeda, formatarMoedaComSinal, useTelaPequena } from '../../shared'
 import { useDashboard } from './contextoDoDashboard'
 import { Avatar, CabecalhoDaSecao, CartaoDeNumero, GrupoDeNumeros, SemDados } from './partes'
+import { TopoNoCelular } from './TopoNoCelular'
 
 // O layout só desenha as seções quando há pelo menos um mês, então `meses.at(-1)` sempre existe.
 const useResumo = () => useDashboard().dados
@@ -52,32 +53,14 @@ export function VisaoGeral() {
   const { arquivos, dados, aoHistoricoMudar } = useDashboard()
   const ultimo = resumo.meses.at(-1)!
   const indicadores = indicadoresDoMes(resumo.meses)
+  const telaPequena = useTelaPequena()
   const maiorFluxo = Math.max(...indicadores.filter((i) => i.tipo !== 'neutro').map((i) => Math.abs(i.valor ?? 0)))
-
-  return (
+  const recorrentes = !arquivos && <RecorrentesDoMes recorrentes={dados.recorrentes ?? []} aoMudar={(mensagem) => aoHistoricoMudar?.(mensagem)} />
+  const saldo = resumo.saldos?.length ? <SaldoDaConta saldos={resumo.saldos} /> : resumo.saldo && <SaldoDaConta saldos={[resumo.saldo]} />
+  const divisao = <DivisaoDasSaidas porMeio={ultimo.saidasPorMeio} faturaPaga={ultimo.faturaPaga} />
+  const painel = resumo.painel && <PainelDoMes painel={resumo.painel} />
+  const avisos = (
     <>
-      <CabecalhoDaSecao
-        sobretitulo="Visão geral"
-        titulo={formatarMes(ultimo.ano, ultimo.mes)}
-        descricao="O mês mais recente do extrato, comparado com o anterior."
-      />
-      {resumo.saldos?.length ? <SaldoDaConta saldos={resumo.saldos} /> : resumo.saldo && <SaldoDaConta saldos={[resumo.saldo]} />}
-      <GrupoDeNumeros>
-        {indicadores.map((indicador) => (
-          <CartaoDeNumero
-            key={indicador.rotulo}
-            rotulo={indicador.rotulo}
-            icone={iconeDoIndicador[indicador.rotulo]}
-            valor={textoDo(indicador)}
-            cor={corDo(indicador)}
-            variacao={indicador.variacao}
-            serie={indicador.serie}
-            subirEBom={indicador.tipo !== 'saida'}
-            proporcao={indicador.tipo === 'neutro' || !maiorFluxo ? undefined : Math.abs(indicador.valor ?? 0) / maiorFluxo}
-          />
-        ))}
-      </GrupoDeNumeros>
-      <DivisaoDasSaidas porMeio={ultimo.saidasPorMeio} />
       <AnomaliasDoMes anomalias={dados.anomalias ?? []} />
       {ultimo.emprestimos ? (
         <p className="flex items-start gap-2 text-texto-suave">
@@ -94,10 +77,56 @@ export function VisaoGeral() {
             grupos={(dados.grupos ?? []).map((g) => g.nome)}
             aoSalvar={(mensagem) => aoHistoricoMudar?.(mensagem)}
           />
-          <RecorrentesDoMes recorrentes={dados.recorrentes ?? []} aoMudar={(mensagem) => aoHistoricoMudar?.(mensagem)} />
+          {recorrentes}
         </div>
       )}
-      {resumo.painel && <PainelDoMes painel={resumo.painel} />}
+    </>
+  )
+
+  if (telaPequena)
+    return (
+      <div className="flex flex-col">
+        <TopoNoCelular
+          mes={formatarMes(ultimo.ano, ultimo.mes).toLowerCase()}
+          indicadores={indicadores}
+          ritmo={resumo.painel?.ritmo ?? []}
+          comCartoes={!arquivos}
+        />
+        <div className="-mx-4 -mt-6 flex flex-col gap-5 rounded-t-3xl bg-fundo px-4 pt-5">
+          {saldo}
+          {painel}
+          {divisao}
+          {avisos}
+        </div>
+      </div>
+    )
+
+  return (
+    <>
+      <CabecalhoDaSecao
+        sobretitulo="Visão geral"
+        titulo={formatarMes(ultimo.ano, ultimo.mes)}
+        descricao="O mês mais recente do extrato, comparado com o anterior."
+      />
+      {saldo}
+      <GrupoDeNumeros>
+        {indicadores.map((indicador) => (
+          <CartaoDeNumero
+            key={indicador.rotulo}
+            rotulo={indicador.rotulo}
+            icone={iconeDoIndicador[indicador.rotulo]}
+            valor={textoDo(indicador)}
+            cor={corDo(indicador)}
+            variacao={indicador.variacao}
+            serie={indicador.serie}
+            subirEBom={indicador.tipo !== 'saida'}
+            proporcao={indicador.tipo === 'neutro' || !maiorFluxo ? undefined : Math.abs(indicador.valor ?? 0) / maiorFluxo}
+          />
+        ))}
+      </GrupoDeNumeros>
+      {divisao}
+      {avisos}
+      {painel}
     </>
   )
 }
@@ -121,7 +150,9 @@ export function Evolucao() {
         descricao="Como entradas e saídas andaram mês a mês."
       />
       {comAbas && (
-        <Abas rotulo="Período da evolução" abas={recortes} selecionada={recorte.chave} aoSelecionar={setChave} idDoPainel={idDoPainel} />
+        <div className="max-sm:azul max-sm:faixa max-sm:-mt-[1.125rem] max-sm:pb-4">
+          <Abas rotulo="Período da evolução" abas={recortes} selecionada={recorte.chave} aoSelecionar={setChave} idDoPainel={idDoPainel} />
+        </div>
       )}
       <div id={idDoPainel} role={comAbas ? 'tabpanel' : undefined} className="flex flex-col gap-4 sm:gap-8">
         <GrupoDeNumeros>
@@ -160,15 +191,18 @@ export function Retrospectiva() {
         sobretitulo={atual ? String(atual.ano) : 'Retrospectiva'}
         titulo="Retrospectiva"
         descricao="O ano em poucos números: quanto sobrou, os meses que mais pesaram e onde o dinheiro foi parar."
+        sozinho={!atual}
       />
       {anos.length > 1 && (
-        <Abas
-          rotulo="Ano da retrospectiva"
-          abas={anos.map((a) => ({ chave: String(a.ano), rotulo: String(a.ano) }))}
-          selecionada={String(atual!.ano)}
-          aoSelecionar={(chave) => setEscolhido(Number(chave))}
-          idDoPainel={idDoPainel}
-        />
+        <div className="max-sm:azul max-sm:faixa max-sm:-mt-[1.125rem] max-sm:pb-4">
+          <Abas
+            rotulo="Ano da retrospectiva"
+            abas={anos.map((a) => ({ chave: String(a.ano), rotulo: String(a.ano) }))}
+            selecionada={String(atual!.ano)}
+            aoSelecionar={(chave) => setEscolhido(Number(chave))}
+            idDoPainel={idDoPainel}
+          />
+        </div>
       )}
       {atual ? (
         <div id={idDoPainel} role={anos.length > 1 ? 'tabpanel' : undefined} className="flex flex-col gap-4 sm:gap-8">
@@ -196,6 +230,9 @@ function Investido({ valor }: { valor: number }) {
 
 function TabelaDosMeses({ meses, edicao }: { meses: ResumoMensal[]; edicao?: EdicaoDoHistorico }) {
   const destaque = melhorEPiorMes(meses)
+  const telaPequena = useTelaPequena()
+  if (telaPequena) return <MesesNoCelular meses={meses} destaque={destaque} edicao={edicao} />
+
   return (
     <section aria-label="Resumo por mês" className="overflow-x-auto rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
       <table className="w-full min-w-[40rem] text-left tabular-nums">
@@ -251,6 +288,55 @@ function TabelaDosMeses({ meses, edicao }: { meses: ResumoMensal[]; edicao?: Edi
   )
 }
 
+/** A tabela não cabe no celular: cada mês vira uma linha, com o que sobrou à direita. */
+function MesesNoCelular({ meses, destaque, edicao }: { meses: ResumoMensal[]; destaque: ReturnType<typeof melhorEPiorMes>; edicao?: EdicaoDoHistorico }) {
+  return (
+    <section aria-label="Resumo por mês" className="flex flex-col gap-2">
+      <h2 className="mt-2 text-lg font-semibold tracking-tight">Mês a mês</h2>
+      <ul className="flex flex-col divide-y divide-borda">
+        {meses.toReversed().map((m) => {
+          const chave = `${m.ano}-${m.mes}`
+          const investido = m.investimentos.aplicado - m.investimentos.resgatado
+          return (
+            <li key={chave} className="flex items-center gap-3 py-3">
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="flex flex-wrap items-center gap-2 font-medium">
+                  {formatarMesCurto(m.ano, m.mes)}
+                  {destaque.melhor === chave && <Selo tipo="melhor" />}
+                  {destaque.pior === chave && <Selo tipo="pior" />}
+                </span>
+                <span className="text-sm text-texto-suave tabular-nums">
+                  {formatarMoedaComSinal(m.entradas, 'entrada')} · {formatarMoedaComSinal(m.saidas, 'saida')}
+                </span>
+                {investido !== 0 && (
+                  <span className="text-sm text-texto-suave tabular-nums">
+                    {investido > 0 && 'investiu '}
+                    <Investido valor={investido} />
+                  </span>
+                )}
+              </span>
+              <span className="flex shrink-0 flex-col items-end">
+                <span className="text-sm text-texto-suave">{m.resultado < 0 ? 'Faltou' : 'Sobrou'}</span>
+                <span className={`font-semibold tabular-nums ${m.resultado < 0 ? 'text-saida' : 'text-entrada'}`}>{formatarMoeda(Math.abs(m.resultado))}</span>
+              </span>
+              {edicao?.aoApagarMes && (
+                <button
+                  type="button"
+                  aria-label={`Apagar ${formatarMesCurto(m.ano, m.mes)}`}
+                  onClick={() => edicao.aoApagarMes?.({ ano: m.ano, mes: m.mes })}
+                  className="grid size-10 shrink-0 place-items-center rounded-full text-texto-suave"
+                >
+                  <Trash2 aria-hidden className="size-4" />
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
 function Selo({ tipo }: { tipo: 'melhor' | 'pior' }) {
   const melhor = tipo === 'melhor'
   return (
@@ -302,6 +388,7 @@ export function Investimentos() {
         sobretitulo={periodoDosMeses(resumo.meses)}
         titulo="Investimentos"
         descricao="Onde o dinheiro está, entre renda fixa e variável, e o que a B3 pagou de proventos."
+        sozinho={!comMovimento}
       />
       {comMovimento ? (
         <InvestimentosDoPeriodo meses={resumo.meses} transacoes={resumo.transacoes} carteira={resumo.carteira} />
@@ -365,6 +452,7 @@ export function CartaoDeCredito() {
         sobretitulo={faturas.length === 1 ? '1 fatura' : `${faturas.length} faturas`}
         titulo="Cartões"
         descricao="Clique numa fatura para ver categorias e lançamentos. O pagamento é procurado no extrato da conta pelo valor e pela data."
+        sozinho={faturas.length === 0}
       />
       {faturas.length === 0 ? (
         <SemDados>Nenhuma fatura incluída. Use "Incluir extrato" e escolha o PDF da fatura do Inter, prints da fatura aberta ou o CSV da fatura do Nubank.</SemDados>
@@ -399,12 +487,13 @@ export function Relatorio() {
         sobretitulo="Fechamento"
         titulo="Relatório"
         descricao="O fechamento do mês em PDF, para guardar, compartilhar ou receber por e-mail."
+        sozinho
       />
       <section aria-label="PDF do fechamento" className={`${cartao} md:grid md:grid-cols-[1fr_auto] md:gap-8`}>
         <div className="flex flex-col gap-6">
           {dados.meses.length > 1 ? (
             <span className="flex flex-col items-start gap-2">
-              <label htmlFor={idSeletor} className="text-sm font-medium tracking-wider text-texto-suave uppercase">
+              <label htmlFor={idSeletor} className="titulo-do-cartao">
                 Mês do relatório
               </label>
               <Seletor id={idSeletor} value={escolhido} onChange={(e) => setEscolhido(Number(e.target.value))} className="w-full sm:w-64">
@@ -418,15 +507,15 @@ export function Relatorio() {
           ) : (
             <h2 className="text-2xl font-semibold tracking-tight">{formatarMes(mes.ano, mes.mes)}</h2>
           )}
-          <dl className="flex flex-col divide-y divide-borda rounded-xl bg-fundo px-4">
+          <dl className="azul flex flex-col divide-y divide-borda rounded-2xl px-4">
             <NumeroDoRelatorio rotulo="Entrou" icone={ArrowDownLeft} valor={formatarMoedaComSinal(mes.entradas, 'entrada')} cor="text-entrada" />
             <NumeroDoRelatorio rotulo="Saiu" icone={ArrowUpRight} valor={formatarMoedaComSinal(mes.saidas, 'saida')} cor="text-saida" />
             <NumeroDoRelatorio rotulo="Sobrou" icone={Equal} valor={formatarMoedaComSinal(mes.resultado, mes.resultado >= 0 ? 'entrada' : 'saida')} />
           </dl>
-          <DivisaoDasSaidas porMeio={mes.saidasPorMeio} />
+          <DivisaoDasSaidas porMeio={mes.saidasPorMeio} faturaPaga={mes.faturaPaga} />
         </div>
         <div className="flex flex-col gap-4 border-borda pt-6 max-md:border-t md:border-l md:pt-0 md:pl-8">
-          <h3 className="text-sm font-medium tracking-wider text-texto-suave uppercase">O que vai no PDF</h3>
+          <h3 className="titulo-do-cartao">O que vai no PDF</h3>
           <ul className="flex flex-col gap-2">
             {itensDoPdf.map((item) => (
               <li key={item} className="flex items-center gap-2">
@@ -499,10 +588,10 @@ export function Perfil() {
   return (
     <>
       <CabecalhoDaSecao sobretitulo="Conta" titulo="Seu perfil" descricao="Quem está conectado e o que você faz com os seus dados." />
-      <section aria-label="Quem está conectado" className={`${cartao} sm:flex-row sm:items-center sm:gap-6`}>
+      <section aria-label="Quem está conectado" className="azul flex flex-col gap-4 max-sm:faixa max-sm:faixa-final max-sm:-mt-[1.125rem] max-sm:items-center max-sm:text-center sm:flex-row sm:items-center sm:gap-6 sm:rounded-3xl sm:p-6">
         <Avatar pessoa={conta} tamanho="size-20" />
-        <span className="flex min-w-0 flex-col gap-1">
-          <span className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+        <span className="flex max-w-full min-w-0 flex-col gap-1">
+          <span className="flex items-center gap-2 text-2xl max-sm:justify-center font-semibold tracking-tight">
             {conta.nome}
             {conta.dono && (
               <span className="flex items-center gap-1 rounded-full bg-primaria-suave px-2 py-0.5 text-xs font-medium text-primaria">

@@ -28,6 +28,14 @@
 
   --color-primaria-suave: #dde6f5;
 
+  /* O topo da Visão geral no celular: azul da marca com texto claro, igual nos dois temas. */
+  --color-topo: #0f2147;
+  --color-topo-claro: #1b3363;
+  --color-sobre-topo: #eef2f8;
+  --color-sobre-topo-suave: #d3def2;
+  /* O fundo da página, para o que mora dentro do azul e precisa dele. */
+  --color-pagina: #f5f7fa;
+
   /* Identifica o banco; igual nos dois temas. */
   --color-inter: #f57600;
   --color-inter-texto: #1a1410;
@@ -67,6 +75,7 @@
   :root[data-tema='escuro'] {
     color-scheme: dark;
     --color-fundo: #0f0f10;
+    --color-pagina: #0f0f10;
     --color-superficie: #19191a;
     --color-borda: #2a2b2d;
     --color-texto: #ecf0f5;
@@ -126,6 +135,66 @@
   }
 }
 
+/* Bloco azul com o número principal: troca os tokens, e tudo o que está dentro clareia junto, nos dois temas. */
+@utility azul {
+  --color-fundo: var(--color-topo);
+  --color-superficie: var(--color-topo-claro);
+  --color-borda: color-mix(in oklab, var(--color-sobre-topo) 18%, transparent);
+  --color-texto: var(--color-sobre-topo);
+  --color-texto-suave: var(--color-sobre-topo-suave);
+  --color-primaria: var(--color-sobre-topo);
+  --color-primaria-texto: var(--color-topo);
+  --color-primaria-suave: var(--color-topo-claro);
+  --color-entrada: #93f0c6;
+  --color-saida: #ffc9c3;
+  --color-atencao: #ffe08a;
+  background: var(--color-topo);
+  color: var(--color-sobre-topo);
+}
+
+/* Um pedaço do topo do celular, de ponta a ponta. Pedaços seguidos se encostam com -mt-[1.125rem]: o vão de 1rem e uma sobra, para não aparecer um fio entre eles. */
+@utility faixa {
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  background: var(--color-topo);
+}
+
+/* O último pedaço do topo: a folha com o resto da tela sobe por cima, de cantos redondos. */
+@utility faixa-final {
+  position: relative;
+  padding-bottom: 2rem;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: -0.75rem;
+    height: 1.5rem;
+    border-radius: 1.5rem 1.5rem 0 0;
+    background: var(--color-pagina);
+  }
+}
+
+/* Na entrada da tela o conteúdo sobe de leve; isto cobre o vão que abre debaixo do cabeçalho. */
+@utility emenda-do-topo {
+  box-shadow: 0 -1.25rem 0 var(--color-topo);
+}
+
+/* O cabeçalho do site por cima do topo azul: só os ícones à mostra clareiam, não o menu que eles abrem. */
+@utility cabecalho-no-topo {
+  @media (max-width: 639px) {
+    border-color: transparent;
+    background: var(--color-topo);
+    color: var(--color-sobre-topo);
+
+    & [data-acoes] > button,
+    & [data-acoes] > div > button,
+    & [data-logo] {
+      color: var(--color-sobre-topo);
+    }
+  }
+}
+
 /* Esqueleto do carregamento: um brilho que passa devagar, parado para quem pede menos movimento. */
 @utility esqueleto {
   background: linear-gradient(
@@ -158,6 +227,38 @@
   :root[data-valores='ocultos'] .recharts-tooltip-wrapper {
     filter: blur(8px);
     user-select: none;
+  }
+}
+
+/* Título de cartão: discreto em caixa alta no computador; no celular, nome comum e legível, como nos apps. */
+@utility titulo-do-cartao {
+  font-weight: 600;
+
+  @media (min-width: 640px) {
+    color: var(--color-texto-suave);
+    font-size: 0.875rem;
+    line-height: calc(1.25 / 0.875);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+}
+
+/* O ícone das listas: redondo e maior no celular, para o toque; quadrado discreto no computador. */
+@utility icone-da-lista {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--color-borda);
+  border-radius: 9999px;
+
+  @media (min-width: 640px) {
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 0;
+    border-radius: 0.5rem;
   }
 }
 

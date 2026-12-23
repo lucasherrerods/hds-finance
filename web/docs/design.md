@@ -65,19 +65,28 @@ Nenhuma regra é obrigatória: quebre qualquer uma quando houver um bom motivo. 
 | Texto (24, 25, 26) | Corpo de 16px, até 60ch. Título com `tracking` negativo, rótulo em caixa alta com `tracking-wider`. | |
 | Fonte (27) | Só a Inter, hospedada no próprio site. | `@fontsource-variable/inter` |
 | Peso visual (22) | Na linha: ícone e nome à esquerda, valor em negrito à direita. | listas e tabelas |
-| Conteúdo que importa (5) | Nome de categoria e valor em dinheiro nunca são cortados: o nome quebra a linha. Só a descrição longa pode ter reticências, com o texto inteiro no `title`. | `PrincipaisCategorias` |
+| Conteúdo que importa (5) | Nome de categoria e valor em dinheiro nunca são cortados: o nome quebra a linha. Só a descrição longa pode ter reticências, com o texto inteiro no `title`. | `PrincipaisCategorias`, `ListaNoCelular` |
 | Diálogo | Um componente só, sobre o `dialog` nativo. | `Dialogo` |
 
 As regras 1, 2, 4, 6, 7, 9 e 11 são conferidas por `src/shared/styles/tokens.test.ts`. O PDF usa as mesmas cores, em `CoresDoRelatorio.cs`.
+
+## O bloco azul
+
+O número principal de cada tela mora num bloco azul (`azul`), nos dois tamanhos: no celular ele é o topo da tela; no computador, um bloco de cantos de 24px. A classe troca os tokens, então o que está dentro usa as cores de sempre (`text-texto`, `text-entrada`) e clareia sozinho. Um por tela, sem degradê. Gráfico colorido dentro dele leva `bg-pagina` atrás, e painel que abre por cima da tela fica fora dele.
 
 ## No celular
 
 Abaixo de 640px, o painel mostra o mesmo com menos peso:
 
+- **Um destaque por tela:** o número principal vem grande, num topo azul liso, de ponta a ponta, e o resto sobe numa folha por cima (`faixa` e `faixa-final`). A Visão geral junta o ritmo do mês e os atalhos (`TopoNoCelular`).
+- **Barra de baixo:** o botão do meio inclui ou troca o extrato, em todas as telas.
+- **Listas:** ícone redondo, nome com um detalhe embaixo e valor à direita (`icone-da-lista`), direto no fundo quando der. Tabela larga vira lista.
+- **Abas:** uma faixa só, dividindo a largura (`Abas`).
+- **Título de cartão:** sem caixa alta, em 16px (`titulo-do-cartao`).
 - **Escala:** tudo encolhe junto para 93,75%, texto e espaço, em porcentagem para respeitar o tamanho de letra do aparelho. Campo de formulário continua com 16px, porque abaixo disso o iPhone dá zoom na página.
 - **Menos molduras:** cartão com `p-4`, evitando bloco com fundo dentro de cartão. Números que se comparam são linhas ou colunas de um cartão só (`GrupoDeNumeros`), não um cartão cada.
 - **Sem repetir:** um número aparece uma vez por tela. O que já está no alto some dos blocos de baixo.
-- **O dia a dia primeiro:** a lista de transações vem agrupada por dia, e as análises da Visão geral abrem com um toque.
+- **O dia a dia primeiro:** a lista de transações vem agrupada por dia. A Visão geral não repete a lista: mostra o ritmo e o mapa de gastos já abertos.
 
 ## Exceções, e por quê
 

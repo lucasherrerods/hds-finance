@@ -1,6 +1,7 @@
 import { Check, Clock, Pencil, Plus, Repeat, TrendingUp, X } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { Dialogo, folhaNoCelular, formatarMoeda } from '../../shared'
+import { IconeDaCategoria, tomDaCategoria } from '../dashboard'
 import { definirRecorrente, removerRecorrente, type DefinicaoDeRecorrente, type Recorrente } from './api'
 
 type Props = {
@@ -34,7 +35,7 @@ export function RecorrentesDoMes({ recorrentes, aoMudar }: Props) {
     <section aria-label="Recorrentes" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
       <header className="flex items-start justify-between gap-4">
         <span className="flex flex-col gap-1">
-          <h3 className="flex items-center gap-2 text-sm font-medium tracking-wider text-texto-suave uppercase">
+          <h3 className="flex items-center gap-2 titulo-do-cartao">
             <Repeat aria-hidden className="size-4 opacity-70" />
             Recorrentes
           </h3>
@@ -59,8 +60,11 @@ export function RecorrentesDoMes({ recorrentes, aoMudar }: Props) {
           {recorrentes.map((r) => (
             <li key={r.descricao} aria-label={r.descricao} className="flex flex-col gap-2 border-t border-borda py-3 first:border-0">
               <span className="flex items-center gap-3">
+                <span className={`icone-da-lista ${tomDaCategoria(r.categoria)}`}>
+                  <IconeDaCategoria categoria={r.categoria} className="size-5 opacity-70 sm:size-4" />
+                </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate" title={r.descricao}>
+                  <span className="truncate font-medium" title={r.descricao}>
                     {r.descricao}
                   </span>
                   <span className="text-sm text-texto-suave">

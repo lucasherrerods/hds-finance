@@ -24,3 +24,9 @@
 - **O que se viu:** em 08/12/2026 falhou numa rodada da suíte inteira e passou na anterior; o arquivo sozinho passa, com e sem as mudanças do painel no celular.
 - **Suspeita:** a mesma dos itens acima: máquina carregada e espera sem folga.
 - **Próximo passo:** tratar junto com o `testTimeout` do primeiro item.
+
+## Aviso de chave repetida "Outros" no console
+- **Onde:** painel da demonstração com os dados fictícios, ao passar por Categorias, Evolução e Retrospectiva.
+- **O que se viu:** em 23/12/2026, o React avisou "Encountered two children with the same key" para "Outros", várias vezes.
+- **Suspeita:** `Rosca` ou `Distribuicao` junta as fatias pequenas em "Outros" quando já existe um grupo com esse nome.
+- **Próximo passo:** dar outra chave à fatia que junta as demais.

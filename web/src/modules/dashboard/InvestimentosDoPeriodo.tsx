@@ -29,7 +29,7 @@ const carteiraVazia: Carteira = { produtos: [], porMes: [], proventos: [], total
 const Espera = ({ altura }: { altura: string }) => <div aria-hidden className={`${altura} esqueleto rounded-2xl`} />
 
 const cartao = 'flex min-w-0 flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6'
-const tituloDoCartao = 'text-sm font-medium tracking-wider text-texto-suave uppercase'
+const tituloDoCartao = 'titulo-do-cartao'
 
 type Props = { meses: ResumoMensal[]; transacoes: TransacaoCategorizada[]; carteira?: Carteira }
 
@@ -43,16 +43,16 @@ export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraV
   const maior = resumo.maiorAplicacao
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4 sm:gap-8">
       <section
         aria-label="Aplicado hoje"
-        className="flex flex-col items-center gap-2 rounded-2xl border border-borda bg-linear-to-b from-primaria-suave to-superficie px-6 py-8 text-center"
+        className="azul flex flex-col items-center gap-2 max-sm:faixa max-sm:faixa-final max-sm:-mt-[1.125rem] pt-4 text-center sm:rounded-3xl sm:px-6 sm:py-8"
       >
         <span className="flex items-center gap-2 text-texto-suave">
           <PiggyBank aria-hidden className="size-4 opacity-70" />
           Aplicado hoje
         </span>
-        <span className="text-3xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:text-5xl">{formatarMoeda(totais.total)}</span>
+        <span className="text-4xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:text-5xl">{formatarMoeda(totais.total)}</span>
         <span className="max-w-[48ch] text-texto-suave">
           {resumo.taxaDeInvestimento !== null
             ? `${resumo.taxaDeInvestimento.toLocaleString('pt-BR')}% do que entrou no período foi guardado.`
@@ -244,7 +244,7 @@ function Movimentacao({ item }: { item: ItemDasMovimentacoes }) {
   if (item.tipo === 'troca') {
     return (
       <li className="flex items-center gap-3 border-b border-borda py-3 last:border-0">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-fundo">
+        <span className="icone-da-lista bg-fundo">
           <ArrowLeftRight aria-hidden className="size-4 opacity-70" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
@@ -264,7 +264,7 @@ function Movimentacao({ item }: { item: ItemDasMovimentacoes }) {
   const Icone = voltou ? ArrowDownLeft : ArrowUpRight
   return (
     <li className="flex items-center gap-3 border-b border-borda py-3 last:border-0">
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-fundo">
+      <span className="icone-da-lista bg-fundo">
         <Icone aria-hidden className="size-4 opacity-70" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">

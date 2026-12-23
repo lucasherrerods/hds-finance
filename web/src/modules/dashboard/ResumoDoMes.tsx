@@ -34,7 +34,7 @@ function Investimentos({ mes }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <h3 className="text-sm font-medium tracking-wider text-texto-suave uppercase">Investimentos</h3>
+      <h3 className="titulo-do-cartao">Investimentos</h3>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Valor rotulo="Aplicado no mês" icone={PiggyBank} texto={formatarMoeda(aplicado)} cor="text-texto" />
         <Valor rotulo="Resgatado no mês" icone={Undo2} texto={formatarMoeda(resgatado)} cor="text-texto" />

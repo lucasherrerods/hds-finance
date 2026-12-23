@@ -14,6 +14,7 @@ const bancoDo = (s: Saldo): NomeDoBanco => s.banco ?? 'Inter'
 export function SaldoDaConta({ saldos: todos }: { saldos: Saldo[] }) {
   const [escondidas, setEscondidas] = useState(lerContasEscondidas)
   const [escolhendo, setEscolhendo] = useState(false)
+  const [comContas, setComContas] = useState(false)
   const visiveis = todos.filter((s) => !escondidas.includes(bancoDo(s)))
   // Se o que estava escondido é tudo o que existe agora, mostra tudo de novo.
   const saldos = visiveis.length > 0 ? visiveis : todos
@@ -60,7 +61,7 @@ export function SaldoDaConta({ saldos: todos }: { saldos: Saldo[] }) {
   if (saldos.length === 1) {
     const [saldo] = saldos
     return (
-      <section aria-label="Saldo da conta" className="flex flex-wrap items-center gap-3 sm:gap-4 sm:rounded-2xl sm:border sm:border-borda sm:bg-superficie sm:p-6">
+      <section aria-label="Saldo da conta" className="flex flex-wrap items-center gap-3 rounded-2xl border border-borda bg-superficie p-4 sm:gap-4 sm:p-6">
         <IconeDoBanco banco={bancoDo(saldo)} />
         <div className="flex min-w-0 flex-1 flex-col sm:gap-1">
           <h2 className="text-sm text-texto-suave">
@@ -75,15 +76,29 @@ export function SaldoDaConta({ saldos: todos }: { saldos: Saldo[] }) {
 
   const total = saldos.reduce((soma, s) => soma + s.valor, 0)
   return (
-    <section aria-label="Saldo das contas" className="flex flex-col gap-4 sm:rounded-2xl sm:border sm:border-borda sm:bg-superficie sm:p-6">
+    <section aria-label="Saldo das contas" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-1 flex-col gap-1">
           <h2 className="text-sm text-texto-suave">Saldo nas contas</h2>
           <span className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">{formatarMoeda(total)}</span>
         </div>
+        {/* No celular, as contas ficam empilhadas e abrem com um toque. */}
+        <button
+          type="button"
+          aria-label={`Ver as ${saldos.length} contas`}
+          aria-expanded={comContas}
+          onClick={() => setComContas(!comContas)}
+          className="flex min-h-10 items-center rounded-full bg-fundo px-3 sm:hidden"
+        >
+          {saldos.map((s) => (
+            <span key={bancoDo(s)} className="-ml-1.5 rounded-md ring-2 ring-fundo first:ml-0">
+              <IconeDoBanco banco={bancoDo(s)} pequeno />
+            </span>
+          ))}
+        </button>
         {escolha}
       </div>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className={`${comContas ? 'grid' : 'hidden'} gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-3`}>
         {saldos.map((s) => (
           <li key={bancoDo(s)} className="flex items-center gap-3 rounded-xl bg-fundo p-3">
             <IconeDoBanco banco={bancoDo(s)} pequeno />

@@ -14,7 +14,7 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
 
   return (
     <section aria-label="Projeção do mês" className="flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-4 sm:gap-4 sm:p-6">
-      <h3 className="flex items-center gap-2 text-sm font-medium tracking-wider text-texto-suave uppercase">
+      <h3 className="flex items-center gap-2 titulo-do-cartao">
         <Telescope aria-hidden className="size-4 opacity-70" />
         Projeção do mês
       </h3>

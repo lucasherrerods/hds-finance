@@ -18,16 +18,16 @@ export function FaturasDoCartao({ faturas }: { faturas: Fatura[] }) {
   if (!maisNova) return null
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4 sm:gap-8">
       <section
         aria-label="Fatura mais recente"
-        className="flex flex-col items-center gap-2 rounded-2xl border border-borda bg-linear-to-b from-primaria-suave to-superficie px-6 py-8 text-center"
+        className="azul flex flex-col items-center gap-2 max-sm:faixa max-sm:faixa-final max-sm:-mt-[1.125rem] pt-4 text-center sm:rounded-3xl sm:px-6 sm:py-8"
       >
         <span className="flex items-center gap-2 text-texto-suave">
           <CreditCard aria-hidden className="size-4 opacity-70" />
           Fatura mais recente
         </span>
-        <span className="text-3xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:text-5xl">{formatarMoeda(valorDaFatura(maisNova))}</span>
+        <span className="text-4xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:text-5xl">{formatarMoeda(valorDaFatura(maisNova))}</span>
         <span className="text-texto-suave">{textoDoVencimento(maisNova)}</span>
         <Situacao fatura={maisNova} />
       </section>

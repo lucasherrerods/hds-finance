@@ -28,17 +28,14 @@ describe('no celular', () => {
     expect(screen.getAllByText(/09 out · Supermercado/)).toHaveLength(2)
   })
 
-  it('a visão geral mostra as últimas 5 transações e abre as análises com um toque', () => {
+  it('a visão geral já abre com o ritmo e o mapa de gastos, sem repetir a lista de transações', () => {
     const painel: Painel = {
       ano: 2026, mes: 10, gastoNoMes: 70, gastoNoMesAnterior: 0, variacaoPercentual: null, mediaDiaria: 10, maiorGasto: null, ritmo: [], mapaDeCalor: [], principaisCategorias: [],
       transacoesRecentes: Array.from({ length: 7 }, (_, i) => gasto('09', `Loja ${i}`)),
     }
     render(<PainelDoMes painel={painel} />)
 
-    expect(screen.getAllByText(/^Loja \d$/)).toHaveLength(5)
-    expect(screen.queryByRole('region', { name: 'Mapa de calor' })).not.toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: /ver ritmo e mapa/i }))
+    expect(screen.queryByText(/^Loja \d$/)).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Mapa de calor' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Ritmo de gastos' })).toBeInTheDocument()
   })

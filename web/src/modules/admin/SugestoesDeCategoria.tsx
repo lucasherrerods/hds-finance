@@ -17,7 +17,7 @@ type Estado =
   | { tipo: 'contando' }
   | { tipo: 'meses'; meses: MesSemCategoria[] }
   | { tipo: 'buscando' }
-  | { tipo: 'pronto'; sugestoes: SugestaoDeCategoria[] }
+  | { tipo: 'pronto'; iaRespondeu: boolean; mes?: string; sugestoes: SugestaoDeCategoria[] }
   | { tipo: 'erro'; mensagem: string; escolheu: boolean }
 
 const chaveDo = (m: MesSemCategoria) => `${m.ano}-${String(m.mes).padStart(2, '0')}`
@@ -49,15 +49,16 @@ export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar }
   async function sugerir(mes?: string) {
     setEstado({ tipo: 'buscando' })
     const resultado = await buscarSugestoes(mes)
-    setEstado(resultado.ok ? { tipo: 'pronto', sugestoes: resultado.sugestoes } : { tipo: 'erro', mensagem: resultado.mensagem, escolheu: true })
+    setEstado(resultado.ok ? { tipo: 'pronto', iaRespondeu: resultado.iaRespondeu, mes, sugestoes: resultado.sugestoes } : { tipo: 'erro', mensagem: resultado.mensagem, escolheu: true })
   }
 
   async function aplicar(sugestao: SugestaoDeCategoria) {
     const categoria = escolhas[sugestao.descricao] ?? sugestao.categoria
+    if (!categoria) return
     const resultado = await corrigirCategoria(sugestao.descricao, categoria)
     if (!resultado.ok) return setAviso(resultado.mensagem)
     setEstado((atual) =>
-      atual.tipo === 'pronto' ? { tipo: 'pronto', sugestoes: atual.sugestoes.filter((s) => s.descricao !== sugestao.descricao) } : atual,
+      atual.tipo === 'pronto' ? { ...atual, sugestoes: atual.sugestoes.filter((s) => s.descricao !== sugestao.descricao) } : atual,
     )
     aoAceitar?.(`"${sugestao.descricao}" agora é ${categoria} em todas, aqui e nas próximas importações.`)
   }
@@ -72,7 +73,7 @@ export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar }
       rotulo="Sugestões de categoria"
       aoFechar={aoFechar}
       entrada="baixo"
-      className={folhaNoCelular('sm:max-w-2xl')}
+      className={folhaNoCelular('sm:max-w-4xl')}
       cabecalho={
         <h2 className="flex items-center gap-2 text-2xl leading-tight font-bold tracking-[-0.02em]">
           <Lightbulb aria-hidden className="size-6 text-primaria" />
@@ -104,8 +105,19 @@ export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar }
       )}
       {estado.tipo === 'pronto' && estado.sugestoes.length === 0 && (
         <p role="status" className="text-texto-suave">
-          Nenhuma sugestão: tudo categorizado ou a IA não respondeu.
+          Nenhum gasto para categorizar aqui.
         </p>
+      )}
+      {estado.tipo === 'pronto' && !estado.iaRespondeu && estado.sugestoes.length > 0 && (
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p className="min-w-0 flex-1 basis-60">A IA não respondeu agora. Tente de novo ou escolha as categorias à mão.</p>
+          <button type="button" onClick={() => void sugerir(estado.mes)} className={botao}>
+            Tentar de novo
+          </button>
+        </div>
+      )}
+      {estado.tipo === 'pronto' && estado.iaRespondeu && estado.sugestoes.some((s) => !s.categoria) && (
+        <p className="text-sm text-texto-suave">Onde a IA não teve segurança, a categoria está em branco para você escolher.</p>
       )}
       {aviso && (
         <p role="alert" className="text-saida">
@@ -116,8 +128,8 @@ export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar }
         <ul className="flex flex-col divide-y divide-borda">
           {estado.sugestoes.map((s) => (
             <li key={s.descricao} className="flex flex-wrap items-center gap-3 py-3">
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-medium">{s.descricao}</span>
+              <span className="flex min-w-0 flex-1 basis-full flex-col sm:basis-0">
+                <span className="font-medium wrap-anywhere">{s.descricao}</span>
                 <span className="text-sm text-texto-suave">
                   {formatarMoeda(s.valor)}
                   {s.quantidade > 1 ? ` em ${s.quantidade} lançamentos` : ''}
@@ -125,10 +137,15 @@ export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar }
               </span>
               <select
                 aria-label={`Categoria para ${s.descricao}`}
-                value={escolhas[s.descricao] ?? s.categoria}
+                value={escolhas[s.descricao] ?? s.categoria ?? ''}
                 onChange={(e) => setEscolhas({ ...escolhas, [s.descricao]: e.target.value })}
                 className="h-10 max-w-full rounded-full border border-borda bg-fundo px-3 text-sm"
               >
+                {!s.categoria && (
+                  <option value="" disabled>
+                    Escolha a categoria
+                  </option>
+                )}
                 {agrupadas && agrupadas.length > 0
                   ? agrupadas.map((g) => (
                       <optgroup key={g.nome} label={g.nome}>
@@ -139,7 +156,7 @@ export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar }
                     ))
                   : escolhiveis.map((c) => <option key={c}>{c}</option>)}
               </select>
-              <button type="button" onClick={() => void aplicar(s)} className={botao} aria-label={`Aplicar para ${s.descricao}`}>
+              <button type="button" onClick={() => void aplicar(s)} disabled={!(escolhas[s.descricao] ?? s.categoria)} className={botao} aria-label={`Aplicar para ${s.descricao}`}>
                 <Check aria-hidden className="size-4" />
                 Aplicar
               </button>

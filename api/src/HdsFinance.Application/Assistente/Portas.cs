@@ -28,7 +28,8 @@ public sealed class MemoriaDoAssistente
     private const int Limite = 200;
     private readonly ConcurrentDictionary<string, string> _respostas = new();
 
-    public async Task<string?> ObterAsync(IAssistente assistente, string instrucoes, string pedido, bool json, CancellationToken cancelamento)
+    /// <summary>A resposta que não é aproveitável volta para quem pediu, mas não fica guardada.</summary>
+    public async Task<string?> ObterAsync(IAssistente assistente, string instrucoes, string pedido, bool json, CancellationToken cancelamento, Func<string, bool>? aproveitavel = null)
     {
         var chave = $"{json}\n{instrucoes}\n{pedido}";
         if (_respostas.TryGetValue(chave, out var guardada))
@@ -37,7 +38,7 @@ public sealed class MemoriaDoAssistente
         }
 
         var resposta = await assistente.GerarAsync(instrucoes, pedido, json, cancelamento);
-        if (resposta is not null)
+        if (resposta is not null && aproveitavel?.Invoke(resposta) != false)
         {
             if (_respostas.Count >= Limite)
             {

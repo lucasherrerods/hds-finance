@@ -12,7 +12,7 @@ public class SugerirCategoriasTestes
         new(new DateOnly(2026, 10, 3), -50m, "Supermercado Exemplo", TipoDeTransacao.Comum),
     ];
 
-    private static Task<IReadOnlyList<SugestaoDeCategoria>> SugerirAsync(IAssistente assistente) =>
+    private static Task<SugestoesDeCategoria> SugerirAsync(IAssistente assistente) =>
         new SugerirCategorias(assistente, new MemoriaDoAssistente(), Categorizador.Padrao).ExecutarAsync(Transacoes);
 
     [Fact]
@@ -32,15 +32,49 @@ public class SugerirCategoriasTestes
             "{\"sugestoes\":[{\"descricao\":\"Pagamento XPTO\",\"categoria\":\"Jogos\"}," +
             "{\"descricao\":\"Outra\",\"categoria\":\"Jogos\"},{\"descricao\":\"Pagamento XPTO\",\"categoria\":\"Inventada\"}]}"));
 
-        sugestoes.Should().ContainSingle().Which.Should().Be(new SugestaoDeCategoria("Pagamento XPTO", "Jogos", 1, 30m));
+        sugestoes.Itens.Should().ContainSingle().Which.Should().Be(new SugestaoDeCategoria("Pagamento XPTO", "Jogos", 1, 30m));
     }
 
     [Theory]
     [InlineData(null)]
     [InlineData("não é json")]
     [InlineData("[1,2]")]
-    public async Task Resposta_ruim_vira_lista_vazia(string? resposta) =>
-        (await SugerirAsync(new AssistenteFalso(resposta))).Should().BeEmpty();
+    [InlineData("{\"outra\":[]}")]
+    public async Task Sem_resposta_da_ia_avisa_e_devolve_os_gastos_para_escolher_a_mao(string? resposta)
+    {
+        var sugestoes = await SugerirAsync(new AssistenteFalso(resposta));
+
+        sugestoes.IaRespondeu.Should().BeFalse();
+        sugestoes.Itens.Should().Equal(new SugestaoDeCategoria("Pagamento XPTO", null, 1, 30m));
+    }
+
+    [Fact]
+    public async Task O_que_a_ia_nao_soube_continua_na_lista_sem_categoria()
+    {
+        var sugestoes = await SugerirAsync(new AssistenteFalso("{\"sugestoes\":[]}"));
+
+        sugestoes.IaRespondeu.Should().BeTrue();
+        sugestoes.Itens.Should().Equal(new SugestaoDeCategoria("Pagamento XPTO", null, 1, 30m));
+    }
+
+    [Fact]
+    public async Task Aceita_descricao_e_categoria_com_caixa_e_espacos_diferentes()
+    {
+        var sugestoes = await SugerirAsync(new AssistenteFalso(
+            "{\"sugestoes\":[{\"descricao\":\"PAGAMENTO  xpto\",\"categoria\":\"jogos\"}]}"));
+
+        sugestoes.Itens.Should().Equal(new SugestaoDeCategoria("Pagamento XPTO", "Jogos", 1, 30m));
+    }
+
+    [Fact]
+    public async Task Resposta_quebrada_nao_fica_guardada_e_a_proxima_tentativa_pergunta_de_novo()
+    {
+        var assistente = new AssistenteEmFila("não é json", "{\"sugestoes\":[{\"descricao\":\"Pagamento XPTO\",\"categoria\":\"Jogos\"}]}");
+        var sugerir = new SugerirCategorias(assistente, new MemoriaDoAssistente(), Categorizador.Padrao);
+
+        (await sugerir.ExecutarAsync(Transacoes)).IaRespondeu.Should().BeFalse();
+        (await sugerir.ExecutarAsync(Transacoes)).Itens.Single().Categoria.Should().Be("Jogos");
+    }
 
     private static readonly Transacao[] DeDoisMeses =
     [

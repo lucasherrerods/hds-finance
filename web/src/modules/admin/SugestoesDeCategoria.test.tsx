@@ -13,6 +13,7 @@ const grupos = [
 beforeEach(() => {
   vi.mocked(api.buscarSugestoes).mockResolvedValue({
     ok: true,
+    iaRespondeu: true,
     sugestoes: [{ descricao: 'Pagamento XPTO', categoria: 'Jogos', quantidade: 2, valor: 30 }],
   })
   vi.mocked(api.buscarMesesSemCategoria).mockResolvedValue({
@@ -87,12 +88,44 @@ describe('SugestoesDeCategoria', () => {
     await vi.waitFor(() => expect(api.corrigirCategoria).toHaveBeenCalledWith('Pagamento XPTO', 'Lojas'))
   })
 
-  it('sem sugestões, avisa', async () => {
-    vi.mocked(api.buscarSugestoes).mockResolvedValue({ ok: true, sugestoes: [] })
+  it('o que a IA não soube aparece para escolher à mão', async () => {
+    vi.mocked(api.buscarSugestoes).mockResolvedValue({
+      ok: true,
+      iaRespondeu: true,
+      sugestoes: [{ descricao: 'Pagamento XPTO', categoria: null, quantidade: 1, valor: 30 }],
+    })
     abrir()
     await escolher(/todos os meses/i)
 
-    expect(await screen.findByText(/Nenhuma sugestão/)).toBeInTheDocument()
+    const aplicar = await screen.findByRole('button', { name: 'Aplicar para Pagamento XPTO' })
+    expect(aplicar).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Categoria para Pagamento XPTO'), { target: { value: 'Lojas' } })
+    fireEvent.click(aplicar)
+
+    await vi.waitFor(() => expect(api.corrigirCategoria).toHaveBeenCalledWith('Pagamento XPTO', 'Lojas'))
+  })
+
+  it('quando a IA não responde, avisa, mostra os gastos e tenta de novo no mesmo mês', async () => {
+    vi.mocked(api.buscarSugestoes).mockResolvedValue({
+      ok: true,
+      iaRespondeu: false,
+      sugestoes: [{ descricao: 'Pagamento XPTO', categoria: null, quantidade: 1, valor: 30 }],
+    })
+    abrir()
+    await escolher(/novembro de 2026/i)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/IA não respondeu/)
+    expect(screen.getByText('Pagamento XPTO')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    await vi.waitFor(() => expect(vi.mocked(api.buscarSugestoes).mock.calls).toEqual([['2026-11'], ['2026-11']]))
+  })
+
+  it('sem sugestões, avisa', async () => {
+    vi.mocked(api.buscarSugestoes).mockResolvedValue({ ok: true, iaRespondeu: true, sugestoes: [] })
+    abrir()
+    await escolher(/todos os meses/i)
+
+    expect(await screen.findByText(/Nenhum gasto para categorizar/)).toBeInTheDocument()
     expect(api.buscarSugestoes).toHaveBeenCalledWith(undefined)
   })
 })

@@ -266,7 +266,8 @@ export async function buscarAnalise(mes: MesDoFechamento): Promise<{ ok: true; a
   return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível analisar o mês.') }
 }
 
-export type SugestaoDeCategoria = { descricao: string; categoria: string; quantidade: number; valor: number }
+/** Categoria nula: a IA não soube classificar, e a pessoa escolhe à mão. */
+export type SugestaoDeCategoria = { descricao: string; categoria: string | null; quantidade: number; valor: number }
 
 export type MesSemCategoria = { ano: number; mes: number; quantidade: number }
 
@@ -282,12 +283,12 @@ export async function buscarMesesSemCategoria(): Promise<{ ok: true; meses: MesS
 }
 
 /** Sem mês ("AAAA-MM"), a IA olha todos os meses. */
-export async function buscarSugestoes(mes?: string): Promise<{ ok: true; sugestoes: SugestaoDeCategoria[] } | Falha> {
+export async function buscarSugestoes(mes?: string): Promise<{ ok: true; iaRespondeu: boolean; sugestoes: SugestaoDeCategoria[] } | Falha> {
   const resposta = await chamarAdmin(mes ? `/assistente/sugestoes?mes=${mes}` : '/assistente/sugestoes')
   if (!resposta) return falhaSemServidor
   if (resposta.ok) {
-    const corpo: unknown = await resposta.json().catch(() => null)
-    return { ok: true, sugestoes: Array.isArray(corpo) ? (corpo as SugestaoDeCategoria[]) : [] }
+    const corpo = (await resposta.json().catch(() => null)) as { iaRespondeu?: boolean; itens?: SugestaoDeCategoria[] } | null
+    return { ok: true, iaRespondeu: corpo?.iaRespondeu === true, sugestoes: corpo?.itens ?? [] }
   }
   return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível buscar as sugestões.') }
 }

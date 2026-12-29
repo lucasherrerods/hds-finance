@@ -3,7 +3,7 @@ import { useId, useState } from 'react'
 import { formatarMes, formatarMesCurto, formatarMoeda, IconeDoBanco, type NomeDoBanco } from '../../shared'
 import { Cartao } from './Cartao'
 import { DetalheDaFatura } from './DetalheDaFatura'
-import { bancoDaFatura, chaveDaFatura, janelaDeFaturas, mesDaFatura, textoDoVencimento, ultimaDeCadaBanco, valorDaFatura, type Fatura } from './faturas'
+import { bancoDaFatura, chaveDaFatura, janelaDeFaturas, mesDaFatura, textoDoVencimento, ultimaDeCadaBanco, valorDaFatura, vizinhasDaFatura, type Fatura } from './faturas'
 import { Seletor } from './Seletor'
 import { Seta } from './Seta'
 import { Situacao } from './Situacao'
@@ -45,7 +45,7 @@ export function FaturasDoCartao({ faturas }: { faturas: Fatura[] }) {
 
       <GraficoDeFaturas faturas={faturas} bancos={cartoes.map(bancoDaFatura)} aberta={aberta} aoAbrir={abrir} />
 
-      {emDetalhe && <DetalheDaFatura fatura={emDetalhe} aoFechar={() => setAberta(null)} />}
+      {emDetalhe && <DetalheDaFatura fatura={emDetalhe} {...vizinhasDaFatura(faturas, emDetalhe)} aoAbrir={abrir} aoFechar={() => setAberta(null)} />}
     </div>
   )
 }

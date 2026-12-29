@@ -1,10 +1,14 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Dialogo, formatarData, formatarMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco } from '../../shared'
 import { bancoDaFatura, mesDaFatura, textoDoVencimento, valorDaFatura, type Fatura } from './faturas'
 import { IconeDaCategoria } from './IconeDaCategoria'
+import { Seta } from './Seta'
 import { Situacao } from './Situacao'
 
+type Props = { fatura: Fatura; anterior?: Fatura; proxima?: Fatura; aoAbrir: (f: Fatura) => void; aoFechar: () => void }
+
 /** Painel lateral com uma fatura. O dialog nativo cuida do foco e do Esc. */
-export function DetalheDaFatura({ fatura, aoFechar }: { fatura: Fatura; aoFechar: () => void }) {
+export function DetalheDaFatura({ fatura, anterior, proxima, aoAbrir, aoFechar }: Props) {
   const [ano, mes] = mesDaFatura(fatura)
   const gastos = fatura.gastosPorCategoria ?? []
   const maior = Math.max(1, ...gastos.map((g) => g.valor))
@@ -27,10 +31,16 @@ export function DetalheDaFatura({ fatura, aoFechar }: { fatura: Fatura; aoFechar
         </>
       }
     >
-      <div className="flex flex-col gap-1 rounded-xl bg-fundo p-4">
-        <span className="text-sm text-texto-suave">Valor da fatura</span>
-        <span className="text-3xl font-bold tracking-tight tabular-nums">{formatarMoeda(valorDaFatura(fatura))}</span>
-        <Situacao fatura={fatura} />
+      <div className="flex items-center justify-between gap-2 rounded-xl bg-fundo p-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="text-sm text-texto-suave">Valor da fatura</span>
+          <span className="text-3xl font-bold tracking-tight tabular-nums">{formatarMoeda(valorDaFatura(fatura))}</span>
+          <Situacao fatura={fatura} />
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <Seta rotulo="Fatura anterior" icone={ChevronLeft} ativa={!!anterior} aoClicar={() => anterior && aoAbrir(anterior)} />
+          <Seta rotulo="Próxima fatura" icone={ChevronRight} ativa={!!proxima} aoClicar={() => proxima && aoAbrir(proxima)} />
+        </div>
       </div>
 
       {gastos.length > 0 && (

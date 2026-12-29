@@ -36,6 +36,20 @@ describe('FaturasDoCartao', () => {
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
+  it('no painel, as setas andam só pelas faturas do mesmo cartão', () => {
+    render(<FaturasDoCartao faturas={[fatura('2026-11-02'), fatura('2026-10-15', { banco: 'Nubank' }), fatura('2026-10-02')]} />)
+    fireEvent.click(screen.getByRole('button', { name: /cartão inter/i }))
+    expect(screen.getByRole('button', { name: 'Próxima fatura' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fatura anterior' }))
+
+    expect(screen.getByRole('dialog', { name: /fatura de outubro de 2026/i })).toHaveTextContent('Inter · Vencimento em 02/10/2026')
+    expect(screen.getByRole('button', { name: 'Fatura anterior' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima fatura' }))
+    expect(screen.getByRole('dialog', { name: /fatura de novembro de 2026/i })).toBeInTheDocument()
+  })
+
   it('diz se o pagamento foi encontrado, e cala quando não dá para saber', () => {
     const { rerender } = render(<FaturasDoCartao faturas={[fatura('2026-11-02', { paga: false })]} />)
     expect(screen.getAllByText('Pagamento não encontrado').length).toBeGreaterThan(0)

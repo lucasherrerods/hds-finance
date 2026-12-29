@@ -26,6 +26,21 @@ public class LeitorPosicaoB3Testes
     }
 
     [Fact]
+    public void Renda_fixa_que_so_tem_o_valor_de_fechamento_tambem_entra()
+    {
+        var planilha = PosicaoFicticia.Planilha(("Renda Fixa", [
+            ["Produto", "Valor Atualizado MTM", "Valor Atualizado CURVA", "Valor Atualizado FECHAMENTO"],
+            ["DEB - EMPRESA EXEMPLO", "-", "-", 250.5m],
+            ["CDB - BANCO EXEMPLO", "-", 100m, 99m],
+        ]));
+
+        var lida = (ResultadoDaLeituraDePosicao.Lida)_leitor.Ler(planilha, "arquivo.xlsx");
+
+        lida.Ativos.Select(a => a.Valor).Should().Equal(250.5m, 100m);
+        lida.SemValor.Should().Be(0);
+    }
+
+    [Fact]
     public void Aba_desconhecida_com_produtos_e_avisada()
     {
         object?[] cabecalho = ["Produto", "Valor Atualizado"];

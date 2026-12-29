@@ -18,7 +18,7 @@ public sealed partial class LeitorPosicaoB3 : ILeitorDePosicao
     private static readonly string[] AbasDeRendaVariavel = ["ACOES", "BDR", "ETF", "FUNDO", "FUNDOS"];
 
     // Na ordem de preferência: na renda fixa, o valor na curva é o que a corretora costuma mostrar.
-    private static readonly string[] ColunasDeValor = ["VALOR ATUALIZADO CURVA", "VALOR ATUALIZADO MTM", "VALOR ATUALIZADO", "VALOR LIQUIDO", "VALOR BRUTO"];
+    private static readonly string[] ColunasDeValor = ["VALOR ATUALIZADO CURVA", "VALOR ATUALIZADO MTM", "VALOR ATUALIZADO FECHAMENTO", "VALOR ATUALIZADO", "VALOR LIQUIDO", "VALOR BRUTO"];
 
     public ResultadoDaLeituraDePosicao Ler(byte[] conteudo, string nomeDoArquivo)
     {

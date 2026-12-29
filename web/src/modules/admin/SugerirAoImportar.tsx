@@ -23,7 +23,7 @@ export function SugerirAoImportar({ className = '' }: { className?: string }) {
   // Muda na hora e volta atrás se o servidor recusar.
   async function mudar(novo: boolean) {
     setLigado(novo)
-    const r = await definirPreferenciasDaIa(novo)
+    const r = await definirPreferenciasDaIa({ sugerirAoImportar: novo })
     setErro(r.ok ? null : r.mensagem)
     if (!r.ok) setLigado(!novo)
   }

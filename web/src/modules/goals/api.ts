@@ -11,7 +11,19 @@ export type DadosDoObjetivo = {
   prazo: string | null
   porMes: number | null
   tipo: TipoDeObjetivo
+  /** Os papéis de renda fixa vinculados: com algum, o guardado é o valor deles na posição da B3. */
+  titulos: string[]
+  /** Quanto da renda fixa do aporte vai para cá: com ele, o `porMes` é calculado pela api. */
+  percentualDaRendaFixa: number | null
+  links: LinkDoObjetivo[]
 }
+
+export type LinkDoObjetivo = { endereco: string; nome: string | null }
+
+export type TituloParaVincular = { titulo: string; nome: string; vencimento: string | null; valor: number; objetivoId: number | null }
+
+/** `rendaFixaPorMes` é nula sem posição da B3 ou sem extrato. */
+export type Vinculos = { titulos: TituloParaVincular[]; rendaFixaPorMes: number | null }
 
 export type Objetivo = DadosDoObjetivo & {
   id: number
@@ -33,6 +45,12 @@ export async function buscarObjetivos(): Promise<{ ok: true; objetivos: Objetivo
   if (!resposta) return { ok: false, mensagem: MENSAGEM_SEM_SERVIDOR }
   if (resposta.ok) return { ok: true, objetivos: (await resposta.json()) as Objetivo[] }
   return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível ler os objetivos.') }
+}
+
+/** Nulo quando não deu para saber: o objetivo continua editável à mão. */
+export async function buscarVinculos(): Promise<Vinculos | null> {
+  const resposta = await chamarAdmin('/objetivos/vinculos')
+  return resposta?.ok ? ((await resposta.json().catch(() => null)) as Vinculos | null) : null
 }
 
 /** Com id, muda o que existe; sem ele, cria. */

@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, PiggyBank, Trash2 } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { formatarData, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
-import type { Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
+import type { AtivoDaCarteira, Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
 import {
   agruparTrocas,
   ativosDaCarteira,
@@ -74,19 +74,19 @@ export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraV
         {ativosDaCarteira(carteira).length === 0 ? (
           <p className="text-texto-suave">Nenhum investimento reconhecido neste extrato.</p>
         ) : (
-          <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,14rem)_1fr] lg:gap-12">
+          <div className="grid items-start gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-12">
             <Suspense fallback={<Espera altura="mx-auto aspect-square w-full max-w-60 rounded-full" />}>
               <RoscaDasClasses carteira={carteira} />
             </Suspense>
             <ListaDeProdutos carteira={carteira} />
           </div>
         )}
-        <p className="text-sm text-texto-suave">
-          {valor
-            ? `Valores do arquivo da B3 de ${formatarData(valor.data)}. Para atualizar, inclua um novo.`
-            : 'O que foi aplicado menos o que voltou, sem cotação nem rendimento: o extrato não traz esses dados.'}
-          {!valor && aoApagarPosicao && ' Para ver quanto vale hoje, inclua o Excel de posição da Área do Investidor da B3.'}
-        </p>
+        {!valor && (
+          <p className="text-sm text-texto-suave">
+            O que foi aplicado menos o que voltou, sem cotação nem rendimento: o extrato não traz esses dados.
+            {aoApagarPosicao && ' Para ver quanto vale hoje, inclua o Excel de posição da Área do Investidor da B3.'}
+          </p>
+        )}
       </section>
 
       {ultimoMes && <ProventosPorMes proventos={carteira.proventos} referencia={ultimoMes} />}
@@ -167,41 +167,65 @@ function MesAMes({ meses }: { meses: ResumoMensal[] }) {
   )
 }
 
+const ATIVOS_POR_CLASSE = 6
+
+const porcento = (parte: number, total: number) => `${(total > 0 ? (parte / total) * 100 : 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
+
 function ListaDeProdutos({ carteira }: { carteira: Carteira }) {
   const ativos = ativosDaCarteira(carteira)
+  const totais = valoresDaCarteira(carteira)
   return (
-    <ul className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-6">
       {classes.map((c) => {
         const daClasse = ativos.filter((a) => a.classe === c.classe)
         if (daClasse.length === 0) return null
         return (
-          <li key={c.chave} className="flex flex-col gap-2">
-            <span className="flex items-center gap-2 text-sm font-medium">
+          <section key={c.chave} aria-label={c.rotulo} className="flex flex-col gap-2">
+            <h3 className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
               <span aria-hidden className="size-2.5 rounded-full" style={{ background: c.cor }} />
-              {c.rotulo}
-            </span>
-            <ul className="flex flex-col">
-              {daClasse.map((a, i) => {
-                const detalhes = [
-                  a.codigo && a.nome,
-                  a.codigo && a.quantidade !== null && `${a.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 8 })} un.`,
-                  carteira.valor && a.soNoExtrato && 'valor aplicado, fora da B3',
-                ].filter(Boolean)
-                return (
-                  <li key={`${a.codigo ?? a.nome}-${i}`} className="flex items-center justify-between gap-4 border-b border-borda py-2 last:border-0">
-                    <span className="flex min-w-0 flex-col">
-                      <span>{a.codigo ?? a.nome}</span>
-                      {detalhes.length > 0 && <span className="text-sm text-texto-suave">{detalhes.join(' · ')}</span>}
-                    </span>
-                    <span className="font-semibold whitespace-nowrap tabular-nums">{formatarMoeda(a.valor)}</span>
-                  </li>
-                )
-              })}
-            </ul>
-          </li>
+              <span className="font-semibold">{c.rotulo}</span>
+              <span className="text-sm text-texto-suave">{porcento(totais[c.chave], totais.total)}</span>
+              <span className="ml-auto font-semibold">{formatarMoeda(totais[c.chave])}</span>
+            </h3>
+            <AtivosDaClasse ativos={daClasse} total={totais.total} comPosicao={Boolean(carteira.valor)} />
+          </section>
         )
       })}
-    </ul>
+    </div>
+  )
+}
+
+/** Os maiores primeiro, em duas colunas quando cabe. O nome inteiro do ativo com código fica no `title`. */
+function AtivosDaClasse({ ativos, total, comPosicao }: { ativos: AtivoDaCarteira[]; total: number; comPosicao: boolean }) {
+  const [todos, setTodos] = useState(false)
+  const ordenados = ativos.toSorted((a, b) => b.valor - a.valor)
+  return (
+    <>
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-8 lg:grid-cols-2">
+        {(todos ? ordenados : ordenados.slice(0, ATIVOS_POR_CLASSE)).map((a, i) => {
+          const detalhes = [
+            a.codigo && a.quantidade !== null && `${a.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 8 })} un.`,
+            a.vencimento && `vence ${formatarData(a.vencimento)}`,
+            comPosicao && a.soNoExtrato && 'valor aplicado, fora da B3',
+            porcento(a.valor, total),
+          ].filter(Boolean)
+          return (
+            <li key={`${a.codigo ?? a.titulo ?? a.nome}-${i}`} title={a.codigo ? a.nome : undefined} className="flex items-center justify-between gap-4 border-t border-borda py-2">
+              <span className="flex min-w-0 flex-col">
+                <span className="leading-snug wrap-anywhere">{a.codigo ?? a.nome}</span>
+                <span className="text-sm text-texto-suave tabular-nums">{detalhes.join(' · ')}</span>
+              </span>
+              <span className="font-medium whitespace-nowrap tabular-nums">{formatarMoeda(a.valor)}</span>
+            </li>
+          )
+        })}
+      </ul>
+      {ativos.length > ATIVOS_POR_CLASSE && (
+        <button type="button" onClick={() => setTodos(!todos)} className="self-start font-medium text-primaria underline underline-offset-4">
+          {todos ? 'Mostrar menos' : `Ver todos (${ativos.length})`}
+        </button>
+      )}
+    </>
   )
 }
 

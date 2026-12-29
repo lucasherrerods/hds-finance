@@ -321,15 +321,19 @@ export async function buscarSugestoesAoImportar(): Promise<SugestoesAoImportar |
   return resposta?.ok ? ((await resposta.json().catch(() => null)) as SugestoesAoImportar | null) : null
 }
 
-export async function buscarPreferenciasDaIa(): Promise<{ ok: true; sugerirAoImportar: boolean } | Falha> {
+/** O que a pessoa deixou a IA receber. Tudo começa desligado. */
+export type PreferenciasDaIa = { sugerirAoImportar: boolean; explicarAporte: boolean }
+
+export async function buscarPreferenciasDaIa(): Promise<({ ok: true } & PreferenciasDaIa) | Falha> {
   const resposta = await chamarAdmin('/assistente/preferencias')
   if (!resposta) return falhaSemServidor
-  if (resposta.ok) return { ok: true, sugerirAoImportar: ((await resposta.json()) as { sugerirAoImportar: boolean }).sugerirAoImportar }
+  if (resposta.ok) return { ok: true, ...((await resposta.json()) as PreferenciasDaIa) }
   return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível ler esta preferência.') }
 }
 
-export const definirPreferenciasDaIa = (sugerirAoImportar: boolean) =>
-  ajustar('/assistente/preferencias', { sugerirAoImportar }, 'Não foi possível mudar esta preferência.')
+/** Só muda o que vier. */
+export const definirPreferenciasDaIa = (preferencias: Partial<PreferenciasDaIa>) =>
+  ajustar('/assistente/preferencias', preferencias, 'Não foi possível mudar esta preferência.')
 
 export type MensagemDoChat = { daPessoa: boolean; texto: string }
 

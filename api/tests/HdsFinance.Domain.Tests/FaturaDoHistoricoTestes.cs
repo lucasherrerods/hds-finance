@@ -104,6 +104,15 @@ public class FaturaDoHistoricoTestes
     }
 
     [Fact]
+    public void Aberta_vence_no_mes_seguinte_mesmo_quando_a_fechada_ainda_nao_venceu()
+    {
+        var faturas = Listar([.. Outubro.ParaTransacoes(), DoPrint(new DateOnly(2026, 9, 29), -30m)]);
+
+        faturas.Select(f => f.Vencimento).Should().Equal(new DateOnly(2026, 11, 2), new DateOnly(2026, 10, 2));
+        faturas[0].Aberta.Should().BeTrue();
+    }
+
+    [Fact]
     public void Sem_fatura_fechada_o_vencimento_previsto_e_o_mes_seguinte_a_ultima_compra()
     {
         Listar(DoPrint(new DateOnly(2026, 10, 10), -30m)).Single().Vencimento.Should().Be(new DateOnly(2026, 11, 10));

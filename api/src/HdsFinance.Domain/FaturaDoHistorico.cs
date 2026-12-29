@@ -39,10 +39,12 @@ public sealed record FaturaDoHistorico(
         {
             var ultimaCompra = compras.Max(c => c.Data);
             var vencimento = fechadas.FirstOrDefault(f => f.Banco == Banco.Inter)?.Vencimento ?? ultimaCompra;
-            while (vencimento <= ultimaCompra)
+            // Avança ao menos um mês: a última fechada pode ainda não ter vencido, e a aberta é sempre a seguinte.
+            do
             {
                 vencimento = vencimento.AddMonths(1);
             }
+            while (vencimento <= ultimaCompra);
 
             return new FaturaDoHistorico(
                 vencimento,

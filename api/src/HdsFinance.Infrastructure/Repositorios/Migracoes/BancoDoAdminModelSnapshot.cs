@@ -46,6 +46,46 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.ToTable("Aparelhos");
                 });
 
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.AtivoNaB3Salvo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Classe")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Codigo")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("Data")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Quantidade")
+                        .IsRequired()
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Valor")
+                        .IsRequired()
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("AtivosNaB3");
+                });
+
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.AvisoDesligado", b =>
                 {
                     b.Property<Guid>("UsuarioId")

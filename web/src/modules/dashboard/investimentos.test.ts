@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ResumoMensal } from '../import'
 import type { Carteira } from '../import'
-import { agruparTrocas, proventosDoPeriodo, movimentacoesDeInvestimento, resumoDosInvestimentos, totaisDaCarteira } from './investimentos'
+import { agruparTrocas, movimentacoesDeInvestimento, resumoDosInvestimentos, serieDeProventos, totaisDaCarteira } from './investimentos'
 
 function mes(numero: number, entradas: number, aplicado: number, resgatado: number): ResumoMensal {
   return {
@@ -25,8 +25,6 @@ describe('investimentos', () => {
       resgatado: 300,
       liquido: 1200,
       taxaDeInvestimento: 12,
-      mesesComAplicacao: 2,
-      maiorAplicacao: { ano: 2026, mes: 9, valor: 1000 },
     })
   })
 
@@ -75,33 +73,32 @@ describe('investimentos', () => {
   })
 })
 
-describe('proventosDoPeriodo', () => {
+describe('serieDeProventos', () => {
   const proventos = [
-    { data: '2025-12-15', ativo: 'ABCD11', valor: 3 },
-    { data: '2026-10-15', ativo: 'ABCD11', valor: 2.5 },
+    { data: '2024-12-15', ativo: 'ABCD11', valor: 3 },
     { data: '2026-11-09', ativo: 'ABCD11', valor: 2.5 },
     { data: '2026-11-16', ativo: 'WXYZ11', valor: 5.7 },
+    { data: '2027-01-04', ativo: 'WXYZ11', valor: 1 },
   ]
-  const referencia = { ano: 2026, mes: 11 }
 
-  it('no mês soma só o mês de referência, do maior para o menor', () => {
-    expect(proventosDoPeriodo(proventos, 'mes', referencia)).toEqual({
-      total: 8.2,
-      porAtivo: [
-        { ativo: 'WXYZ11', valor: 5.7 },
-        { ativo: 'ABCD11', valor: 2.5 },
-      ],
-    })
-  })
+  it('por mês vai até o de referência, atravessa o ano e mostra os vazios zerados', () => {
+    const serie = serieDeProventos(proventos, 'mes', { ano: 2027, mes: 1 }, 4)
 
-  it('no ano soma o ano de referência', () => {
-    expect(proventosDoPeriodo(proventos, 'ano', referencia).porAtivo).toEqual([
-      { ativo: 'WXYZ11', valor: 5.7 },
-      { ativo: 'ABCD11', valor: 5 },
+    expect(serie.map((p) => [p.rotulo, p.total])).toEqual([
+      ['out/26', 0],
+      ['nov/26', 8.2],
+      ['dez/26', 0],
+      ['jan/27', 1],
     ])
+    expect(serie[1].itens.map((p) => p.ativo)).toEqual(['WXYZ11', 'ABCD11'])
   })
 
-  it('em todos soma tudo', () => {
-    expect(proventosDoPeriodo(proventos, 'todos', referencia).total).toBe(13.7)
+  it('por ano começa no primeiro provento', () => {
+    expect(serieDeProventos(proventos, 'ano', { ano: 2027, mes: 1 }, 12).map((p) => [p.chave, p.total])).toEqual([
+      ['2024', 3],
+      ['2025', 0],
+      ['2026', 8.2],
+      ['2027', 1],
+    ])
   })
 })

@@ -173,6 +173,26 @@ public sealed class ObjetivoSalvo : IDoUsuario
     public TipoDeObjetivo Tipo { get; set; }
 }
 
+/// <summary>Um ativo da última posição da B3. Todas as linhas da conta são do mesmo arquivo.</summary>
+public sealed class AtivoNaB3Salvo : IDoUsuario
+{
+    public Guid UsuarioId { get; set; }
+
+    public int Id { get; set; }
+
+    public DateOnly Data { get; set; }
+
+    public required string Nome { get; set; }
+
+    public string? Codigo { get; set; }
+
+    public ClasseDeInvestimento Classe { get; set; }
+
+    public decimal Quantidade { get; set; }
+
+    public decimal Valor { get; set; }
+}
+
 /// <summary>Uma linha por conta. Sem ela, tudo desligado.</summary>
 public sealed class PreferenciaSalva : IDoUsuario
 {
@@ -213,6 +233,8 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
 
     public DbSet<ObjetivoSalvo> Objetivos => Set<ObjetivoSalvo>();
 
+    public DbSet<AtivoNaB3Salvo> AtivosNaB3 => Set<AtivoNaB3Salvo>();
+
     public DbSet<PreferenciaSalva> Preferencias => Set<PreferenciaSalva>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
@@ -240,6 +262,11 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
             o.HasIndex(x => x.UsuarioId);
             o.Property(x => x.Tipo).HasConversion<string>();
         });
+        modelo.Entity<AtivoNaB3Salvo>(a =>
+        {
+            a.HasIndex(x => x.UsuarioId);
+            a.Property(x => x.Classe).HasConversion<string>();
+        });
         modelo.Entity<PreferenciaSalva>().HasKey(p => p.UsuarioId);
         modelo.Entity<ExtratoImportado>().HasIndex(e => e.UsuarioId);
         modelo.Entity<ExtratoImportado>().Property(e => e.Banco).HasConversion<string>().HasDefaultValue(Banco.Inter).HasSentinel(Banco.Inter);
@@ -260,6 +287,7 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
         Filtrar<AparelhoDaConta>(modelo);
         Filtrar<AvisoDesligado>(modelo);
         Filtrar<ObjetivoSalvo>(modelo);
+        Filtrar<AtivoNaB3Salvo>(modelo);
         Filtrar<PreferenciaSalva>(modelo);
     }
 

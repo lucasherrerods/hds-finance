@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AdicionarExtrato } from './AdicionarExtrato'
 import { EnviarFechamento } from './EnviarFechamento'
 
-vi.mock('./api', () => ({ adicionarExtrato: vi.fn(), adicionarFatura: vi.fn(), enviarFechamento: vi.fn() }))
+vi.mock('./api', () => ({ adicionarExtrato: vi.fn(), adicionarFatura: vi.fn(), adicionarPosicao: vi.fn(), enviarFechamento: vi.fn() }))
 const api = await import('./api')
 
 afterEach(() => vi.resetAllMocks())
@@ -60,6 +60,21 @@ describe('AdicionarExtrato em lote', () => {
     expect(api.adicionarExtrato).toHaveBeenNthCalledWith(1, a, false)
     expect(api.adicionarExtrato).toHaveBeenNthCalledWith(2, b, true)
     expect(vi.mocked(api.adicionarFatura).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(api.adicionarExtrato).mock.invocationCallOrder[0])
+  })
+
+  it('manda o Excel da B3 como posição e diz o que ficou de fora', async () => {
+    vi.mocked(api.adicionarPosicao).mockResolvedValue({ ok: true, data: '2026-12-29', ativos: 4, semValor: 1, abasNaoLidas: ['Novidade'] })
+    const aoImportar = vi.fn()
+    render(<AdicionarExtrato aoImportar={aoImportar} />)
+
+    escolher([new File(['x'], 'posicao-2026-12-29.xlsx')])
+
+    await vi.waitFor(() =>
+      expect(aoImportar).toHaveBeenCalledWith(
+        'Posição da B3 de 29/12/2026 com 4 ativos. 1 sem valor no arquivo ficou de fora. Não li: Novidade.',
+      ),
+    )
+    expect(api.adicionarExtrato).not.toHaveBeenCalled()
   })
 
   it('pede a senha uma vez, tenta de novo e não a deixa na tela', async () => {

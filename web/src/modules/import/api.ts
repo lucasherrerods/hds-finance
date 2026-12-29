@@ -91,6 +91,21 @@ export type Carteira = {
   /** Cada provento da B3, em ordem de data. */
   proventos: { data: string; ativo: string; valor: number }[]
   totalDeProventos: number
+  /** Só na conta, com a posição da B3 incluída. */
+  valor?: ValorDaCarteira | null
+}
+
+/** Quanto a carteira valia na data do arquivo da B3. */
+export type ValorDaCarteira = { data: string; total: number; rendaFixa: number; rendaVariavel: number; ativos: AtivoDaCarteira[] }
+
+/** `soNoExtrato`: a B3 não trouxe, então o valor é o que foi aplicado. */
+export type AtivoDaCarteira = {
+  nome: string
+  codigo: string | null
+  classe: ClasseDeInvestimento
+  quantidade: number | null
+  valor: number
+  soNoExtrato: boolean
 }
 
 export type ResultadoDoEnvio = { ok: true; resumo: ResumoDoExtrato } | { ok: false; mensagem: string }

@@ -16,7 +16,7 @@ const detalhes = [
   },
   {
     titulo: 'O que a conta guarda',
-    texto: 'Nome, e-mail e foto do Google; as transações dos extratos e faturas que você incluir; as compras que você confirmar dos prints da fatura aberta (a imagem é lida no seu navegador e não é enviada); as categorias, limites, recorrentes e objetivos que você definir, e se quer sugestões de categoria ao importar; e, se criar, o token do atalho do iPhone, guardado só como resumo. Se ativar as notificações, guarda também o endereço e as chaves de cada aparelho, até você desativar ou sair da conta nele, e os tipos de aviso que você desligou. A sessão dura 7 dias num cookie que o JavaScript não lê. Nada disso é usado para outra coisa nem passado a ninguém, fora o que o assistente de IA recebe quando você o usa.',
+    texto: 'Nome, e-mail e foto do Google; as transações dos extratos e faturas que você incluir; as compras que você confirmar dos prints da fatura aberta (a imagem é lida no seu navegador e não é enviada); a última posição de investimentos da B3 que você incluir, com nome, código, quantidade e valor de cada ativo, sem corretora nem número de conta; as categorias, limites, recorrentes e objetivos que você definir, e se quer sugestões de categoria ao importar; e, se criar, o token do atalho do iPhone, guardado só como resumo. Se ativar as notificações, guarda também o endereço e as chaves de cada aparelho, até você desativar ou sair da conta nele, e os tipos de aviso que você desligou. A sessão dura 7 dias num cookie que o JavaScript não lê. Nada disso é usado para outra coisa nem passado a ninguém, fora o que o assistente de IA recebe quando você o usa.',
   },
   {
     titulo: 'Assistente de IA',

@@ -1,21 +1,18 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Coins, Flame, PiggyBank, Trophy, type LucideIcon } from 'lucide-react'
-import { motion } from 'motion/react'
-import { lazy, Suspense, useId, useState } from 'react'
-import { Barra, formatarData, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, PiggyBank, Trash2 } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
+import { formatarData, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
 import type { Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
-import { Abas } from './Abas'
 import {
   agruparTrocas,
-  proventosDoPeriodo,
-  type PeriodoDosProventos,
+  ativosDaCarteira,
   classes,
-  META_MENSAL,
   movimentacoesDeInvestimento,
   resumoDosInvestimentos,
-  sequenciaDeAplicacao,
   totaisDaCarteira,
+  valoresDaCarteira,
   type ItemDasMovimentacoes,
 } from './investimentos'
+import { ProventosPorMes } from './ProventosPorMes'
 
 // O Recharts só baixa quando há gráfico para mostrar.
 const graficos = () => import('./GraficoDeInvestimentos')
@@ -31,62 +28,68 @@ const Espera = ({ altura }: { altura: string }) => <div aria-hidden className={`
 const cartao = 'flex min-w-0 flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6'
 const tituloDoCartao = 'titulo-do-cartao'
 
-type Props = { meses: ResumoMensal[]; transacoes: TransacaoCategorizada[]; carteira?: Carteira }
+type Props = { meses: ResumoMensal[]; transacoes: TransacaoCategorizada[]; carteira?: Carteira; /** Só na conta, onde a posição da B3 fica guardada. */ aoApagarPosicao?: () => void }
 
 /** Onde o dinheiro está (renda fixa e variável, por produto), os proventos, a evolução e as movimentações. */
-export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraVazia }: Props) {
+export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraVazia, aoApagarPosicao }: Props) {
   const [todas, setTodas] = useState(false)
   const resumo = resumoDosInvestimentos(meses)
   const totais = totaisDaCarteira(carteira)
   const itens = agruparTrocas(movimentacoesDeInvestimento(transacoes))
   const visiveis = todas ? itens : itens.slice(0, POR_VEZ)
-  const maior = resumo.maiorAplicacao
+  const valor = carteira.valor
+  const ultimoMes = meses.at(-1)
+  const titulo = valor ? 'Vale hoje' : 'Aplicado hoje'
 
   return (
     <div className="flex flex-col gap-4 sm:gap-8">
       <section
-        aria-label="Aplicado hoje"
+        aria-label={titulo}
         className="flex flex-col items-center gap-2 pt-4 text-center azul faixa faixa-final encosta sm:grid sm:grid-cols-[1fr_auto] sm:items-end sm:gap-x-6 sm:text-left"
       >
         <span className="flex items-center gap-2 text-texto-suave">
           <PiggyBank aria-hidden className="size-4 opacity-70" />
-          Aplicado hoje
+          {titulo}
         </span>
-        <span className="text-4xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:col-start-1 sm:text-6xl">{formatarMoeda(totais.total)}</span>
+        <span className="text-4xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:col-start-1 sm:text-6xl">{formatarMoeda(valoresDaCarteira(carteira).total)}</span>
         <span className="max-w-[48ch] text-texto-suave sm:pb-1">
-          {resumo.taxaDeInvestimento !== null
+          {valor
+            ? `Pela posição da B3 de ${formatarData(valor.data)}. ${formatarMoeda(totais.total)} foram aplicados pela conta.`
+            : resumo.taxaDeInvestimento !== null
             ? `${resumo.taxaDeInvestimento.toLocaleString('pt-BR')}% do que entrou no período foi guardado.`
             : 'Somando renda fixa e variável.'}
         </span>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section aria-label="Onde está o dinheiro" className={cartao}>
+      <section aria-label="Onde está o dinheiro" className={cartao}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className={tituloDoCartao}>Onde está o dinheiro</h2>
-          {carteira.produtos.length === 0 ? (
-            <p className="text-texto-suave">Nenhum investimento reconhecido neste extrato.</p>
-          ) : (
-            <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,14rem)_1fr]">
-              <Suspense fallback={<Espera altura="mx-auto aspect-square w-full max-w-60 rounded-full" />}>
-                <RoscaDasClasses carteira={carteira} />
-              </Suspense>
-              <ListaDeProdutos carteira={carteira} />
-            </div>
+          {valor && aoApagarPosicao && (
+            <button type="button" onClick={aoApagarPosicao} className="flex items-center gap-2 text-sm text-texto-suave hover:text-texto">
+              <Trash2 aria-hidden className="size-4 opacity-70" />
+              Apagar posição
+            </button>
           )}
-          <p className="text-sm text-texto-suave">O que foi aplicado menos o que voltou, sem cotação nem rendimento: o extrato não traz esses dados.</p>
-        </section>
-
-        <div className="grid grid-cols-2 gap-4 content-start">
-          <SequenciaDeAplicacao meses={meses} />
-          <Numero
-            rotulo="Maior aplicação"
-            icone={Trophy}
-            valor={maior ? formatarMoeda(maior.valor) : '—'}
-            detalhe={maior ? formatarMesCurto(maior.ano, maior.mes) : undefined}
-          />
-          <Proventos carteira={carteira} referencia={meses.at(-1)} />
         </div>
-      </div>
+        {ativosDaCarteira(carteira).length === 0 ? (
+          <p className="text-texto-suave">Nenhum investimento reconhecido neste extrato.</p>
+        ) : (
+          <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,14rem)_1fr] lg:gap-12">
+            <Suspense fallback={<Espera altura="mx-auto aspect-square w-full max-w-60 rounded-full" />}>
+              <RoscaDasClasses carteira={carteira} />
+            </Suspense>
+            <ListaDeProdutos carteira={carteira} />
+          </div>
+        )}
+        <p className="text-sm text-texto-suave">
+          {valor
+            ? `Valores do arquivo da B3 de ${formatarData(valor.data)}. Para atualizar, inclua um novo.`
+            : 'O que foi aplicado menos o que voltou, sem cotação nem rendimento: o extrato não traz esses dados.'}
+          {!valor && aoApagarPosicao && ' Para ver quanto vale hoje, inclua o Excel de posição da Área do Investidor da B3.'}
+        </p>
+      </section>
+
+      {ultimoMes && <ProventosPorMes proventos={carteira.proventos} referencia={ultimoMes} />}
 
       {carteira.porMes.length > 1 && (
         <Suspense fallback={<Espera altura="h-[352px]" />}>
@@ -165,10 +168,11 @@ function MesAMes({ meses }: { meses: ResumoMensal[] }) {
 }
 
 function ListaDeProdutos({ carteira }: { carteira: Carteira }) {
+  const ativos = ativosDaCarteira(carteira)
   return (
     <ul className="flex flex-col gap-4">
       {classes.map((c) => {
-        const daClasse = carteira.produtos.filter((p) => p.classe === c.classe && p.aplicado > 0)
+        const daClasse = ativos.filter((a) => a.classe === c.classe)
         if (daClasse.length === 0) return null
         return (
           <li key={c.chave} className="flex flex-col gap-2">
@@ -177,66 +181,27 @@ function ListaDeProdutos({ carteira }: { carteira: Carteira }) {
               {c.rotulo}
             </span>
             <ul className="flex flex-col">
-              {daClasse.map((p) => (
-                <li key={p.nome} className="flex items-center justify-between gap-4 border-b border-borda py-2 last:border-0">
-                  <span>{p.nome}</span>
-                  <span className="font-semibold whitespace-nowrap tabular-nums">{formatarMoeda(p.aplicado)}</span>
-                </li>
-              ))}
+              {daClasse.map((a, i) => {
+                const detalhes = [
+                  a.codigo && a.nome,
+                  a.codigo && a.quantidade !== null && `${a.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 8 })} un.`,
+                  carteira.valor && a.soNoExtrato && 'valor aplicado, fora da B3',
+                ].filter(Boolean)
+                return (
+                  <li key={`${a.codigo ?? a.nome}-${i}`} className="flex items-center justify-between gap-4 border-b border-borda py-2 last:border-0">
+                    <span className="flex min-w-0 flex-col">
+                      <span>{a.codigo ?? a.nome}</span>
+                      {detalhes.length > 0 && <span className="text-sm text-texto-suave">{detalhes.join(' · ')}</span>}
+                    </span>
+                    <span className="font-semibold whitespace-nowrap tabular-nums">{formatarMoeda(a.valor)}</span>
+                  </li>
+                )
+              })}
             </ul>
           </li>
         )
       })}
     </ul>
-  )
-}
-
-const periodosDosProventos: { chave: PeriodoDosProventos; rotulo: string }[] = [
-  { chave: 'mes', rotulo: 'Mês' },
-  { chave: 'ano', rotulo: 'Ano' },
-  { chave: 'todos', rotulo: 'Todos' },
-]
-
-/** Rendimentos e dividendos pagos pela B3 no mês, no ano ou em todo o histórico, do ativo que mais pagou para o que menos pagou. */
-function Proventos({ carteira, referencia }: { carteira: Carteira; referencia?: { ano: number; mes: number } }) {
-  const [periodo, setPeriodo] = useState<PeriodoDosProventos>('mes')
-  const idDoPainel = useId()
-  const ultimo = carteira.proventos.at(-1)?.data
-  const base = referencia ?? (ultimo ? { ano: Number(ultimo.slice(0, 4)), mes: Number(ultimo.slice(5, 7)) } : { ano: 0, mes: 0 })
-  const { total, porAtivo } = proventosDoPeriodo(carteira.proventos, periodo, base)
-  const maior = porAtivo[0]?.valor ?? 0
-  return (
-    <section aria-label="Proventos" className={`col-span-2 ${cartao}`}>
-      <span className="flex items-center justify-between gap-4">
-        <span className="flex items-center gap-2 text-sm text-texto-suave">
-          <Coins aria-hidden className="size-4 opacity-70" />
-          Proventos recebidos
-        </span>
-        <span className="text-lg font-semibold tracking-tight text-entrada tabular-nums sm:text-2xl">{formatarMoeda(total)}</span>
-      </span>
-      <Abas
-        rotulo="Período dos proventos"
-        abas={periodosDosProventos}
-        selecionada={periodo}
-        aoSelecionar={(chave) => setPeriodo(chave as PeriodoDosProventos)}
-        idDoPainel={idDoPainel}
-      />
-      <div id={idDoPainel} role="tabpanel">
-        {porAtivo.length === 0 ? (
-          <p className="text-sm text-texto-suave">Nenhum rendimento ou dividendo da B3 nesse período.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {porAtivo.map((p) => (
-              <li key={p.ativo} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-sm">
-                <span className="font-medium">{p.ativo}</span>
-                <Barra fracao={p.valor / maior} cor="bg-entrada" aoAparecer />
-                <span className="tabular-nums">{formatarMoeda(p.valor)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
   )
 }
 
@@ -279,46 +244,5 @@ function Movimentacao({ item }: { item: ItemDasMovimentacoes }) {
         {formatarMoedaComSinal(t.valor, voltou ? 'entrada' : 'saida')}
       </span>
     </li>
-  )
-}
-
-function SequenciaDeAplicacao({ meses }: { meses: ResumoMensal[] }) {
-  const { atual, recorde } = sequenciaDeAplicacao(meses)
-  const acesa = atual > 0
-  return (
-    <div role="group" aria-label="Sequência de aplicação" className="flex min-w-0 flex-col gap-2 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
-      <span className="flex items-center gap-2 text-sm text-texto-suave">
-        <motion.span
-          aria-hidden
-          className={`inline-flex ${acesa ? 'text-calor-4' : 'opacity-40'}`}
-          animate={acesa ? { scale: [1, 1.15, 1], rotate: [0, -6, 4, 0] } : undefined}
-          transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          <Flame className="size-4" />
-        </motion.span>
-        Sequência
-      </span>
-      <span className="text-lg font-semibold tracking-tight tabular-nums sm:text-2xl">
-        {atual} {atual === 1 ? 'mês' : 'meses'}
-      </span>
-      <span className="text-sm text-texto-suave">
-        seguidos aplicando {formatarMoeda(META_MENSAL)}+{recorde > atual && ` · recorde ${recorde}`}
-      </span>
-    </div>
-  )
-}
-
-type NumeroProps = { rotulo: string; icone: LucideIcon; valor: string; detalhe?: string }
-
-function Numero({ rotulo, icone: Icone, valor, detalhe }: NumeroProps) {
-  return (
-    <div role="group" aria-label={rotulo} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
-      <span className="flex items-center gap-2 text-sm text-texto-suave">
-        <Icone aria-hidden className="size-4 shrink-0 opacity-70" />
-        {rotulo}
-      </span>
-      <span className="text-lg font-semibold tracking-tight tabular-nums sm:text-2xl">{valor}</span>
-      {detalhe && <span className="text-sm text-texto-suave">{detalhe}</span>}
-    </div>
   )
 }

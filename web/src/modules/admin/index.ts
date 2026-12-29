@@ -3,6 +3,7 @@ export {
   adicionarExtrato,
   apagarConta,
   apagarMes,
+  apagarPosicao,
   apagarTransacao,
   baixarMeusDados,
   buscarConta,

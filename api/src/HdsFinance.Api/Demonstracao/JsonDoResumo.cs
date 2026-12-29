@@ -30,7 +30,17 @@ public sealed record AnomaliaJson(string Tipo, string Chave, DateOnly Data, stri
 
 /// <summary>Valores aplicados líquidos (sem cotação nem rendimento). Classe é "RendaFixa" ou "RendaVariavel".</summary>
 public sealed record CarteiraJson(
-    IReadOnlyList<ProdutoJson> Produtos, IReadOnlyList<ClassesNoMesJson> PorMes, IReadOnlyList<ProventoJson> Proventos, decimal TotalDeProventos);
+    IReadOnlyList<ProdutoJson> Produtos, IReadOnlyList<ClassesNoMesJson> PorMes, IReadOnlyList<ProventoJson> Proventos, decimal TotalDeProventos)
+{
+    /// <summary>Só na conta, depois de incluir a posição da B3.</summary>
+    public ValorDaCarteiraJson? Valor { get; init; }
+}
+
+/// <summary>Quanto a carteira valia na data do arquivo da B3.</summary>
+public sealed record ValorDaCarteiraJson(DateOnly Data, decimal Total, decimal RendaFixa, decimal RendaVariavel, IReadOnlyList<AtivoJson> Ativos);
+
+/// <summary>SoNoExtrato: a B3 não trouxe, então Valor é o que foi aplicado.</summary>
+public sealed record AtivoJson(string Nome, string? Codigo, string Classe, decimal? Quantidade, decimal Valor, bool SoNoExtrato);
 
 public sealed record ProdutoJson(string Nome, string Classe, decimal Aplicado);
 
@@ -120,6 +130,20 @@ public static class JsonDoResumo
         c.PorMes.Select(m => new ClassesNoMesJson(m.Mes.Ano, m.Mes.Mes, m.RendaFixa, m.RendaVariavel)).ToList(),
         c.Proventos.Select(p => new ProventoJson(p.Data, p.Ativo, p.Valor)).ToList(),
         c.TotalDeProventos);
+
+    internal static CarteiraJson De(CarteiraDeInvestimentos carteira, PosicaoNaB3? posicao) => De(carteira) with
+    {
+        Valor = posicao is null ? null : De(ValorDaCarteira.Juntar(posicao, carteira)),
+    };
+
+    private static ValorDaCarteiraJson De(ValorDaCarteira v) => new(
+        v.Data, v.Total, v.RendaFixa, v.RendaVariavel,
+        [
+            .. v.Ativos.Select(De),
+            .. v.SoNoExtrato.Select(p => new AtivoJson(p.Nome, null, p.Classe.ToString(), null, p.Aplicado, true)),
+        ]);
+
+    internal static AtivoJson De(AtivoNaB3 a) => new(a.Nome, a.Codigo, a.Classe.ToString(), a.Quantidade, a.Valor, false);
 
     internal static MesJson De(ResumoMensal m) => new(
         m.Mes.Ano, m.Mes.Mes, m.Entradas, m.Saidas, m.Resultado,

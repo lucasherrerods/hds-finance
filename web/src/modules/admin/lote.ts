@@ -1,6 +1,17 @@
-import { adicionarExtrato, adicionarFatura, type DadosDaTransacao, type ResultadoDaFatura, type ResultadoDaImportacao } from './api'
+import { formatarData } from '../../shared'
+import { adicionarExtrato, adicionarFatura, adicionarPosicao, type DadosDaTransacao, type ResultadoDaFatura, type ResultadoDaImportacao } from './api'
 
-type Incluido = { ok: true; transacoesNovas: number; duplicadas: number; fechamento?: string; sobras?: DadosDaTransacao[] } | { ok: false; mensagem: string }
+type Incluido = { ok: true; transacoesNovas: number; duplicadas: number; fechamento?: string; sobras?: DadosDaTransacao[] } | { ok: true; posicao: string } | { ok: false; mensagem: string }
+
+type Posicao = Extract<Awaited<ReturnType<typeof adicionarPosicao>>, { ok: true }>
+
+/** Diz também o que ficou de fora, para o total não enganar. */
+function fraseDaPosicao({ data, ativos, semValor, abasNaoLidas }: Posicao) {
+  const partes = [`posição da B3 de ${formatarData(data)} com ${ativos} ${ativos === 1 ? 'ativo' : 'ativos'}.`]
+  if (semValor > 0) partes.push(`${semValor} sem valor no arquivo ${semValor === 1 ? 'ficou' : 'ficaram'} de fora.`)
+  if (abasNaoLidas.length > 0) partes.push(`Não li: ${abasNaoLidas.join(', ')}.`)
+  return partes.join(' ')
+}
 
 export type ArquivoIncluido = { arquivo: File; resultado: Incluido }
 
@@ -38,9 +49,15 @@ async function naoFechaMes(arquivo: File) {
 export async function incluirArquivos(arquivos: File[], senha: string): Promise<Lote> {
   const lote: Lote = { incluidos: [], semSenha: [] }
 
+  const posicoes = arquivos.filter((a) => /\.xlsx$/i.test(a.name))
+  for (const arquivo of posicoes) {
+    const resultado = await adicionarPosicao(arquivo)
+    lote.incluidos.push({ arquivo, resultado: resultado.ok ? { ok: true, posicao: fraseDaPosicao(resultado) } : resultado })
+  }
+
   const faturas: File[] = []
   const extratos: File[] = []
-  for (const arquivo of arquivos) ((await ehFatura(arquivo)) ? faturas : extratos).push(arquivo)
+  for (const arquivo of arquivos.filter((a) => !posicoes.includes(a))) ((await ehFatura(arquivo)) ? faturas : extratos).push(arquivo)
 
   for (const arquivo of faturas) {
     const resultado: ResultadoDaFatura = await adicionarFatura(arquivo, senha)

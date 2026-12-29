@@ -1,5 +1,5 @@
 import { formatarMesCurto } from '../../shared'
-import type { Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
+import type { AtivoDaCarteira, Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
 
 export type ResumoDosInvestimentos = {
   aplicado: number
@@ -7,8 +7,6 @@ export type ResumoDosInvestimentos = {
   liquido: number
   /** Quanto do que entrou no período foi para investimento, em %. Null sem entradas ou sem aplicação líquida. */
   taxaDeInvestimento: number | null
-  mesesComAplicacao: number
-  maiorAplicacao: { ano: number; mes: number; valor: number } | null
 }
 
 const centavos = (valor: number) => Math.round(valor * 100) / 100
@@ -19,15 +17,11 @@ export function resumoDosInvestimentos(meses: ResumoMensal[]): ResumoDosInvestim
   const resgatado = centavos(meses.reduce((s, m) => s + m.investimentos.resgatado, 0))
   const liquido = centavos(aplicado - resgatado)
   const entradas = meses.reduce((s, m) => s + m.entradas, 0)
-  const comAplicacao = meses.filter((m) => m.investimentos.aplicado > 0)
-  const maior = comAplicacao.toSorted((a, b) => b.investimentos.aplicado - a.investimentos.aplicado)[0]
   return {
     aplicado,
     resgatado,
     liquido,
     taxaDeInvestimento: entradas > 0 && liquido > 0 ? Math.round((liquido / entradas) * 1000) / 10 : null,
-    mesesComAplicacao: comAplicacao.length,
-    maiorAplicacao: maior ? { ano: maior.ano, mes: maior.mes, valor: maior.investimentos.aplicado } : null,
   }
 }
 
@@ -38,6 +32,17 @@ export const classes = [
 ] as const
 
 export type TotaisDaCarteira = { rendaFixa: number; rendaVariavel: number; total: number }
+
+/** O que mostrar na carteira: a posição da B3, quando há, ou o que o extrato diz que foi aplicado. */
+export function ativosDaCarteira(carteira: Carteira): AtivoDaCarteira[] {
+  return (
+    carteira.valor?.ativos ??
+    carteira.produtos.filter((p) => p.aplicado > 0).map((p) => ({ nome: p.nome, codigo: null, classe: p.classe, quantidade: null, valor: p.aplicado, soNoExtrato: true }))
+  )
+}
+
+/** Quanto a carteira vale pela posição da B3; sem ela, quanto foi aplicado. */
+export const valoresDaCarteira = (carteira: Carteira): TotaisDaCarteira => carteira.valor ?? totaisDaCarteira(carteira)
 
 /** Produto zerado (ou com resgate maior que o aplicado, pelo rendimento) não puxa a classe para baixo. */
 export function totaisDaCarteira(carteira: Carteira): TotaisDaCarteira {
@@ -81,46 +86,28 @@ export function movimentacoesDeInvestimento(transacoes: TransacaoCategorizada[])
   return transacoes.filter((t) => t.investimento && !t.noCartao).toSorted((a, b) => b.data.localeCompare(a.data))
 }
 
-/** Quanto aplicar por mês para a sequência contar. */
-export const META_MENSAL = 1500
+export type VisaoDosProventos = 'mes' | 'ano'
 
-const liquidoDo = (m: ResumoMensal) => centavos(m.investimentos.aplicado - m.investimentos.resgatado)
+export type ProventosDoPeriodo = { chave: string; rotulo: string; total: number; itens: Carteira['proventos'] }
 
-export type Sequencia = { atual: number; recorde: number }
-
-/**
- * Meses seguidos com aplicado líquido na meta. O último mês sem nenhuma aplicação fica de fora:
- * costuma ser o mês em andamento, e ainda dá tempo de aplicar.
- */
-export function sequenciaDeAplicacao(meses: ResumoMensal[], meta = META_MENSAL): Sequencia {
-  const ultimo = meses.at(-1)
-  const contados = ultimo && ultimo.investimentos.aplicado === 0 ? meses.slice(0, -1) : meses
-  let atual = 0
-  let recorde = 0
-  for (const m of contados) {
-    atual = liquidoDo(m) >= meta ? atual + 1 : 0
-    recorde = Math.max(recorde, atual)
-  }
-  return { atual, recorde }
-}
-
-export type PeriodoDosProventos = 'mes' | 'ano' | 'todos'
-
-export type ProventosDoPeriodo = { total: number; porAtivo: { ativo: string; valor: number }[] }
-
-/** Soma os proventos do mês, do ano ou de todo o histórico, por ativo, do que mais pagou para o que menos pagou. */
-export function proventosDoPeriodo(
+/** Os últimos períodos até o de referência, do mais antigo para o mais novo; os sem provento entram zerados. */
+export function serieDeProventos(
   proventos: Carteira['proventos'],
-  periodo: PeriodoDosProventos,
-  referencia: { ano: number; mes: number },
-): ProventosDoPeriodo {
-  const ano = String(referencia.ano)
-  const mes = `${ano}-${String(referencia.mes).padStart(2, '0')}`
-  const doPeriodo = proventos.filter((p) => periodo === 'todos' || p.data.startsWith(periodo === 'ano' ? ano : mes))
-  const porAtivo = new Map<string, number>()
-  for (const p of doPeriodo) porAtivo.set(p.ativo, (porAtivo.get(p.ativo) ?? 0) + p.valor)
-  return {
-    total: centavos(doPeriodo.reduce((s, p) => s + p.valor, 0)),
-    porAtivo: [...porAtivo].map(([ativo, valor]) => ({ ativo, valor: centavos(valor) })).sort((a, b) => b.valor - a.valor),
-  }
+  visao: VisaoDosProventos,
+  { ano, mes }: { ano: number; mes: number },
+  meses: number,
+): ProventosDoPeriodo[] {
+  const primeiroAno = Math.min(ano, ...proventos.map((p) => Number(p.data.slice(0, 4))))
+  const periodos =
+    visao === 'ano'
+      ? Array.from({ length: ano - primeiroAno + 1 }, (_, i) => ({ chave: String(primeiroAno + i), rotulo: String(primeiroAno + i) }))
+      : Array.from({ length: meses }, (_, i) => {
+          const indice = ano * 12 + mes - 1 - (meses - 1 - i)
+          const [a, m] = [Math.floor(indice / 12), (indice % 12) + 1]
+          return { chave: `${a}-${String(m).padStart(2, '0')}`, rotulo: formatarMesCurto(a, m) }
+        })
+  return periodos.map((periodo) => {
+    const itens = proventos.filter((p) => p.data.startsWith(periodo.chave)).toSorted((a, b) => b.data.localeCompare(a.data))
+    return { ...periodo, total: centavos(itens.reduce((s, p) => s + p.valor, 0)), itens }
+  })
 }

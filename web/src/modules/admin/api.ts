@@ -152,6 +152,25 @@ export async function adicionarFatura(arquivo: File, senha: string): Promise<Res
   }
 }
 
+export type ResultadoDaPosicao = { ok: true; data: string; ativos: number; semValor: number; abasNaoLidas: string[] } | Falha
+
+/** O Excel de posição da Área do Investidor da B3. Troca a posição guardada. */
+export async function adicionarPosicao(arquivo: File): Promise<ResultadoDaPosicao> {
+  const corpo = new FormData()
+  corpo.append('arquivo', arquivo)
+
+  const resposta = await chamarAdmin('/posicao', { method: 'POST', body: corpo })
+  if (!resposta) return falhaSemServidor
+  if (resposta.ok) return { ok: true, ...((await resposta.json()) as Omit<Extract<ResultadoDaPosicao, { ok: true }>, 'ok'>) }
+  return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível importar a posição.') }
+}
+
+export async function apagarPosicao(): Promise<{ ok: true } | Falha> {
+  const resposta = await chamarAdmin('/posicao', { method: 'DELETE' })
+  if (!resposta) return falhaSemServidor
+  return resposta.ok ? { ok: true } : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível apagar a posição.') }
+}
+
 /** Guarda como provisórias as compras conferidas nos prints da fatura aberta. Compra é negativa; estorno, positivo. */
 export async function registrarFaturaAberta(
   compras: DadosDaTransacao[],

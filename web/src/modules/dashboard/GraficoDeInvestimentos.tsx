@@ -4,12 +4,13 @@ import type { Carteira } from '../import'
 import { Cartao } from './Cartao'
 import { eixoDosGraficos } from './estiloDosGraficos'
 import { mesesParaATela, useGraficoCompacto } from './graficoCompacto'
-import { classes, dadosDaEvolucao, totaisDaCarteira } from './investimentos'
+import { classes, dadosDaEvolucao, valoresDaCarteira } from './investimentos'
 import { CaixaDaDica, TabelaAcessivel, type PropsDaDica } from './partesDosGraficos'
 
 /** Rosca com a divisão entre renda fixa e variável; o total fica no meio. */
 export function RoscaDasClasses({ carteira }: { carteira: Carteira }) {
-  const totais = totaisDaCarteira(carteira)
+  const totais = valoresDaCarteira(carteira)
+  const rotulo = carteira.valor ? 'Vale' : 'Aplicado'
   const fatias = classes.map((c) => ({ nome: c.rotulo, valor: totais[c.chave], cor: c.cor })).filter((f) => f.valor > 0)
 
   return (
@@ -19,14 +20,14 @@ export function RoscaDasClasses({ carteira }: { carteira: Carteira }) {
         fatias={fatias.map((f) => ({ rotulo: f.nome, valor: f.valor, cor: f.cor }))}
         centro={
           <>
-            <span className="text-sm text-texto-suave">Aplicado</span>
+            <span className="text-sm text-texto-suave">{rotulo}</span>
             <span className="text-xl font-bold tracking-tight tabular-nums">{formatarMoeda(totais.total)}</span>
           </>
         }
       />
       <TabelaAcessivel
-        titulo="Aplicado por classe"
-        colunas={['Classe', 'Aplicado']}
+        titulo={`${rotulo} por classe`}
+        colunas={['Classe', rotulo]}
         linhas={fatias.map((f) => [f.nome, formatarMoeda(f.valor)])}
       />
     </div>

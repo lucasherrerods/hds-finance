@@ -21,6 +21,9 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
 
     private static readonly Objetivo Viagem = new(0, "Viagem", 12000m, 900.50m, new DateOnly(2027, 7, 1), 500m, TipoDeObjetivo.Viagem);
 
+    private static readonly PosicaoNaB3 Posicao = new(
+        new DateOnly(2026, 12, 29), [new AtivoNaB3("EMPRESA EXEMPLO", "ABCD3", ClasseDeInvestimento.RendaVariavel, 10.5m, 320.45m)]);
+
     public SeparacaoPorUsuarioTestes()
     {
         _conexao.Open();
@@ -147,6 +150,7 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
             await new AvisosDesligadosPostgres(banco).DefinirAsync(TipoDeAviso.Dia, ligado: false);
             await new ObjetivosPostgres(banco).AdicionarAsync(Viagem);
             await new PreferenciasPostgres(banco).DefinirAsync(new PreferenciasDaIa(true));
+            await new PosicaoPostgres(banco).SubstituirAsync(Posicao);
         }
 
         await using (var banco = NovoBanco(null))
@@ -163,6 +167,7 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
             (await new AvisosDesligadosPostgres(daAna).ListarAsync()).Should().BeEmpty();
             (await new RegistroPostgres(daAna).CoberturaAsync()).CobertoAte.Should().BeNull();
             (await new ObjetivosPostgres(daAna).ListarAsync()).Should().BeEmpty();
+            (await new PosicaoPostgres(daAna).ObterAsync()).Should().BeNull();
             (await new PreferenciasPostgres(daAna).ObterAsync()).SugerirAoImportar.Should().BeFalse();
         }
 
@@ -171,6 +176,7 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
         (await new TokensDoAtalhoPostgres(doBeto).ListarAsync()).Should().HaveCount(1);
         (await new AparelhosPostgres(doBeto).ListarAsync()).Should().HaveCount(1);
         (await new ObjetivosPostgres(doBeto).ListarAsync()).Should().HaveCount(1);
+        (await new PosicaoPostgres(doBeto).ObterAsync()).Should().BeEquivalentTo(Posicao);
         (await new PreferenciasPostgres(doBeto).ObterAsync()).SugerirAoImportar.Should().BeTrue();
     }
 
@@ -196,6 +202,28 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
         (await objetivos.RemoverAsync(salvo.Id)).Should().BeFalse();
         (await new PreferenciasPostgres(doBeto).ObterAsync()).SugerirAoImportar.Should().BeFalse();
         (await new ObjetivosPostgres(daAna).ListarAsync()).Should().Equal(salvo);
+    }
+
+    [Fact]
+    public async Task A_posicao_da_b3_e_de_cada_um_e_a_nova_troca_a_anterior()
+    {
+        var ana = await EntrarAsync(Ana);
+        var beto = await EntrarAsync(Beto);
+        await using (var banco = NovoBanco(ana))
+        {
+            await new PosicaoPostgres(banco).SubstituirAsync(Posicao with { Data = new DateOnly(2026, 11, 1) });
+            await new PosicaoPostgres(banco).SubstituirAsync(Posicao);
+        }
+
+        await using (var banco = NovoBanco(beto))
+        {
+            (await new PosicaoPostgres(banco).ObterAsync()).Should().BeNull();
+            (await new PosicaoPostgres(banco).RemoverAsync()).Should().BeFalse();
+            await new PosicaoPostgres(banco).SubstituirAsync(Posicao with { Data = new DateOnly(2026, 10, 1) });
+        }
+
+        await using var daAna = NovoBanco(ana);
+        (await new PosicaoPostgres(daAna).ObterAsync()).Should().BeEquivalentTo(Posicao);
     }
 
     [Fact]

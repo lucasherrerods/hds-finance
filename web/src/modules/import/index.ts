@@ -6,6 +6,7 @@ export { EnvioDeExtrato } from './EnvioDeExtrato'
 export type {
   Anomalia,
   Retrospectiva,
+  AtivoDaCarteira,
   Carteira,
   ClasseDeInvestimento,
   CategoriaComparada,

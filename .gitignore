@@ -1,6 +1,7 @@
 # Dados financeiros: nunca entram no git
 *.ofx
 *.csv
+*.xlsx
 *.db
 *.db-shm
 *.db-wal

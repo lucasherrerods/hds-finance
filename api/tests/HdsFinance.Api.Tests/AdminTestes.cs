@@ -9,6 +9,7 @@ using HdsFinance.Application.Assistente;
 using HdsFinance.Domain;
 using HdsFinance.Infrastructure;
 using HdsFinance.Infrastructure.Repositorios;
+using HdsFinance.Infrastructure.Tests.Extratos;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -310,6 +311,30 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         (await beto.GetFromJsonAsync<List<ObjetivoJson>>("/admin/objetivos")).Should().BeEmpty();
         (await beto.DeleteAsync($"/admin/objetivos/{criado.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await ana.DeleteAsync($"/admin/objetivos/{criado.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Posicao_da_b3_entra_na_carteira_sai_nos_dados_e_e_so_da_propria_conta()
+    {
+        MultipartFormDataContent Arquivo(byte[] conteudo) => new() { { new ByteArrayContent(conteudo), "arquivo", "posicao-2026-01-02.xlsx" } };
+        (await Cliente().PostAsync("/admin/posicao", Arquivo(PosicaoFicticia.Montar()))).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var ana = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        (await ana.PostAsync("/admin/posicao", Arquivo([1, 2, 3]))).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await ana.PostAsync("/admin/posicao", Arquivo(PosicaoFicticia.Montar()))).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using var historico = JsonDocument.Parse(await ana.GetStringAsync("/admin/historico"));
+        var valor = historico.RootElement.GetProperty("carteira").GetProperty("valor");
+        valor.GetProperty("data").GetString().Should().Be("2026-01-02");
+        valor.GetProperty("total").GetDecimal().Should().Be(PosicaoFicticia.Total);
+        using var dados = JsonDocument.Parse(await ana.GetStringAsync("/admin/conta/dados"));
+        dados.RootElement.GetProperty("posicaoNaB3").GetProperty("ativos").GetArrayLength().Should().Be(4);
+
+        var beto = await ClienteLogadoAsync(email: "beto@exemplo.com");
+        using var doBeto = JsonDocument.Parse(await beto.GetStringAsync("/admin/historico"));
+        doBeto.RootElement.GetProperty("carteira").GetProperty("valor").ValueKind.Should().Be(JsonValueKind.Null);
+        (await beto.DeleteAsync("/admin/posicao")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ana.DeleteAsync("/admin/posicao")).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     [Fact]

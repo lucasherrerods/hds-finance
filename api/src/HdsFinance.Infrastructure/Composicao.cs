@@ -105,6 +105,9 @@ public static class Composicao
         services.AddScoped<DefinirRecorrente>();
         services.AddScoped<IRepositorioDeObjetivos, ObjetivosPostgres>();
         services.AddScoped<CuidarDosObjetivos>();
+        services.AddSingleton<ILeitorDePosicao, LeitorPosicaoB3>();
+        services.AddScoped<IRepositorioDePosicao, PosicaoPostgres>();
+        services.AddScoped<ImportarPosicao>();
         services.AddScoped<ConsultarHistorico>();
         services.AddScoped<ApagarDados>();
         services.AddScoped<AjustarTransacao>();

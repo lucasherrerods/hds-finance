@@ -1,7 +1,7 @@
 import { ArrowDownLeft, Crown, Download, ShieldCheck, ArrowUpRight, Check, ChevronRight, Sparkles, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { AtalhoDoIphone, AvisosNoAparelho, ContasAPagar, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugerirAoImportar, SugestoesDeCategoria } from '../../modules/admin'
+import { apagarPosicao, AtalhoDoIphone, AvisosNoAparelho, ContasAPagar, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugerirAoImportar, SugestoesDeCategoria } from '../../modules/admin'
 import {
   Abas,
   AnaliseDoPeriodo,
@@ -334,9 +334,17 @@ export function Transacoes() {
 }
 
 export function Investimentos() {
-  const resumo = useResumo()
+  const { dados: resumo, arquivos, avisar, aoHistoricoMudar } = useDashboard()
   const comMovimento =
+    Boolean(resumo.carteira?.valor) ||
     (resumo.carteira?.produtos.length ?? 0) > 0 || resumo.meses.some((m) => m.investimentos.aplicado > 0 || m.investimentos.resgatado > 0)
+
+  async function apagarAPosicao() {
+    if (!window.confirm('Apagar a posição da B3 guardada? Os valores voltam a ser o que foi aplicado.')) return
+    const resultado = await apagarPosicao()
+    if (resultado.ok) aoHistoricoMudar?.('Posição da B3 apagada.')
+    else avisar?.(resultado.mensagem)
+  }
 
   return (
     <>
@@ -347,7 +355,7 @@ export function Investimentos() {
         sozinho={!comMovimento}
       />
       {comMovimento ? (
-        <InvestimentosDoPeriodo meses={resumo.meses} transacoes={resumo.transacoes} carteira={resumo.carteira} />
+        <InvestimentosDoPeriodo meses={resumo.meses} transacoes={resumo.transacoes} carteira={resumo.carteira} aoApagarPosicao={arquivos ? undefined : () => void apagarAPosicao()} />
       ) : (
         <SemDados>Nenhuma aplicação ou resgate neste extrato.</SemDados>
       )}

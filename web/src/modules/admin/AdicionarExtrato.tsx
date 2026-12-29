@@ -18,12 +18,13 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 function frase({ arquivo, resultado }: ArquivoIncluido, sozinho: boolean) {
   const nome = sozinho ? '' : `${arquivo.name}: `
   if (!resultado.ok) return `${nome}${resultado.mensagem}`
+  if ('posicao' in resultado) return `${nome}${sozinho ? resultado.posicao[0].toUpperCase() + resultado.posicao.slice(1) : resultado.posicao}`
   const novas = plural(resultado.transacoesNovas, 'transação nova', 'transações novas')
   const repetidas = plural(resultado.duplicadas, 'já existia', 'já existiam')
   return `${nome}${novas}, ${repetidas}.${resultado.fechamento ? ` ${resultado.fechamento}` : ''}`
 }
 
-/** Inclui extratos (.ofx, .csv), faturas do cartão (.pdf) e prints da fatura aberta no histórico do admin, vários de uma vez. */
+/** Inclui extratos (.ofx, .csv), faturas do cartão (.pdf), a posição da B3 (.xlsx) e prints da fatura aberta no histórico do admin, vários de uma vez. */
 export function AdicionarExtrato({ aoImportar, className = '', rotulo, icone: Icone = FilePlus2 }: Props) {
   const id = useId()
   const idDaSenha = useId()
@@ -61,7 +62,7 @@ export function AdicionarExtrato({ aoImportar, className = '', rotulo, icone: Ic
     const sozinho = todos.length === 1
     setErros(todos.filter((t) => !t.resultado.ok).map((t) => frase(t, sozinho)))
     const certos = todos.filter((t) => t.resultado.ok)
-    setSobras(certos.flatMap((t) => (t.resultado.ok ? (t.resultado.sobras ?? []) : [])))
+    setSobras(certos.flatMap((t) => (t.resultado.ok && 'sobras' in t.resultado ? (t.resultado.sobras ?? []) : [])))
     if (certos.length > 0) aoImportar(certos.map((t) => frase(t, sozinho)).join(' '))
   }
 
@@ -84,7 +85,7 @@ export function AdicionarExtrato({ aoImportar, className = '', rotulo, icone: Ic
         <Icone aria-hidden className="size-4 shrink-0" />
         {/* No cabeçalho do celular só cabe o ícone; com rótulo próprio, o texto fica. */}
         <span className={rotulo ? undefined : 'sr-only sm:not-sr-only'}>{importando ? 'Importando…' : (rotulo ?? 'Incluir extrato')}</span>
-        <input id={id} type="file" multiple accept=".ofx,.csv,.pdf,image/*" onChange={escolher} disabled={importando} className="sr-only" />
+        <input id={id} type="file" multiple accept=".ofx,.csv,.pdf,.xlsx,image/*" onChange={escolher} disabled={importando} className="sr-only" />
       </label>
 
       {/* Primeiro os arquivos: a fatura fechada pode já trazer o que está nos prints. */}

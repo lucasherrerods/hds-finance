@@ -29,4 +29,8 @@
     <None Include="../samples/**" LinkBase="samples" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\HdsFinance.Infrastructure.Tests\Extratos\PosicaoFicticia.cs" Link="PosicaoFicticia.cs" />
+  </ItemGroup>
+
 </Project>

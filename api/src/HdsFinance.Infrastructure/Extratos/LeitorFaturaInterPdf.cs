@@ -97,6 +97,7 @@ public sealed partial class LeitorFaturaInterPdf
         var cartoes = new List<CartaoDaFatura>();
         var movimentos = new List<(DateOnly Data, string Descricao)>();
         var valores = new List<decimal>();
+        string? cabecalho = null;
         foreach (var linha in linhas)
         {
             // O cabeçalho repetido em cada página traz vencimento e total; não é compra.
@@ -105,12 +106,15 @@ public sealed partial class LeitorFaturaInterPdf
                 continue;
             }
 
-            if (InicioDeCartao().IsMatch(linha) && (movimentos.Count > 0 || valores.Count > 0))
+            if (InicioDeCartao().IsMatch(linha))
             {
-                if (!Fechar())
+                // O cartão que continua na outra página repete o cabeçalho, ainda sem o total.
+                if ((movimentos.Count > 0 || valores.Count > 0) && !Fechar() && linha != cabecalho)
                 {
                     return null;
                 }
+
+                cabecalho = linha;
             }
 
             valores.AddRange(Valores(linha));

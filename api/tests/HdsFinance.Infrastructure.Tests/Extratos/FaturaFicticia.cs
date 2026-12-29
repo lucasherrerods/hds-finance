@@ -8,7 +8,7 @@ namespace HdsFinance.Infrastructure.Tests.Extratos;
 /// <summary>Um PDF inventado com o desenho da fatura do Inter, inclusive a coluna de valores desalinhada. Sem acentos, que a fonte padrão não escreve.</summary>
 internal static class FaturaFicticia
 {
-    public static byte[] Montar(string valorDaPrimeira = "R$ 30,00", double desalinho = 5)
+    public static byte[] Montar(string valorDaPrimeira = "R$ 30,00", double desalinho = 5, string? cabecalhoNaSegundaPagina = null)
     {
         var pdf = new PdfDocumentBuilder();
         var fonte = pdf.AddStandard14Font(Standard14Font.Helvetica);
@@ -35,6 +35,12 @@ internal static class FaturaFicticia
         var segunda = pdf.AddPage(PageSize.A4);
         compras = segunda;
         Escrever(segunda, 820, (50, "FULANO DE TAL"), (300, "02/11/2026"), (400, "R$ 1.050,00"));
+        if (cabecalhoNaSegundaPagina is not null)
+        {
+            Escrever(segunda, 810, (50, "Despesas da fatura"));
+            Escrever(segunda, 800, (50, cabecalhoNaSegundaPagina));
+        }
+
         Compra(780, "20 de set. 2026", "LOJA ESTORNO", "+ R$ 10,00");
         Compra(760, "01 de out. 2026", "PAGAMENTO ON LINE", "+ R$ 40,00");
         Escrever(segunda, 740, (50, "Total CARTAO 1234****5678"));

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
+import { ativosComCor } from './investimentos'
 import { InvestimentosDoPeriodo } from './InvestimentosDoPeriodo'
 
 const mes: ResumoMensal = {
@@ -104,6 +105,49 @@ describe('InvestimentosDoPeriodo', () => {
     expect(fixa.getAllByRole('listitem')[0]).toHaveTextContent('vence 08/01/2028')
     fireEvent.click(screen.getByRole('button', { name: 'Ver todos (8)' }))
     expect(within(screen.getByRole('dialog', { name: 'Todos os investimentos' })).getAllByRole('listitem')).toHaveLength(8)
+  })
+
+  it('mostra quanto cada ativo rendeu, com sinal, e deixa informar o que falta', () => {
+    const rendimento = { aplicado: 950, ganho: 50, percentual: 5.3, precoMedio: 9.5, desde: null, informado: false, proventos: 20, comProventos: 70 }
+    const daBolsa = (codigo: string, valor: number) => ({ nome: 'EMPRESA', codigo, chave: codigo, classe: 'RendaVariavel' as const, quantidade: 100, valor, soNoExtrato: false })
+    const cdb = { nome: 'CDB BANCO', codigo: null, chave: 'CDB1', titulo: 'CDB1', classe: 'RendaFixa' as const, quantidade: 1, valor: 990, soNoExtrato: false }
+    const valor = {
+      data: '2026-12-29', total: 2490, rendaFixa: 990, rendaVariavel: 1500,
+      rendimentoVariavel: { aplicado: 950, ganho: 50, percentual: 5.3, semDados: 1 },
+      ativos: [
+        { ...daBolsa('ABCD3', 1000), rendimento },
+        { ...daBolsa('EFGH3', 500), rendimento: null },
+        { ...cdb, rendimento: { ...rendimento, aplicado: 1000, ganho: -10, percentual: -1, precoMedio: null, desde: '2026-12-01', informado: true, proventos: 0 } },
+      ],
+    }
+    const aoInformar = vi.fn()
+    render(<InvestimentosDoPeriodo meses={[mes]} transacoes={[]} carteira={{ ...carteira, valor }} aoInformarCusto={aoInformar} />)
+
+    expect(screen.getByRole('region', { name: 'Renda variável' })).toHaveTextContent(/\+R\$\s50,00 \(\+5,3%\) em 1 de 2/)
+    expect(screen.queryByRole('button', { name: /Informar/ })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver todos (3)' }))
+    const tela = within(screen.getByRole('dialog', { name: 'Todos os investimentos' }))
+    expect(tela.getByText(/pagou em média R\$\s9,50 · R\$\s20,00 em proventos: \+R\$\s70,00 somando os dois/)).toBeInTheDocument()
+    expect(tela.getByText(/aplicou R\$\s1.000,00 · desde 01\/12\/2026 · informado por você/)).toBeInTheDocument()
+    expect(tela.getByText(/−R\$\s10,00 \(−1%\)/)).toBeInTheDocument()
+
+    fireEvent.click(tela.getByRole('button', { name: 'Informar preço médio de EFGH3' }))
+    fireEvent.change(tela.getByLabelText('Preço médio (R$)'), { target: { value: '4,80' } })
+    fireEvent.click(tela.getByRole('button', { name: 'Guardar' }))
+    expect(aoInformar).toHaveBeenCalledWith('EFGH3', 4.8)
+
+    fireEvent.click(tela.getByRole('button', { name: 'Corrigir valor aplicado de CDB BANCO' }))
+    fireEvent.click(tela.getByRole('button', { name: 'Apagar o que informei' }))
+    expect(aoInformar).toHaveBeenLastCalledWith('CDB1', null)
+  })
+
+  it('dá a cada ativo um tom próprio e um id que não se repete', () => {
+    const cdb = { nome: 'CDB BANCO', codigo: null, classe: 'RendaFixa' as const, quantidade: 1, valor: 100, soNoExtrato: false }
+    const ativos = ativosComCor({ ...carteira, valor: { data: '2026-12-29', total: 300, rendaFixa: 300, rendaVariavel: 0, ativos: [cdb, cdb, cdb] } })
+
+    expect(new Set(ativos.map((a) => a.id)).size).toBe(3)
+    expect(new Set(ativos.map((a) => a.cor)).size).toBe(3)
   })
 
   it('não mostra mais os cards de resgatado, sequência e maior aplicação', () => {

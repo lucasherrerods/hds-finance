@@ -5,7 +5,17 @@ namespace HdsFinance.Domain;
 /// Título é o código do papel de renda fixa, que não muda de um arquivo para o outro e separa dois CDBs do mesmo banco.
 /// </summary>
 public sealed record AtivoNaB3(string Nome, string? Codigo, ClasseDeInvestimento Classe, decimal Quantidade, decimal Valor,
-    string? Titulo = null, DateOnly? Vencimento = null);
+    string? Titulo = null, DateOnly? Vencimento = null)
+{
+    /// <summary>Quando o banco emitiu o título; a aplicação foi nesse dia ou pouco antes.</summary>
+    public DateOnly? Emissao { get; init; }
+
+    /// <summary>A B3 só informa no Tesouro Direto.</summary>
+    public decimal? Aplicado { get; init; }
+
+    /// <summary>Identifica o ativo dentro da posição e de um arquivo para o outro.</summary>
+    public string Chave => Codigo ?? Titulo ?? Nome;
+}
 
 /// <summary>Quanto valia cada ativo no dia em que a pessoa exportou o arquivo da B3.</summary>
 public sealed record PosicaoNaB3(DateOnly Data, IReadOnlyList<AtivoNaB3> Ativos);

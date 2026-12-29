@@ -65,10 +65,13 @@ public sealed record DadosDaContaJson(
     UsuarioJson Usuario, IReadOnlyList<TransacaoExportadaJson> Transacoes, IReadOnlyDictionary<string, decimal> Orcamentos,
     IReadOnlyList<RecorrenteDefinida> Recorrentes, IReadOnlyList<CategoriaAprendida> CategoriasAprendidas,
     IReadOnlyList<AparelhoExportadoJson> Aparelhos, IReadOnlyList<string> AvisosDesligados,
-    IReadOnlyList<ObjetivoJson> Objetivos, PreferenciasDaIa Preferencias, PosicaoExportadaJson? PosicaoNaB3,
+    IReadOnlyList<ObjetivoJson> Objetivos, PreferenciasDaIa Preferencias, PosicaoExportadaJson? PosicaoNaB3, CustosDaCarteira Custos,
     ConfiguracaoDoAporte Aporte, IReadOnlyList<PlanoDeAporte> PlanosDeAporte);
 
 public sealed record PosicaoExportadaJson(DateOnly Data, IReadOnlyList<AtivoJson> Ativos);
+
+/// <summary>Preço médio na bolsa, total aplicado na renda fixa. Sem valor, apaga o que foi informado.</summary>
+public sealed record CustoJson(string? Chave, decimal? Valor);
 
 /// <summary>O que a pessoa preenche. O tipo é o nome do enum.</summary>
 public sealed record ObjetivoPedidoJson(string? Nome, decimal Meta, decimal Guardado, DateOnly? Prazo, decimal? PorMes, string? Tipo,
@@ -251,6 +254,7 @@ public static class RotasDoAdmin
         protegidas.MapPost("/posicao", AdicionarPosicaoAsync)
             .WithMetadata(new RequestSizeLimitAttribute(RotasDaDemonstracao.TamanhoMaximoDoArquivo + 64 * 1024));
         protegidas.MapDelete("/posicao", ApagarPosicaoAsync);
+        protegidas.MapPut("/posicao/custos", InformarCustoAsync);
         // POST com corpo: descrição e valor na URL iriam parar nos logs de acesso.
         protegidas.MapPost("/transacoes/apagar", ApagarTransacaoAsync);
         protegidas.MapPut("/transacoes/categoria", MudarCategoriaAsync);
@@ -400,7 +404,7 @@ public static class RotasDoAdmin
                     Nomes(dados.AvisosDesligados),
                     dados.Objetivos.Select(o => ObjetivoJsonDe(o, tempo)).ToList(), dados.Preferencias,
                     dados.PosicaoNaB3 is { } p ? new PosicaoExportadaJson(p.Data, p.Ativos.Select(JsonDoResumo.De).ToList()) : null,
-                    dados.Aporte, dados.PlanosDeAporte),
+                    dados.Custos, dados.Aporte, dados.PlanosDeAporte),
                 contentType: "application/json",
                 statusCode: StatusCodes.Status200OK)
             : NaoAutenticado();
@@ -438,7 +442,7 @@ public static class RotasDoAdmin
     };
 
     private static async Task<IResult> HistoricoAsync(
-        ConsultarHistorico consultar, Categorizador categorizador, IRepositorioDePosicao posicao, CancellationToken cancelamento)
+        ConsultarHistorico consultar, Categorizador categorizador, ConsultarRendimentos rendimentos, CancellationToken cancelamento)
     {
         var historico = await consultar.ExecutarAsync(cancelamento);
         return Results.Ok(new HistoricoJson(
@@ -457,7 +461,7 @@ public static class RotasDoAdmin
             historico.Projecao is { } p
                 ? new ProjecaoJson(p.Mes.Ano, p.Mes.Mes, p.DiasPassados, p.DiasNoMes, p.GastoAteAgora, p.GastoProjetado, p.RecorrentesPendentes, p.EntradasPrevistas, p.InvestidoNoMes, p.SobraProjetada, p.Livre, p.LivrePorDia, p.SaldoProjetado)
                 : null,
-            JsonDoResumo.De(CarteiraDeInvestimentos.De(historico.Transacoes), await posicao.ObterAsync(cancelamento)),
+            JsonDoResumo.De(CarteiraDeInvestimentos.De(historico.Transacoes), await rendimentos.ExecutarAsync(historico.Transacoes, cancelamento)),
             JsonDoResumo.Retrospectivas(historico.Meses, historico.Transacoes),
             JsonDoResumo.Anomalias(historico.Transacoes))
         {
@@ -725,6 +729,11 @@ public static class RotasDoAdmin
         await posicao.RemoverAsync(cancelamento)
             ? Results.NoContent()
             : Results.Problem(title: "Nada para apagar", detail: "Não há posição da B3 guardada.", statusCode: StatusCodes.Status404NotFound);
+
+    private static async Task<IResult> InformarCustoAsync(CustoJson pedido, ConsultarRendimentos rendimentos, CancellationToken cancelamento) =>
+        await rendimentos.InformarAsync(pedido.Chave, pedido.Valor, cancelamento)
+            ? Results.NoContent()
+            : Results.Problem(title: "Valor inválido", detail: "Informe um valor maior que zero para um ativo da sua posição.", statusCode: StatusCodes.Status400BadRequest);
 
     private static async Task<IResult> RegistrarFaturaAbertaAsync(
         FaturaAbertaJson pedido, RegistrarFaturaAberta registrar, CancellationToken cancelamento) =>

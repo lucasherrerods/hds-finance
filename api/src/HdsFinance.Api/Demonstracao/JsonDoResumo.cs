@@ -1,3 +1,4 @@
+using HdsFinance.Application.Admin;
 using HdsFinance.Application.Extratos;
 using HdsFinance.Domain;
 
@@ -37,11 +38,19 @@ public sealed record CarteiraJson(
 }
 
 /// <summary>Quanto a carteira valia na data do arquivo da B3.</summary>
-public sealed record ValorDaCarteiraJson(DateOnly Data, decimal Total, decimal RendaFixa, decimal RendaVariavel, IReadOnlyList<AtivoJson> Ativos);
+public sealed record ValorDaCarteiraJson(DateOnly Data, decimal Total, decimal RendaFixa, decimal RendaVariavel, IReadOnlyList<AtivoJson> Ativos,
+    RendimentoDaClasseJson? Rendimento, RendimentoDaClasseJson? RendimentoFixa, RendimentoDaClasseJson? RendimentoVariavel);
+
+/// <summary>SemDados: quantos ativos da B3 ficaram fora da soma por não se saber quanto custaram.</summary>
+public sealed record RendimentoDaClasseJson(decimal Aplicado, decimal Ganho, decimal Percentual, int SemDados);
+
+/// <summary>ComProventos soma ao ganho o que o ativo já pagou na conta.</summary>
+public sealed record RendimentoJson(decimal Aplicado, decimal Ganho, decimal Percentual, decimal? PrecoMedio, DateOnly? Desde, bool Informado, decimal Proventos, decimal ComProventos);
 
 /// <summary>SoNoExtrato: a B3 não trouxe, então Valor é o que foi aplicado.</summary>
 public sealed record AtivoJson(string Nome, string? Codigo, string Classe, decimal? Quantidade, decimal Valor, bool SoNoExtrato,
-    string? Titulo = null, DateOnly? Vencimento = null);
+    string? Titulo = null, DateOnly? Vencimento = null,
+    DateOnly? Emissao = null, decimal? Aplicado = null, string? Chave = null, RendimentoJson? Rendimento = null);
 
 public sealed record ProdutoJson(string Nome, string Classe, decimal Aplicado);
 
@@ -132,19 +141,38 @@ public static class JsonDoResumo
         c.Proventos.Select(p => new ProventoJson(p.Data, p.Ativo, p.Valor)).ToList(),
         c.TotalDeProventos);
 
-    internal static CarteiraJson De(CarteiraDeInvestimentos carteira, PosicaoNaB3? posicao) => De(carteira) with
+    internal static CarteiraJson De(CarteiraDeInvestimentos carteira, PosicaoComRendimentos? posicao) => De(carteira) with
     {
-        Valor = posicao is null ? null : De(ValorDaCarteira.Juntar(posicao, carteira)),
+        Valor = posicao is null ? null : De(ValorDaCarteira.Juntar(posicao.Posicao, carteira), posicao.Rendimentos, carteira.Proventos),
     };
 
-    private static ValorDaCarteiraJson De(ValorDaCarteira v) => new(
+    private static ValorDaCarteiraJson De(ValorDaCarteira v, Rendimentos rendimentos, IReadOnlyList<ProventoRecebido> proventos) => new(
         v.Data, v.Total, v.RendaFixa, v.RendaVariavel,
         [
-            .. v.Ativos.Select(De),
+            .. v.Ativos.Select(a => De(a) with { Rendimento = De(a, rendimentos, proventos) }),
             .. v.SoNoExtrato.Select(p => new AtivoJson(p.Nome, null, p.Classe.ToString(), null, p.Aplicado, true)),
-        ]);
+        ],
+        DaClasse(v.Ativos, rendimentos),
+        DaClasse(v.Ativos.Where(a => a.Classe == ClasseDeInvestimento.RendaFixa).ToList(), rendimentos),
+        DaClasse(v.Ativos.Where(a => a.Classe == ClasseDeInvestimento.RendaVariavel).ToList(), rendimentos));
 
-    internal static AtivoJson De(AtivoNaB3 a) => new(a.Nome, a.Codigo, a.Classe.ToString(), a.Quantidade, a.Valor, false, a.Titulo, a.Vencimento);
+    private static RendimentoDaClasseJson? DaClasse(IReadOnlyList<AtivoNaB3> ativos, Rendimentos rendimentos) =>
+        rendimentos.Da(ativos.Select(a => a.Chave).ToList()) is { } r
+            ? new RendimentoDaClasseJson(r.Aplicado, r.Ganho, r.Percentual, ativos.Count(a => !rendimentos.PorAtivo.ContainsKey(a.Chave)))
+            : null;
+
+    private static RendimentoJson? De(AtivoNaB3 ativo, Rendimentos rendimentos, IReadOnlyList<ProventoRecebido> proventos)
+    {
+        if (!rendimentos.PorAtivo.TryGetValue(ativo.Chave, out var r))
+        {
+            return null;
+        }
+
+        var pagos = proventos.Where(p => p.Ativo == ativo.Codigo).Sum(p => p.Valor);
+        return new RendimentoJson(r.Aplicado, r.Ganho, r.Percentual, r.PrecoMedio(ativo), r.Desde, r.Informado, pagos, r.Ganho + pagos);
+    }
+
+    internal static AtivoJson De(AtivoNaB3 a) => new(a.Nome, a.Codigo, a.Classe.ToString(), a.Quantidade, a.Valor, false, a.Titulo, a.Vencimento, a.Emissao, a.Aplicado, a.Chave);
 
     internal static MesJson De(ResumoMensal m) => new(
         m.Mes.Ano, m.Mes.Mes, m.Entradas, m.Saidas, m.Resultado,

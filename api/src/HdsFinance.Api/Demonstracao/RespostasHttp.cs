@@ -65,6 +65,7 @@ public static class RespostasHttp
     public static IResult De(ResultadoDaPosicao resultado) => resultado switch
     {
         ResultadoDaPosicao.Importada i => Results.Ok(new { i.Data, i.Ativos, i.SemValor, i.AbasNaoLidas }),
+        ResultadoDaPosicao.NegociacoesIncluidas n => Results.Ok(new { n.Negociacoes, n.De, n.Ate }),
         ResultadoDaPosicao.Invalida i => Results.Problem(
             title: "Posição inválida", detail: i.Motivo, statusCode: StatusCodes.Status422UnprocessableEntity),
         _ => Results.Problem(statusCode: StatusCodes.Status500InternalServerError),

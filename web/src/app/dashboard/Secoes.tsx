@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ChartPie, Crown, Download, ShieldCheck, ArrowUpRight, Check, ChevronRight, Sparkles, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { apagarPosicao, AtalhoDoIphone, AvisosNoAparelho, ContasAPagar, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugerirAoImportar, SugestoesDeCategoria } from '../../modules/admin'
+import { apagarPosicao, informarCusto, AtalhoDoIphone, AvisosNoAparelho, ContasAPagar, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugerirAoImportar, SugestoesDeCategoria } from '../../modules/admin'
 import {
   Abas,
   AnaliseDoPeriodo,
@@ -342,9 +342,15 @@ export function Investimentos() {
     (resumo.carteira?.produtos.length ?? 0) > 0 || resumo.meses.some((m) => m.investimentos.aplicado > 0 || m.investimentos.resgatado > 0)
 
   async function apagarAPosicao() {
-    if (!window.confirm('Apagar a posição da B3 guardada? Os valores voltam a ser o que foi aplicado.')) return
+    if (!window.confirm('Apagar a posição da B3 guardada? As negociações e os valores que você informou também saem, e a tela volta a mostrar o que foi aplicado.')) return
     const resultado = await apagarPosicao()
     if (resultado.ok) aoHistoricoMudar?.('Posição da B3 apagada.')
+    else avisar?.(resultado.mensagem)
+  }
+
+  async function informarOCusto(chave: string, valor: number | null) {
+    const resultado = await informarCusto(chave, valor)
+    if (resultado.ok) aoHistoricoMudar?.(valor === null ? 'Valor informado apagado.' : 'Valor guardado.')
     else avisar?.(resultado.mensagem)
   }
 
@@ -370,7 +376,10 @@ export function Investimentos() {
         }
       />
       {comMovimento ? (
-        <InvestimentosDoPeriodo meses={resumo.meses} transacoes={resumo.transacoes} carteira={resumo.carteira} aoApagarPosicao={arquivos ? undefined : () => void apagarAPosicao()} />
+        <InvestimentosDoPeriodo meses={resumo.meses} transacoes={resumo.transacoes} carteira={resumo.carteira}
+          aoApagarPosicao={arquivos ? undefined : () => void apagarAPosicao()}
+          aoInformarCusto={arquivos ? undefined : (chave, valor) => void informarOCusto(chave, valor)}
+        />
       ) : (
         <SemDados>Nenhuma aplicação ou resgate neste extrato.</SemDados>
       )}

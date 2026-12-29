@@ -30,7 +30,7 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
 
     private static readonly PosicaoNaB3 Posicao = new(
         new DateOnly(2026, 12, 29), [new AtivoNaB3("EMPRESA EXEMPLO", "ABCD3", ClasseDeInvestimento.RendaVariavel, 10.5m, 320.45m),
-            new AtivoNaB3("CDB", null, ClasseDeInvestimento.RendaFixa, 1m, 10m, "CDB1", new DateOnly(2028, 1, 10))]);
+            new AtivoNaB3("CDB", null, ClasseDeInvestimento.RendaFixa, 1m, 10m, "CDB1", new DateOnly(2028, 1, 10)) { Emissao = new DateOnly(2026, 12, 1), Aplicado = 9m }]);
 
     public SeparacaoPorUsuarioTestes()
     {
@@ -191,6 +191,48 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
         (await new PosicaoPostgres(doBeto).ObterAsync()).Should().BeEquivalentTo(Posicao);
         (await new AportesPostgres(doBeto).PlanosAsync()).Should().HaveCount(1);
         (await new PreferenciasPostgres(doBeto).ObterAsync()).SugerirAoImportar.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Negociacoes_e_custos_sao_de_cada_um_e_o_periodo_reenviado_troca_so_ele_mesmo()
+    {
+        static NegociacaoNaB3 Compra(int mes, decimal quantidade) => new(new DateOnly(2026, mes, 5), "ABCD3", quantidade, 10m);
+        var ana = await EntrarAsync(Ana);
+        var beto = await EntrarAsync(Beto);
+        await using (var banco = NovoBanco(beto))
+        {
+            await new PosicaoPostgres(banco).IncluirNegociacoesAsync([Compra(2, 1m)]);
+            await new PosicaoPostgres(banco).InformarCustoAsync("ABCD3", 7m);
+        }
+
+        await using (var banco = NovoBanco(ana))
+        {
+            var posicao = new PosicaoPostgres(banco);
+            await posicao.SubstituirAsync(Posicao);
+            await posicao.IncluirNegociacoesAsync([Compra(1, 1m), Compra(2, 2m), Compra(3, 3m)]);
+            await posicao.IncluirNegociacoesAsync([Compra(3, 4m), Compra(4, 5m)]);
+            await posicao.InformarCustoAsync("ABCD3", 11m);
+            await posicao.InformarCustoAsync("ABCD3", 12.5m);
+            await posicao.InformarCustoAsync("CDB1", 9m);
+            await posicao.InformarCustoAsync("CDB1", null);
+        }
+
+        await using (var banco = NovoBanco(ana))
+        {
+            var custos = await new PosicaoPostgres(banco).CustosAsync();
+            custos.Negociacoes.Should().Equal(Compra(1, 1m), Compra(2, 2m), Compra(3, 4m), Compra(4, 5m));
+            custos.Informados.Should().Equal(new Dictionary<string, decimal> { ["ABCD3"] = 12.5m });
+
+            await new PosicaoPostgres(banco).RemoverAsync();
+            (await new PosicaoPostgres(banco).CustosAsync()).Should().BeEquivalentTo(new CustosDaCarteira([], new Dictionary<string, decimal>()));
+        }
+
+        await using var doBeto = NovoBanco(beto);
+        var dele = await new PosicaoPostgres(doBeto).CustosAsync();
+        dele.Negociacoes.Should().ContainSingle();
+        dele.Informados["ABCD3"].Should().Be(7m);
+        await new UsuariosPostgres(doBeto).ApagarAsync(beto);
+        (await new PosicaoPostgres(doBeto).CustosAsync()).Negociacoes.Should().BeEmpty();
     }
 
     [Fact]

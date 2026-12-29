@@ -4,30 +4,46 @@ import type { Carteira } from '../import'
 import { Cartao } from './Cartao'
 import { eixoDosGraficos } from './estiloDosGraficos'
 import { mesesParaATela, useGraficoCompacto } from './graficoCompacto'
-import { classes, dadosDaEvolucao, valoresDaCarteira } from './investimentos'
+import { Ganho } from './Ganho'
+import { ativosComCor, classes, dadosDaEvolucao, valoresDaCarteira } from './investimentos'
 import { CaixaDaDica, TabelaAcessivel, type PropsDaDica } from './partesDosGraficos'
 
-/** Rosca com a divisão entre renda fixa e variável; o total fica no meio. */
-export function RoscaDasClasses({ carteira }: { carteira: Carteira }) {
+type PropsDaRosca = { carteira: Carteira; emFoco: string | null; aoFocar: (id: string | null) => void }
+
+/** Uma fatia por ativo, nos tons da classe dele. O meio traz o total e quanto rendeu, ou o ativo em foco. */
+export function RoscaDosAtivos({ carteira, emFoco, aoFocar }: PropsDaRosca) {
   const totais = valoresDaCarteira(carteira)
   const rotulo = carteira.valor ? 'Vale' : 'Aplicado'
-  const fatias = classes.map((c) => ({ nome: c.rotulo, valor: totais[c.chave], cor: c.cor })).filter((f) => f.valor > 0)
+  const ativos = ativosComCor(carteira)
+  const focado = ativos.find((a) => a.id === emFoco)
+  // Os que só o extrato conhece também ficam fora da soma.
+  const semDados = carteira.valor?.rendimento ? ativos.filter((a) => !a.rendimento).length : 0
+  const rendimento = focado ? focado.rendimento : carteira.valor?.rendimento
 
   return (
     <div className="mx-auto w-full max-w-60">
       <Rosca
         className="aspect-square w-full"
-        fatias={fatias.map((f) => ({ rotulo: f.nome, valor: f.valor, cor: f.cor }))}
+        fatias={ativos.map((a) => ({ rotulo: a.id, valor: a.valor, cor: a.cor }))}
+        emFoco={focado?.id}
+        aoFocar={aoFocar}
         centro={
           <>
-            <span className="text-lg font-bold tracking-tight tabular-nums">{formatarMoeda(totais.total)}</span>
+            {focado && <span className="line-clamp-2 max-w-32 text-xs text-texto-suave">{focado.codigo ?? focado.nome}</span>}
+            <span className="text-lg font-bold tracking-tight tabular-nums">{formatarMoeda(focado?.valor ?? totais.total)}</span>
+            {rendimento && <Ganho className="text-xs" ganho={rendimento.ganho} percentual={rendimento.percentual} />}
+            {!focado && semDados > 0 && (
+              <span className="text-xs text-texto-suave">
+                em {ativos.length - semDados} de {ativos.length} ativos
+              </span>
+            )}
           </>
         }
       />
       <TabelaAcessivel
         titulo={`${rotulo} por classe`}
         colunas={['Classe', rotulo]}
-        linhas={fatias.map((f) => [f.nome, formatarMoeda(f.valor)])}
+        linhas={classes.filter((c) => totais[c.chave] > 0).map((c) => [c.rotulo, formatarMoeda(totais[c.chave])])}
       />
     </div>
   )

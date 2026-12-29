@@ -77,6 +77,16 @@ describe('AdicionarExtrato em lote', () => {
     expect(api.adicionarExtrato).not.toHaveBeenCalled()
   })
 
+  it('diz o período das negociações da B3', async () => {
+    vi.mocked(api.adicionarPosicao).mockResolvedValue({ ok: true, negociacoes: 12, de: '2025-03-10', ate: '2026-12-01' })
+    const aoImportar = vi.fn()
+    render(<AdicionarExtrato aoImportar={aoImportar} />)
+
+    escolher([new File(['x'], 'negociacao.xlsx')])
+
+    await vi.waitFor(() => expect(aoImportar).toHaveBeenCalledWith('12 negociações da B3, de 10/03/2025 a 01/12/2026.'))
+  })
+
   it('pede a senha uma vez, tenta de novo e não a deixa na tela', async () => {
     vi.mocked(api.adicionarFatura)
       .mockResolvedValueOnce({ ok: false, mensagem: 'Tem senha.', pedeSenha: true })

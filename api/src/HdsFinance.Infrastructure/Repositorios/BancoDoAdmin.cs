@@ -204,6 +204,36 @@ public sealed class AtivoNaB3Salvo : IDoUsuario
     public string? Titulo { get; set; }
 
     public DateOnly? Vencimento { get; set; }
+
+    public DateOnly? Emissao { get; set; }
+
+    public decimal? Aplicado { get; set; }
+}
+
+/// <summary>Uma compra ou venda na bolsa, do Excel de negociação da B3. Quantidade negativa é venda.</summary>
+public sealed class NegociacaoSalva : IDoUsuario
+{
+    public Guid UsuarioId { get; set; }
+
+    public int Id { get; set; }
+
+    public DateOnly Data { get; set; }
+
+    public required string Codigo { get; set; }
+
+    public decimal Quantidade { get; set; }
+
+    public decimal Preco { get; set; }
+}
+
+/// <summary>Preço médio ou total aplicado que a pessoa digitou.</summary>
+public sealed class CustoInformado : IDoUsuario
+{
+    public Guid UsuarioId { get; set; }
+
+    public required string Chave { get; set; }
+
+    public decimal Valor { get; set; }
 }
 
 /// <summary>Quanto investir e as metas da bolsa. Uma linha por conta, e sem ela valem os padrões.</summary>
@@ -276,6 +306,10 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
 
     public DbSet<AtivoNaB3Salvo> AtivosNaB3 => Set<AtivoNaB3Salvo>();
 
+    public DbSet<NegociacaoSalva> Negociacoes => Set<NegociacaoSalva>();
+
+    public DbSet<CustoInformado> CustosInformados => Set<CustoInformado>();
+
     public DbSet<AporteConfigurado> AportesConfigurados => Set<AporteConfigurado>();
 
     public DbSet<PlanoDeAporteSalvo> PlanosDeAporte => Set<PlanoDeAporteSalvo>();
@@ -314,6 +348,8 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
             a.HasIndex(x => x.UsuarioId);
             a.Property(x => x.Classe).HasConversion<string>();
         });
+        modelo.Entity<NegociacaoSalva>().HasIndex(n => n.UsuarioId);
+        modelo.Entity<CustoInformado>().HasKey(c => new { c.UsuarioId, c.Chave });
         modelo.Entity<AporteConfigurado>(a =>
         {
             a.HasKey(x => x.UsuarioId);
@@ -345,6 +381,8 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
         Filtrar<AvisoDesligado>(modelo);
         Filtrar<ObjetivoSalvo>(modelo);
         Filtrar<AtivoNaB3Salvo>(modelo);
+        Filtrar<NegociacaoSalva>(modelo);
+        Filtrar<CustoInformado>(modelo);
         Filtrar<AporteConfigurado>(modelo);
         Filtrar<PlanoDeAporteSalvo>(modelo);
         Filtrar<PreferenciaSalva>(modelo);

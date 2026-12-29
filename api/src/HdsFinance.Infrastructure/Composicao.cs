@@ -109,6 +109,7 @@ public static class Composicao
         services.AddSingleton<ILeitorDePosicao, LeitorPosicaoB3>();
         services.AddScoped<IRepositorioDePosicao, PosicaoPostgres>();
         services.AddScoped<ImportarPosicao>();
+        services.AddScoped<ConsultarRendimentos>();
         services.AddScoped<ConsultarHistorico>();
 
         // Só os códigos vão para o serviço de cotações. Sem chave, valem os preços do arquivo da B3.

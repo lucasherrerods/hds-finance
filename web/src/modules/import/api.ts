@@ -96,7 +96,29 @@ export type Carteira = {
 }
 
 /** Quanto a carteira valia na data do arquivo da B3. */
-export type ValorDaCarteira = { data: string; total: number; rendaFixa: number; rendaVariavel: number; ativos: AtivoDaCarteira[] }
+export type ValorDaCarteira = { data: string; total: number; rendaFixa: number; rendaVariavel: number; ativos: AtivoDaCarteira[] } & {
+  /** Só dos ativos que têm rendimento conhecido. */
+  rendimento?: RendimentoDaClasse | null
+  rendimentoFixa?: RendimentoDaClasse | null
+  rendimentoVariavel?: RendimentoDaClasse | null
+}
+
+/** `semDados`: quantos ativos da B3 ficaram fora da soma. */
+export type RendimentoDaClasse = { aplicado: number; ganho: number; percentual: number; semDados: number }
+
+/** Antes do imposto. `comProventos` soma ao ganho o que o ativo já pagou. */
+export type Rendimento = {
+  aplicado: number
+  ganho: number
+  percentual: number
+  /** Só na bolsa. */
+  precoMedio: number | null
+  /** AAAA-MM-DD, só na renda fixa. */
+  desde: string | null
+  informado: boolean
+  proventos: number
+  comProventos: number
+}
 
 /** `soNoExtrato`: a B3 não trouxe, então o valor é o que foi aplicado. */
 export type AtivoDaCarteira = {
@@ -110,6 +132,10 @@ export type AtivoDaCarteira = {
   titulo?: string | null
   /** AAAA-MM-DD */
   vencimento?: string | null
+  /** Identifica o ativo na posição, para informar quanto custou. */
+  chave?: string | null
+  /** Nulo quando não se sabe quanto custou. */
+  rendimento?: Rendimento | null
 }
 
 export type ResultadoDoEnvio = { ok: true; resumo: ResumoDoExtrato } | { ok: false; mensagem: string }

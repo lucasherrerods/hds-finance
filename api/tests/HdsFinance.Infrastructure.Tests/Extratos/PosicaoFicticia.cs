@@ -29,6 +29,13 @@ internal static class PosicaoFicticia
             ["Tesouro Selic 2031", 0.04m, 600m, 635m, 625m, "R$ 630,00"],
         ]));
 
+    public static byte[] Negociacoes(params object?[][] linhas) => Planilha(("Negociação", [
+        ["Data do Negócio", "Tipo de Movimentação", "Mercado", "Prazo/Vencimento", "Instituição", "Código de Negociação", "Quantidade", "Preço", "Valor"],
+        .. linhas]));
+
+    public static object?[] Negocio(string data, string tipo, string codigo, decimal quantidade, decimal preco) =>
+        [data, tipo, "Mercado à Vista", "-", "CORRETORA UM", codigo, quantidade, preco, quantidade * preco];
+
     public static byte[] Planilha(params (string Nome, object?[][] Linhas)[] abas)
     {
         using var memoria = new MemoryStream();

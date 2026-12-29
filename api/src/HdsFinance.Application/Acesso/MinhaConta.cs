@@ -18,6 +18,7 @@ public sealed record DadosDaConta(
     IReadOnlyList<Objetivo> Objetivos,
     PreferenciasDaIa Preferencias,
     PosicaoNaB3? PosicaoNaB3,
+    CustosDaCarteira Custos,
     ConfiguracaoDoAporte Aporte,
     IReadOnlyList<PlanoDeAporte> PlanosDeAporte);
 
@@ -52,6 +53,7 @@ public sealed class MinhaConta(
                 await objetivos.ListarAsync(cancelamento),
                 await preferencias.ObterAsync(cancelamento),
                 await posicao.ObterAsync(cancelamento),
+                await posicao.CustosAsync(cancelamento),
                 await aportes.ConfiguracaoAsync(cancelamento),
                 await aportes.PlanosAsync(cancelamento))
             : null;

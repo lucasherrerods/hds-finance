@@ -314,6 +314,29 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
     }
 
     [Fact]
+    public async Task Rendimento_vem_das_negociacoes_ou_do_valor_informado()
+    {
+        MultipartFormDataContent Arquivo(byte[] conteudo) => new() { { new ByteArrayContent(conteudo), "arquivo", "posicao-2026-01-02.xlsx" } };
+        var ana = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        (await ana.PostAsync("/admin/posicao", Arquivo(PosicaoFicticia.Montar()))).EnsureSuccessStatusCode();
+        (await ana.PostAsync("/admin/posicao", Arquivo(PosicaoFicticia.Negociacoes(PosicaoFicticia.Negocio("02/12/2025", "Compra", "ABCD3", 110m, 30m))))).EnsureSuccessStatusCode();
+        (await ana.PutAsJsonAsync("/admin/posicao/custos", new { chave = "EFGH11", valor = 110m })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ana.PutAsJsonAsync("/admin/posicao/custos", new { chave = "EFGH11", valor = -1m })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        using var historico = JsonDocument.Parse(await ana.GetStringAsync("/admin/historico"));
+        var valor = historico.RootElement.GetProperty("carteira").GetProperty("valor");
+        decimal? Ganho(string chave) => valor.GetProperty("ativos").EnumerateArray().Single(a => a.GetProperty("chave").GetString() == chave).GetProperty("rendimento") is { ValueKind: JsonValueKind.Object } r
+            ? r.GetProperty("ganho").GetDecimal() : null;
+        (Ganho("ABCD3"), Ganho("EFGH11"), Ganho("Tesouro Selic 2031"), Ganho("CDB000")).Should().Be((220m, -200m, 30m, null));
+        valor.GetProperty("rendimentoVariavel").GetProperty("ganho").GetDecimal().Should().Be(20m);
+        valor.GetProperty("rendimentoFixa").GetProperty("semDados").GetInt32().Should().Be(1);
+
+        using var dados = JsonDocument.Parse(await ana.GetStringAsync("/admin/conta/dados"));
+        dados.RootElement.GetProperty("custos").GetProperty("negociacoes").GetArrayLength().Should().Be(1);
+        dados.RootElement.GetProperty("custos").GetProperty("informados").GetProperty("EFGH11").GetDecimal().Should().Be(110m);
+    }
+
+    [Fact]
     public async Task Posicao_da_b3_entra_na_carteira_sai_nos_dados_e_e_so_da_propria_conta()
     {
         MultipartFormDataContent Arquivo(byte[] conteudo) => new() { { new ByteArrayContent(conteudo), "arquivo", "posicao-2026-01-02.xlsx" } };

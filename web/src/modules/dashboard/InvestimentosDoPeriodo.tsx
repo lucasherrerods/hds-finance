@@ -1,24 +1,20 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ExternalLink, PiggyBank, Trash2 } from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
-import { Dialogo, folhaNoCelular, formatarData, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
-import type { AtivoDaCarteira, Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, PiggyBank } from 'lucide-react'
+import { lazy, Suspense, useState, type ComponentProps } from 'react'
+import { formatarData, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
+import type { Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
 import {
   agruparTrocas,
-  ativosDaCarteira,
-  classes,
   movimentacoesDeInvestimento,
-  paginaDoAtivo,
   resumoDosInvestimentos,
   totaisDaCarteira,
   valoresDaCarteira,
   type ItemDasMovimentacoes,
 } from './investimentos'
+import { OndeEstaODinheiro } from './OndeEstaODinheiro'
 import { ProventosPorMes } from './ProventosPorMes'
 
 // O Recharts só baixa quando há gráfico para mostrar.
-const graficos = () => import('./GraficoDeInvestimentos')
-const RoscaDasClasses = lazy(() => graficos().then((m) => ({ default: m.RoscaDasClasses })))
-const EvolucaoDasClasses = lazy(() => graficos().then((m) => ({ default: m.EvolucaoDasClasses })))
+const EvolucaoDasClasses = lazy(() => import('./GraficoDeInvestimentos').then((m) => ({ default: m.EvolucaoDasClasses })))
 
 const POR_VEZ = 8
 
@@ -29,10 +25,10 @@ const Espera = ({ altura }: { altura: string }) => <div aria-hidden className={`
 const cartao = 'flex min-w-0 flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6'
 const tituloDoCartao = 'titulo-do-cartao'
 
-type Props = { meses: ResumoMensal[]; transacoes: TransacaoCategorizada[]; carteira?: Carteira; /** Só na conta, onde a posição da B3 fica guardada. */ aoApagarPosicao?: () => void }
+type Props = { meses: ResumoMensal[]; transacoes: TransacaoCategorizada[]; carteira?: Carteira } & Omit<ComponentProps<typeof OndeEstaODinheiro>, 'carteira'>
 
 /** Onde o dinheiro está (renda fixa e variável, por produto), os proventos, a evolução e as movimentações. */
-export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraVazia, aoApagarPosicao }: Props) {
+export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraVazia, aoApagarPosicao, aoInformarCusto }: Props) {
   const [todas, setTodas] = useState(false)
   const resumo = resumoDosInvestimentos(meses)
   const totais = totaisDaCarteira(carteira)
@@ -62,33 +58,7 @@ export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraV
         </span>
       </section>
 
-      <section aria-label="Onde está o dinheiro" className={cartao}>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 className={tituloDoCartao}>Onde está o dinheiro</h2>
-          {valor && aoApagarPosicao && (
-            <button type="button" onClick={aoApagarPosicao} className="flex items-center gap-2 text-sm text-texto-suave hover:text-texto">
-              <Trash2 aria-hidden className="size-4 opacity-70" />
-              Apagar posição
-            </button>
-          )}
-        </div>
-        {ativosDaCarteira(carteira).length === 0 ? (
-          <p className="text-texto-suave">Nenhum investimento reconhecido neste extrato.</p>
-        ) : (
-          <div className="grid items-start gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-10 lg:gap-16">
-            <Suspense fallback={<Espera altura="mx-auto aspect-square w-full max-w-60 rounded-full" />}>
-              <RoscaDasClasses carteira={carteira} />
-            </Suspense>
-            <ListaDeProdutos carteira={carteira} porClasse={ATIVOS_POR_CLASSE} />
-          </div>
-        )}
-        {!valor && (
-          <p className="text-sm text-texto-suave">
-            O que foi aplicado menos o que voltou, sem cotação nem rendimento: o extrato não traz esses dados.
-            {aoApagarPosicao && ' Para ver quanto vale hoje, inclua o Excel de posição da Área do Investidor da B3.'}
-          </p>
-        )}
-      </section>
+      <OndeEstaODinheiro carteira={carteira} aoApagarPosicao={aoApagarPosicao} aoInformarCusto={aoInformarCusto} />
 
       {ultimoMes && <ProventosPorMes proventos={carteira.proventos} referencia={ultimoMes} />}
 
@@ -165,92 +135,6 @@ function MesAMes({ meses }: { meses: ResumoMensal[] }) {
         </button>
       )}
     </section>
-  )
-}
-
-/** Poucos, para a lista não passar da altura da rosca; o resto abre no modal. */
-const ATIVOS_POR_CLASSE = 2
-
-const porcento = (parte: number, total: number) => `${(total > 0 ? (parte / total) * 100 : 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
-
-/** Sem `porClasse`, mostra todos. */
-function ListaDeProdutos({ carteira, porClasse }: { carteira: Carteira; porClasse?: number }) {
-  const [aberta, setAberta] = useState(false)
-  const ativos = ativosDaCarteira(carteira)
-  const totais = valoresDaCarteira(carteira)
-  return (
-    <div className="flex min-w-0 flex-col gap-6">
-      {classes.map((c) => {
-        const daClasse = ativos.filter((a) => a.classe === c.classe)
-        if (daClasse.length === 0) return null
-        return (
-          <section key={c.chave} aria-label={c.rotulo} className="flex flex-col gap-2">
-            <h3 className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-              <span aria-hidden className="size-2.5 rounded-full" style={{ background: c.cor }} />
-              <span className="font-semibold">{c.rotulo}</span>
-              <span className="text-sm text-texto-suave">{porcento(totais[c.chave], totais.total)}</span>
-              <span className="ml-auto font-semibold">{formatarMoeda(totais[c.chave])}</span>
-            </h3>
-            <AtivosDaClasse ativos={daClasse.toSorted((a, b) => b.valor - a.valor).slice(0, porClasse)} total={totais.total} comPosicao={Boolean(carteira.valor)} />
-          </section>
-        )
-      })}
-      {porClasse !== undefined && classes.some((c) => ativos.filter((a) => a.classe === c.classe).length > porClasse) && (
-        <button type="button" onClick={() => setAberta(true)} className="self-start font-medium text-primaria underline underline-offset-4">
-          Ver todos ({ativos.length})
-        </button>
-      )}
-      {aberta && (
-        <Dialogo
-          rotulo="Todos os investimentos"
-          aoFechar={() => setAberta(false)}
-          entrada="baixo"
-          className={folhaNoCelular('sm:max-w-4xl')}
-          cabecalho={<h2 className="text-lg font-semibold tracking-tight">Todos os investimentos</h2>}
-        >
-          <ListaDeProdutos carteira={carteira} />
-        </Dialogo>
-      )}
-    </div>
-  )
-}
-
-/** Os maiores primeiro, em duas colunas quando cabe. O nome inteiro do ativo com código fica no `title`, e o código abre a página dele no Investidor10. */
-function AtivosDaClasse({ ativos, total, comPosicao }: { ativos: AtivoDaCarteira[]; total: number; comPosicao: boolean }) {
-  return (
-      <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-8 lg:grid-cols-2">
-        {ativos.map((a, i) => {
-          const pagina = paginaDoAtivo(a)
-          const detalhes = [
-            a.codigo && a.quantidade !== null && `${a.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 8 })} un.`,
-            a.vencimento && `vence ${formatarData(a.vencimento)}`,
-            comPosicao && a.soNoExtrato && 'valor aplicado, fora da B3',
-            porcento(a.valor, total),
-          ].filter(Boolean)
-          return (
-            <li key={`${a.codigo ?? a.titulo ?? a.nome}-${i}`} title={a.codigo ? a.nome : undefined} className="flex items-center justify-between gap-4 border-t border-borda py-2">
-              <span className="flex min-w-0 flex-col">
-                {pagina ? (
-                  <a
-                    href={pagina}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${a.codigo} no Investidor10`}
-                    className="flex items-center gap-1 self-start leading-snug transition-colors hover:text-primaria hover:underline"
-                  >
-                    {a.codigo}
-                    <ExternalLink aria-hidden className="size-3.5 opacity-70" />
-                  </a>
-                ) : (
-                  <span className="leading-snug wrap-anywhere">{a.codigo ?? a.nome}</span>
-                )}
-                <span className="text-sm text-texto-suave tabular-nums">{detalhes.join(' · ')}</span>
-              </span>
-              <span className="font-medium whitespace-nowrap tabular-nums">{formatarMoeda(a.valor)}</span>
-            </li>
-          )
-        })}
-      </ul>
   )
 }
 

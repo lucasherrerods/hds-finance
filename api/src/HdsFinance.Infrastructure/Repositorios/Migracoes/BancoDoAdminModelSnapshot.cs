@@ -72,6 +72,9 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Aplicado")
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("Classe")
                         .IsRequired()
                         .HasColumnType("text");
@@ -80,6 +83,9 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                         .HasColumnType("text");
 
                     b.Property<DateOnly>("Data")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("Emissao")
                         .HasColumnType("date");
 
                     b.Property<string>("Nome")
@@ -144,6 +150,23 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.ToTable("CategoriasAprendidas");
                 });
 
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.CustoInformado", b =>
+                {
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Chave")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Valor")
+                        .IsRequired()
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("UsuarioId", "Chave");
+
+                    b.ToTable("CustosInformados");
+                });
+
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.ExtratoImportado", b =>
                 {
                     b.Property<int>("Id")
@@ -191,6 +214,39 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.HasKey("UsuarioId", "Ano", "Mes");
 
                     b.ToTable("MesesEnviados");
+                });
+
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.NegociacaoSalva", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("Data")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Preco")
+                        .IsRequired()
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Quantidade")
+                        .IsRequired()
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("Negociacoes");
                 });
 
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.ObjetivoSalvo", b =>

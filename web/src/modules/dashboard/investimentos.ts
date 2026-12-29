@@ -54,6 +54,23 @@ export function ativosDaCarteira(carteira: Carteira): AtivoDaCarteira[] {
   )
 }
 
+/** `id` não se repete nem com dois CDBs de mesmo nome. */
+export type AtivoComCor = AtivoDaCarteira & { id: string; cor: string }
+
+/** Por classe e do maior para o menor, cada um num tom da cor da classe: a rosca e a lista usam os mesmos. */
+export function ativosComCor(carteira: Carteira): AtivoComCor[] {
+  const ativos = ativosDaCarteira(carteira)
+  return classes.flatMap((c) => {
+    const daClasse = ativos.filter((a) => a.classe === c.classe).toSorted((a, b) => b.valor - a.valor)
+    const passo = 55 / Math.max(daClasse.length - 1, 1)
+    return daClasse.map((a, i) => ({
+      ...a,
+      id: `${c.chave}-${i}-${a.codigo ?? a.titulo ?? a.nome}`,
+      cor: i === 0 ? c.cor : `color-mix(in oklab, ${c.cor} ${Math.round(100 - i * passo)}%, var(--color-superficie))`,
+    }))
+  })
+}
+
 /** Quanto a carteira vale pela posição da B3; sem ela, quanto foi aplicado. */
 export const valoresDaCarteira = (carteira: Carteira): TotaisDaCarteira => carteira.valor ?? totaisDaCarteira(carteira)
 

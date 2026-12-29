@@ -4,6 +4,7 @@ export {
   apagarConta,
   apagarMes,
   apagarPosicao,
+  informarCusto,
   apagarTransacao,
   baixarMeusDados,
   buscarConta,

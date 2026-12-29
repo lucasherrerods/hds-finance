@@ -152,16 +152,19 @@ export async function adicionarFatura(arquivo: File, senha: string): Promise<Res
   }
 }
 
-export type ResultadoDaPosicao = { ok: true; data: string; ativos: number; semValor: number; abasNaoLidas: string[] } | Falha
+export type ResultadoDaPosicao =
+  | { ok: true; data: string; ativos: number; semValor: number; abasNaoLidas: string[] }
+  | { ok: true; negociacoes: number; de: string; ate: string }
+  | Falha
 
-/** O Excel de posição da Área do Investidor da B3. Troca a posição guardada. */
+/** O Excel de posição da Área do Investidor da B3, que troca a guardada, ou o de negociação, com as compras e vendas. */
 export async function adicionarPosicao(arquivo: File): Promise<ResultadoDaPosicao> {
   const corpo = new FormData()
   corpo.append('arquivo', arquivo)
 
   const resposta = await chamarAdmin('/posicao', { method: 'POST', body: corpo })
   if (!resposta) return falhaSemServidor
-  if (resposta.ok) return { ok: true, ...((await resposta.json()) as Omit<Extract<ResultadoDaPosicao, { ok: true }>, 'ok'>) }
+  if (resposta.ok) return { ...((await resposta.json()) as Extract<ResultadoDaPosicao, { ok: true }>), ok: true }
   return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível importar a posição.') }
 }
 
@@ -170,6 +173,9 @@ export async function apagarPosicao(): Promise<{ ok: true } | Falha> {
   if (!resposta) return falhaSemServidor
   return resposta.ok ? { ok: true } : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível apagar a posição.') }
 }
+
+/** Preço médio na bolsa, total aplicado na renda fixa. Nulo apaga o que foi informado. */
+export const informarCusto = (chave: string, valor: number | null) => ajustar('/posicao/custos', { chave, valor }, 'Não foi possível guardar o valor.')
 
 /** Guarda como provisórias as compras conferidas nos prints da fatura aberta. Compra é negativa; estorno, positivo. */
 export async function registrarFaturaAberta(

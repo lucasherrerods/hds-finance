@@ -6,7 +6,12 @@ type Incluido = { ok: true; transacoesNovas: number; duplicadas: number; fechame
 type Posicao = Extract<Awaited<ReturnType<typeof adicionarPosicao>>, { ok: true }>
 
 /** Diz também o que ficou de fora, para o total não enganar. */
-function fraseDaPosicao({ data, ativos, semValor, abasNaoLidas }: Posicao) {
+function fraseDaPosicao(posicao: Posicao) {
+  if ('negociacoes' in posicao) {
+    const { negociacoes, de, ate } = posicao
+    return `${negociacoes} ${negociacoes === 1 ? 'negociação' : 'negociações'} da B3, de ${formatarData(de)} a ${formatarData(ate)}.`
+  }
+  const { data, ativos, semValor, abasNaoLidas } = posicao
   const partes = [`posição da B3 de ${formatarData(data)} com ${ativos} ${ativos === 1 ? 'ativo' : 'ativos'}.`]
   if (semValor > 0) partes.push(`${semValor} sem valor no arquivo ${semValor === 1 ? 'ficou' : 'ficaram'} de fora.`)
   if (abasNaoLidas.length > 0) partes.push(`Não li: ${abasNaoLidas.join(', ')}.`)

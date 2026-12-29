@@ -16,7 +16,7 @@ const detalhes = [
   },
   {
     titulo: 'O que a conta guarda',
-    texto: 'Nome, e-mail e foto do Google; as transações dos extratos e faturas que você incluir; as compras que você confirmar dos prints da fatura aberta (a imagem é lida no seu navegador e não é enviada); a última posição de investimentos da B3 que você incluir, com nome, código, quantidade, valor, emissão e vencimento de cada ativo; as compras e vendas do Excel de negociação da B3 e o preço que você informar, para calcular quanto rendeu, tudo sem corretora nem número de conta; as categorias, limites e recorrentes que você definir; os objetivos, com os investimentos vinculados e os links que você colar; as metas e os planos de aporte que você guardar, com o motivo que escrever; e o que você deixou a IA fazer; e, se criar, o token do atalho do iPhone, guardado só como resumo. Se ativar as notificações, guarda também o endereço e as chaves de cada aparelho, até você desativar ou sair da conta nele, e os tipos de aviso que você desligou. A sessão dura 7 dias num cookie que o JavaScript não lê. Nada disso é usado para outra coisa nem passado a ninguém, fora o que o assistente de IA recebe quando você o usa.',
+    texto: 'Nome, e-mail e foto do Google; as transações dos extratos e faturas que você incluir; as compras que você confirmar dos prints da fatura aberta (a imagem é lida no seu navegador e não é enviada); a última posição de investimentos da B3 que você incluir, com nome, código, quantidade, valor, emissão e vencimento de cada ativo; as compras e vendas do Excel de negociação da B3 e o preço que você informar, para calcular quanto rendeu, tudo sem corretora nem número de conta; as categorias, limites e recorrentes que você definir; os objetivos, com os investimentos vinculados e os links que você colar, com as fotos que puser neles; as metas e os planos de aporte que você guardar, com o motivo que escrever; e o que você deixou a IA fazer; e, se criar, o token do atalho do iPhone, guardado só como resumo. Se ativar as notificações, guarda também o endereço e as chaves de cada aparelho, até você desativar ou sair da conta nele, e os tipos de aviso que você desligou. A sessão dura 7 dias num cookie que o JavaScript não lê. Nada disso é usado para outra coisa nem passado a ninguém, fora o que o assistente de IA recebe quando você o usa.',
   },
   {
     titulo: 'Assistente de IA',
@@ -24,7 +24,7 @@ const detalhes = [
   },
   {
     titulo: 'Cotações',
-    texto: 'Só na conta, ao planejar um aporte: o servidor pergunta à brapi.dev o preço dos códigos dos seus ativos, sem dizer de quem são nem quanto você tem. Os links dos objetivos só abrem quando você clica: o servidor nunca os visita.',
+    texto: 'Só na conta, ao planejar um aporte: o servidor pergunta à brapi.dev o preço dos códigos dos seus ativos, sem dizer de quem são nem quanto você tem. Ao abrir os links de um objetivo, o servidor visita cada página para mostrar o título e a foto, sem dizer quem é você e sem guardar o que leu.',
   },
   {
     titulo: 'Notificações no aparelho',

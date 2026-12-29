@@ -5,9 +5,13 @@ import { CartaoDoObjetivo } from './CartaoDoObjetivo'
 import { EditarObjetivo, GuardarNoObjetivo } from './EditarObjetivo'
 import { fraseDoObjetivo } from './frases'
 
-vi.mock('./api', () => ({ salvarObjetivo: vi.fn(), guardarNoObjetivo: vi.fn(), apagarObjetivo: vi.fn(), buscarVinculos: vi.fn() }))
+vi.mock('./reduzirFoto', () => ({ reduzirFoto: vi.fn(async () => 'data:image/jpeg;base64,BBBB') }))
+vi.mock('./api', () => ({ salvarObjetivo: vi.fn(), guardarNoObjetivo: vi.fn(), apagarObjetivo: vi.fn(), buscarVinculos: vi.fn(), buscarPrevia: vi.fn() }))
 const api = await import('./api')
-beforeEach(() => void vi.mocked(api.buscarVinculos).mockResolvedValue(null))
+beforeEach(() => {
+  vi.mocked(api.buscarVinculos).mockResolvedValue(null)
+  vi.mocked(api.buscarPrevia).mockResolvedValue(null)
+})
 afterEach(() => vi.resetAllMocks())
 
 const viagem: Objetivo = {
@@ -68,13 +72,13 @@ describe('Objetivos', () => {
     fireEvent.change(screen.getByLabelText(/Quanto quer juntar/), { target: { value: '15000' } })
     fireEvent.change(screen.getByLabelText(/% da renda fixa/), { target: { value: '40' } })
     expect(screen.getByText(/Dá R\$\s300,00 por mês/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar link' }))
-    fireEvent.change(screen.getByLabelText('Endereço do link 1'), { target: { value: 'exemplo.com/carro' } })
+    fireEvent.click(screen.getByRole('tab', { name: 'Links' }))
+    fireEvent.change(screen.getByLabelText('Novo link'), { target: { value: 'exemplo.com/carro' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
 
     await vi.waitFor(() => expect(api.salvarObjetivo).toHaveBeenCalled())
     expect(api.salvarObjetivo).toHaveBeenCalledWith(
-      expect.objectContaining({ guardado: 1500.5, porMes: 300, titulos: ['CDB1', 'CDB2'], percentualDaRendaFixa: 40, links: [{ endereco: 'https://exemplo.com/carro', nome: null }] }),
+      expect.objectContaining({ guardado: 1500.5, porMes: 300, titulos: ['CDB1', 'CDB2'], percentualDaRendaFixa: 40, links: [{ endereco: 'https://exemplo.com/carro', nome: null, foto: null }] }),
       undefined,
     )
   })
@@ -87,12 +91,33 @@ describe('Objetivos', () => {
     expect(screen.getByLabelText(/% da renda fixa/)).toBeInTheDocument()
   })
 
-  it('o vinculado não tem botão de guardar, e os links abrem fora sem dizer de onde vieram', () => {
+  it('o cartão do vinculado não tem botão de guardar nem lista os links', () => {
     const objetivo = { ...viagem, titulos: ['CDB1'], links: [{ endereco: 'https://www.exemplo.com/1', nome: null }] }
     render(<CartaoDoObjetivo objetivo={objetivo} aoGuardar={vi.fn()} aoEditar={vi.fn()} />)
 
     expect(screen.queryByRole('button', { name: /valor guardado/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'exemplo.com' })).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.queryByText(/vinculado/)).not.toBeInTheDocument()
+  })
+
+  it('a aba de links mostra a foto e o título, ou só o site quando ele não deixa ver', async () => {
+    vi.mocked(api.buscarPrevia).mockImplementation(async (endereco) => (endereco.endsWith('/1') ? { titulo: 'Carro 2020', imagem: 'data:image/png;base64,AAAA' } : null))
+    const links = [{ endereco: 'https://www.exemplo.com/1', nome: null }, { endereco: 'https://outro.com/2', nome: null }]
+    render(<EditarObjetivo objetivo={{ ...viagem, links }} aoFechar={vi.fn()} aoSalvar={vi.fn()} />)
+    expect(api.buscarPrevia).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Links (2)' }))
+
+    const comFoto = await screen.findByRole('link', { name: /Carro 2020/ })
+    expect(comFoto).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(comFoto.querySelector('img')).toHaveAttribute('src', 'data:image/png;base64,AAAA')
+    expect(screen.getByRole('link', { name: 'outro.com' }).querySelector('img')).toBeNull()
+
+    fireEvent.change(screen.getByLabelText('Pôr foto de outro.com'), { target: { files: [new File(['x'], 'foto.png', { type: 'image/png' })] } })
+    await vi.waitFor(() => expect(screen.getByRole('link', { name: 'outro.com' }).querySelector('img')).toHaveAttribute('src', 'data:image/jpeg;base64,BBBB'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar outro.com' }))
+    expect(screen.getByRole('tab', { name: 'Links (1)' })).toBeInTheDocument()
   })
 
   it('não deixa tirar mais do que foi guardado', () => {

@@ -13,7 +13,7 @@ public enum TipoDeObjetivo
 }
 
 /// <summary>Um achado que a pessoa guardou no objetivo, como o anúncio de um carro.</summary>
-public sealed record LinkDoObjetivo(string Endereco, string? Nome = null);
+public sealed record LinkDoObjetivo(string Endereco, string? Nome = null, string? Foto = null);
 
 /// <summary>
 /// Uma meta de dinheiro. O guardado é o que a pessoa informou: nada sai do extrato nem mexe nas somas do mês.

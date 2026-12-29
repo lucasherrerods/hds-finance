@@ -80,6 +80,25 @@ public class CuidarDosObjetivosTestes
     public async Task So_guarda_link_da_web(string endereco, ResultadoDoObjetivo esperado) =>
         (await new CuidarDosObjetivos(new Memoria()).CriarAsync(Viagem with { Links = [new LinkDoObjetivo(endereco, " Prata ")] })).Should().Be(esperado);
 
+    [Theory]
+    [InlineData("data:image/jpeg;base64,AAAA", ResultadoDoObjetivo.Feito)]
+    [InlineData("data:image/svg+xml;base64,AAAA", ResultadoDoObjetivo.Invalido)]
+    [InlineData("data:image/jpeg;base64,<script>", ResultadoDoObjetivo.Invalido)]
+    [InlineData("https://exemplo.com/foto.jpg", ResultadoDoObjetivo.Invalido)]
+    public async Task A_foto_do_link_e_so_jpeg_dentro_do_proprio_objetivo(string foto, ResultadoDoObjetivo esperado)
+    {
+        var memoria = new Memoria();
+
+        (await new CuidarDosObjetivos(memoria).CriarAsync(Viagem with { Links = [new LinkDoObjetivo("https://exemplo.com", null, foto)] })).Should().Be(esperado);
+
+        memoria.Itens.SelectMany(o => o.Links).Select(l => l.Foto).Should().Equal(esperado == ResultadoDoObjetivo.Feito ? [foto] : []);
+    }
+
+    [Fact]
+    public async Task Foto_grande_demais_e_recusada() =>
+        (await new CuidarDosObjetivos(new Memoria()).CriarAsync(Viagem with { Links = [new LinkDoObjetivo("https://exemplo.com", null, "data:image/jpeg;base64," + new string('A', CuidarDosObjetivos.TamanhoDaFoto))] }))
+            .Should().Be(ResultadoDoObjetivo.Invalido);
+
     private sealed class Memoria : IRepositorioDeObjetivos
     {
         public List<Objetivo> Itens { get; } = [];

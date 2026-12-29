@@ -336,6 +336,18 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         dados.RootElement.GetProperty("custos").GetProperty("informados").GetProperty("EFGH11").GetDecimal().Should().Be(110m);
     }
 
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("http://127.0.0.1/admin")]
+    public async Task Previa_so_para_quem_entrou_e_nunca_da_rede_do_servidor(string endereco)
+    {
+        (await Cliente().PostAsJsonAsync("/admin/objetivos/previa", new { endereco })).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var resposta = await (await ClienteLogadoAsync()).PostAsJsonAsync("/admin/objetivos/previa", new { endereco });
+
+        (await resposta.Content.ReadAsStringAsync()).Should().Be("""{"titulo":null,"imagem":null}""");
+    }
+
     [Fact]
     public async Task Posicao_da_b3_entra_na_carteira_sai_nos_dados_e_e_so_da_propria_conta()
     {

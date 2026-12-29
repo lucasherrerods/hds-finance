@@ -1,26 +1,23 @@
-import { Link2, Plus, X } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { CaixaDeMarcar, Dialogo, folhaNoCelular, formatarData, formatarMoeda, lerValor, valorParaCampo } from '../../shared'
+import { Abas } from '../dashboard'
 import { apagarObjetivo, buscarVinculos, guardarNoObjetivo, salvarObjetivo, type Objetivo, type TipoDeObjetivo, type Vinculos } from './api'
 import { tiposDeObjetivo } from './CartaoDoObjetivo'
+import { campo } from './estilos'
+import { comEsquema, LinksDoObjetivo, type LinkEmEdicao } from './LinksDoObjetivo'
 
-const campo = 'h-11 w-full min-w-0 rounded-full border border-borda bg-fundo px-4 outline-none focus:border-primaria focus:ring-2 focus:ring-primaria/30'
 const principal = 'min-h-11 rounded-full bg-primaria px-6 font-semibold text-primaria-texto transition-opacity disabled:opacity-50'
-
-const LIMITE_DE_LINKS = 30
-
-/** Quem digita "olx.com.br/..." não precisa escrever o https. */
-const comEsquema = (endereco: string) => (/^[a-z][a-z\d+.-]*:/i.test(endereco) ? endereco : `https://${endereco}`)
 
 type Props = { aoFechar: () => void; /** Já salvou: a tela busca a lista de novo e mostra a frase. */ aoSalvar: (mensagem: string) => void }
 
-function Folha({ titulo, aoFechar, children }: { titulo: string; aoFechar: () => void; children: ReactNode }) {
+function Folha({ titulo, aoFechar, largura = 'sm:max-w-lg', children }: { titulo: string; aoFechar: () => void; largura?: Parameters<typeof folhaNoCelular>[0]; children: ReactNode }) {
   return (
     <Dialogo
       rotulo={titulo}
       aoFechar={aoFechar}
       entrada="baixo"
-      className={folhaNoCelular('sm:max-w-lg')}
+      className={folhaNoCelular(largura)}
       cabecalho={<h2 className="text-lg font-semibold tracking-tight">{titulo}</h2>}
     >
       {children}
@@ -46,7 +43,9 @@ export function EditarObjetivo({ objetivo, aoFechar, aoSalvar }: Props & { objet
   const [percentual, setPercentual] = useState(valorParaCampo(objetivo?.percentualDaRendaFixa))
   /** Nulo até a pessoa escolher: aí vale o que o objetivo já usa. */
   const [emReais, setEmReais] = useState<boolean | null>(null)
-  const [links, setLinks] = useState((objetivo?.links ?? []).map((l) => ({ endereco: l.endereco, nome: l.nome ?? '' })))
+  const [links, setLinks] = useState<LinkEmEdicao[]>((objetivo?.links ?? []).map((l) => ({ endereco: l.endereco, nome: l.nome ?? '', foto: l.foto ?? null })))
+  const [novoLink, setNovoLink] = useState('')
+  const [aba, setAba] = useState('objetivo')
   const [vinculos, setVinculos] = useState<Vinculos | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
@@ -86,9 +85,7 @@ export function EditarObjetivo({ objetivo, aoFechar, aoSalvar }: Props & { objet
       prazo: prazo || null,
       titulos,
       percentualDaRendaFixa: usaParte ? parte : null,
-      links: links
-        .filter((l) => l.endereco.trim())
-        .map((l) => ({ endereco: comEsquema(l.endereco.trim()), nome: l.nome.trim() || null })),
+      links: [...links, ...(novoLink.trim() ? [{ endereco: comEsquema(novoLink.trim()), nome: '', foto: null }] : [])].map((l) => ({ endereco: l.endereco, nome: l.nome.trim() || null, foto: l.foto })),
     }
     if (!dados.nome) return setErro('Dê um nome ao objetivo.')
     if (!(dados.meta > 0)) return setErro('Informe quanto você quer juntar.')
@@ -113,126 +110,127 @@ export function EditarObjetivo({ objetivo, aoFechar, aoSalvar }: Props & { objet
   }
 
   return (
-    <Folha titulo={objetivo ? 'Editar objetivo' : 'Novo objetivo'} aoFechar={aoFechar}>
-      <form onSubmit={(e) => void salvar(e)} className="flex flex-col gap-4">
-        <div role="radiogroup" aria-label="Tipo" className="flex flex-wrap gap-2">
-          {(Object.keys(tiposDeObjetivo) as TipoDeObjetivo[]).map((t) => {
-            const { nome: rotulo, icone: Icone } = tiposDeObjetivo[t]
-            return (
-              <button
-                key={t}
-                type="button"
-                role="radio"
-                aria-checked={tipo === t}
-                onClick={() => setTipo(t)}
-                className={`flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm transition-colors ${
-                  tipo === t ? 'border-primaria bg-primaria-suave text-primaria' : 'border-borda text-texto-suave hover:text-texto'
-                }`}
-              >
-                <Icone aria-hidden className="size-4" />
-                {rotulo}
-              </button>
-            )
-          })}
-        </div>
-        <Rotulo id={`${id}-nome`} texto="Nome">
-          <input id={`${id}-nome`} value={nome} maxLength={60} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Viagem de férias" className={campo} />
-        </Rotulo>
-        <div className="grid grid-cols-2 gap-4">
-          <Rotulo id={`${id}-meta`} texto="Quanto quer juntar (R$)">
-            <input id={`${id}-meta`} inputMode="decimal" value={meta} onChange={(e) => setMeta(e.target.value)} placeholder="0,00" className={campo} />
-          </Rotulo>
-          {titulos.length > 0 ? (
-            <div className="flex min-w-0 flex-col justify-end gap-2">
-              <span className="text-sm text-texto-suave">Quanto já guardou</span>
-              <output aria-label="Quanto já guardou" className="flex h-11 items-center font-semibold tabular-nums">
-                {formatarMoeda(disponiveis.length > 0 ? vinculado : (objetivo?.guardado ?? 0))}
-              </output>
-            </div>
+    <Folha titulo={objetivo ? 'Editar objetivo' : 'Novo objetivo'} aoFechar={aoFechar} largura="sm:max-w-2xl">
+      <form onSubmit={(e) => void salvar(e)} className="flex flex-col gap-6">
+        <Abas
+          rotulo="Partes do objetivo"
+          abas={[
+            { chave: 'objetivo', rotulo: 'Objetivo' },
+            { chave: 'links', rotulo: links.length > 0 ? `Links (${links.length})` : 'Links' },
+          ]}
+          selecionada={aba}
+          aoSelecionar={setAba}
+          idDoPainel={`${id}-painel`}
+        />
+        <div id={`${id}-painel`} role="tabpanel" aria-label={aba === 'links' ? 'Links' : 'Objetivo'} className="flex flex-col gap-4 sm:min-h-96">
+          {aba === 'links' ? (
+            <LinksDoObjetivo links={links} aoMudar={setLinks} novo={novoLink} aoMudarNovo={setNovoLink} />
           ) : (
-            <Rotulo id={`${id}-guardado`} texto="Quanto já guardou (R$)">
-              <input id={`${id}-guardado`} inputMode="decimal" value={guardado} onChange={(e) => setGuardado(e.target.value)} placeholder="0,00" className={campo} />
-            </Rotulo>
-          )}
-          <Rotulo id={`${id}-prazo`} texto="Prazo (opcional)">
-            <input id={`${id}-prazo`} type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} className={campo} />
-          </Rotulo>
-          {usaParte ? (
-            <Rotulo id={`${id}-parte`} texto="Por mês (% da renda fixa)">
-              <input id={`${id}-parte`} inputMode="numeric" value={percentual} onChange={(e) => setPercentual(e.target.value)} placeholder="Ex.: 40" className={campo} />
-            </Rotulo>
-          ) : (
-            <Rotulo id={`${id}-por-mes`} texto="Por mês (R$, opcional)">
-              <input id={`${id}-por-mes`} inputMode="decimal" value={porMes} onChange={(e) => setPorMes(e.target.value)} placeholder="0,00" className={campo} />
-            </Rotulo>
-          )}
-        </div>
-        {podeSerParte && (
-          <p className="text-sm text-texto-suave tabular-nums">
-            {usaParte && rendaFixaPorMes !== null && (
-              <>
-                {daParte ? `Dá ${formatarMoeda(daParte)} por mês, de ` : 'O seu aporte põe '}
-                {formatarMoeda(rendaFixaPorMes)} {daParte ? 'que vão para a renda fixa no aporte.' : 'por mês na renda fixa.'}{' '}
-              </>
-            )}
-            <button type="button" onClick={() => setEmReais(usaParte)} className="font-medium text-primaria underline underline-offset-4">
-              {usaParte ? 'Usar um valor fixo' : 'Usar uma parte da renda fixa'}
-            </button>
-          </p>
-        )}
-        {disponiveis.length > 0 && (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 font-semibold">Investimentos deste objetivo</legend>
-            <p className="text-sm text-texto-suave">O que você marcar vira o "já guardou" e se atualiza a cada posição da B3 que você incluir.</p>
-            <ul className="flex max-h-56 flex-col overflow-y-auto pr-4">
-              {disponiveis.map((t) => (
-                <li key={t.titulo} className="border-t border-borda py-2 first:border-0">
-                  <CaixaDeMarcar
-                    marcada={titulos.includes(t.titulo)}
-                    aoMudar={(marcada) => setTitulos((atuais) => (marcada ? [...atuais, t.titulo] : atuais.filter((a) => a !== t.titulo)))}
+            <>
+            <div role="radiogroup" aria-label="Tipo" className="flex flex-wrap gap-2">
+              {(Object.keys(tiposDeObjetivo) as TipoDeObjetivo[]).map((t) => {
+                const { nome: rotulo, icone: Icone } = tiposDeObjetivo[t]
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    role="radio"
+                    aria-checked={tipo === t}
+                    onClick={() => setTipo(t)}
+                    className={`flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm transition-colors ${
+                      tipo === t ? 'border-primaria bg-primaria-suave text-primaria' : 'border-borda text-texto-suave hover:text-texto'
+                    }`}
                   >
-                    <span className="flex items-center justify-between gap-4">
-                      <span className="flex min-w-0 flex-col">
-                        <span className="wrap-anywhere">{t.nome}</span>
-                        <span className="text-sm text-texto-suave">{t.vencimento ? `vence ${formatarData(t.vencimento)}` : t.titulo}</span>
-                      </span>
-                      <span className="whitespace-nowrap tabular-nums">{formatarMoeda(t.valor)}</span>
-                    </span>
-                  </CaixaDeMarcar>
-                </li>
-              ))}
-            </ul>
-          </fieldset>
-        )}
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 flex items-center gap-2 font-semibold">
-            <Link2 aria-hidden className="size-4 opacity-70" />
-            Links do que você quer
-          </legend>
-          {links.map((link, i) => {
-            const mudar = (novo: Partial<typeof link>) => setLinks((atuais) => atuais.map((l, j) => (j === i ? { ...l, ...novo } : l)))
-            return (
-              <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
-                <input aria-label={`Endereço do link ${i + 1}`} inputMode="url" maxLength={2000} value={link.endereco} onChange={(e) => mudar({ endereco: e.target.value })} placeholder="Cole o link do anúncio" className={campo} />
-                <input aria-label={`Nome do link ${i + 1}`} maxLength={60} value={link.nome} onChange={(e) => mudar({ nome: e.target.value })} placeholder="Nome (opcional)" className={`${campo} max-sm:order-last max-sm:col-span-2`} />
-                <button type="button" aria-label={`Tirar o link ${i + 1}`} onClick={() => setLinks((atuais) => atuais.filter((_, j) => j !== i))} className="grid size-11 place-items-center rounded-full text-texto-suave transition-colors hover:text-saida">
-                  <X aria-hidden className="size-4" />
+                    <Icone aria-hidden className="size-4" />
+                    {rotulo}
+                  </button>
+                )
+              })}
+            </div>
+            <Rotulo id={`${id}-nome`} texto="Nome">
+              <input id={`${id}-nome`} value={nome} maxLength={60} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Viagem de férias" className={campo} />
+            </Rotulo>
+            <div className="grid grid-cols-2 gap-4">
+              <Rotulo id={`${id}-meta`} texto="Quanto quer juntar (R$)">
+                <input id={`${id}-meta`} inputMode="decimal" value={meta} onChange={(e) => setMeta(e.target.value)} placeholder="0,00" className={campo} />
+              </Rotulo>
+              {titulos.length > 0 ? (
+                <div className="flex min-w-0 flex-col justify-end gap-2">
+                  <span className="text-sm text-texto-suave">Quanto já guardou</span>
+                  <output aria-label="Quanto já guardou" className="flex h-11 items-center font-semibold tabular-nums">
+                    {formatarMoeda(disponiveis.length > 0 ? vinculado : (objetivo?.guardado ?? 0))}
+                  </output>
+                </div>
+              ) : (
+                <Rotulo id={`${id}-guardado`} texto="Quanto já guardou (R$)">
+                  <input id={`${id}-guardado`} inputMode="decimal" value={guardado} onChange={(e) => setGuardado(e.target.value)} placeholder="0,00" className={campo} />
+                </Rotulo>
+              )}
+              <Rotulo id={`${id}-prazo`} texto="Prazo (opcional)">
+                <input id={`${id}-prazo`} type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} className={campo} />
+              </Rotulo>
+              {usaParte ? (
+                <Rotulo id={`${id}-parte`} texto="Por mês (% da renda fixa)">
+                  <input id={`${id}-parte`} inputMode="numeric" value={percentual} onChange={(e) => setPercentual(e.target.value)} placeholder="Ex.: 40" className={campo} />
+                </Rotulo>
+              ) : (
+                <Rotulo id={`${id}-por-mes`} texto="Por mês (R$, opcional)">
+                  <input id={`${id}-por-mes`} inputMode="decimal" value={porMes} onChange={(e) => setPorMes(e.target.value)} placeholder="0,00" className={campo} />
+                </Rotulo>
+              )}
+            </div>
+            {podeSerParte && (
+              <p className="text-sm text-texto-suave tabular-nums">
+                {usaParte && rendaFixaPorMes !== null && (
+                  <>
+                    {daParte ? `Dá ${formatarMoeda(daParte)} por mês, de ` : 'O seu aporte põe '}
+                    {formatarMoeda(rendaFixaPorMes)} {daParte ? 'que vão para a renda fixa no aporte.' : 'por mês na renda fixa.'}{' '}
+                  </>
+                )}
+                <button type="button" onClick={() => setEmReais(usaParte)} className="font-medium text-primaria underline underline-offset-4">
+                  {usaParte ? 'Usar um valor fixo' : 'Usar uma parte da renda fixa'}
                 </button>
-              </div>
-            )
-          })}
-          {links.length < LIMITE_DE_LINKS && (
-            <button type="button" onClick={() => setLinks((atuais) => [...atuais, { endereco: '', nome: '' }])} className="flex min-h-10 items-center gap-2 self-start text-sm font-medium text-primaria">
-              <Plus aria-hidden className="size-4" />
-              Adicionar link
-            </button>
+              </p>
+            )}
+            {disponiveis.length > 0 && (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 font-semibold">Investimentos deste objetivo</legend>
+                <p className="text-sm text-texto-suave">O que você marcar vira o "já guardou" e se atualiza a cada posição da B3 que você incluir.</p>
+                <ul className="flex max-h-56 flex-col overflow-y-auto pr-4">
+                  {disponiveis.map((t) => (
+                    <li key={t.titulo} className="border-t border-borda py-2 first:border-0">
+                      <CaixaDeMarcar
+                        marcada={titulos.includes(t.titulo)}
+                        aoMudar={(marcada) => setTitulos((atuais) => (marcada ? [...atuais, t.titulo] : atuais.filter((a) => a !== t.titulo)))}
+                      >
+                        <span className="flex items-center justify-between gap-4">
+                          <span className="flex min-w-0 flex-col">
+                            <span className="wrap-anywhere">{t.nome}</span>
+                            <span className="text-sm text-texto-suave">{t.vencimento ? `vence ${formatarData(t.vencimento)}` : t.titulo}</span>
+                          </span>
+                          <span className="whitespace-nowrap tabular-nums">{formatarMoeda(t.valor)}</span>
+                        </span>
+                      </CaixaDeMarcar>
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
+            )}
+            </>
           )}
-        </fieldset>
+        </div>
         {erro && <Erro>{erro}</Erro>}
         <div className="flex flex-wrap items-center justify-between gap-2">
           {objetivo ? (
-            <button type="button" disabled={ocupado} onClick={() => void apagar()} className="min-h-11 rounded-full px-4 text-sm text-texto-suave transition-colors hover:text-saida">
-              Apagar objetivo
+            <button
+              type="button"
+              aria-label="Apagar objetivo"
+              title="Apagar objetivo"
+              disabled={ocupado}
+              onClick={() => void apagar()}
+              className="grid size-11 place-items-center rounded-full text-saida transition-colors hover:bg-saida/10 disabled:opacity-50"
+            >
+              <Trash2 aria-hidden className="size-5" />
             </button>
           ) : (
             <span />

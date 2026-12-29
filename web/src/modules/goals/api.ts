@@ -18,7 +18,8 @@ export type DadosDoObjetivo = {
   links: LinkDoObjetivo[]
 }
 
-export type LinkDoObjetivo = { endereco: string; nome: string | null }
+/** `foto`: a que a pessoa escolheu, reduzida, como data URL. */
+export type LinkDoObjetivo = { endereco: string; nome: string | null; foto?: string | null }
 
 export type TituloParaVincular = { titulo: string; nome: string; vencimento: string | null; valor: number; objetivoId: number | null }
 
@@ -51,6 +52,22 @@ export async function buscarObjetivos(): Promise<{ ok: true; objetivos: Objetivo
 export async function buscarVinculos(): Promise<Vinculos | null> {
   const resposta = await chamarAdmin('/objetivos/vinculos')
   return resposta?.ok ? ((await resposta.json().catch(() => null)) as Vinculos | null) : null
+}
+
+/** `imagem` vem como data URL da api: o navegador não carrega nada do site. */
+export type PreviaDoLink = { titulo: string | null; imagem: string | null }
+
+const previas = new Map<string, PreviaDoLink>()
+
+/** Fica na memória da página, para trocar de aba não visitar o site de novo. Nula quando ele não deixa ver. */
+export async function buscarPrevia(endereco: string): Promise<PreviaDoLink | null> {
+  const lida = previas.get(endereco)
+  if (lida) return lida
+  const resposta = await chamarAdmin('/objetivos/previa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endereco }) })
+  const previa = resposta?.ok ? ((await resposta.json().catch(() => null)) as PreviaDoLink | null) : null
+  if (!previa?.titulo && !previa?.imagem) return null
+  previas.set(endereco, previa)
+  return previa
 }
 
 /** Com id, muda o que existe; sem ele, cria. */

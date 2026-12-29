@@ -77,7 +77,10 @@ public sealed record CustoJson(string? Chave, decimal? Valor);
 public sealed record ObjetivoPedidoJson(string? Nome, decimal Meta, decimal Guardado, DateOnly? Prazo, decimal? PorMes, string? Tipo,
     IReadOnlyList<string?>? Titulos = null, int? PercentualDaRendaFixa = null, IReadOnlyList<LinkJson?>? Links = null);
 
-public sealed record LinkJson(string? Endereco, string? Nome);
+public sealed record LinkJson(string? Endereco, string? Nome, string? Foto = null);
+
+/// <summary>Imagem em data URL: o navegador não carrega nada do site do link.</summary>
+public sealed record PreviaJson(string? Titulo, string? Imagem);
 
 public sealed record ObjetivoJson(
     int Id, string Nome, decimal Meta, decimal Guardado, DateOnly? Prazo, decimal? PorMes, string Tipo, decimal Falta, int Percentual, bool Realizado,
@@ -271,6 +274,8 @@ public static class RotasDoAdmin
         protegidas.MapGet("/objetivos", ObjetivosAsync);
         protegidas.MapGet("/objetivos/vinculos", async (CuidarDosObjetivos objetivos, CancellationToken cancelamento) =>
             Results.Ok(await objetivos.VinculosAsync(cancelamento)));
+        // POST com corpo: o endereço do link na URL iria parar nos logs de acesso.
+        protegidas.MapPost("/objetivos/previa", PreviaDoLinkAsync);
         protegidas.MapPost("/objetivos", CriarObjetivoAsync);
         protegidas.MapPut("/objetivos/{id:int}", MudarObjetivoAsync);
         protegidas.MapPost("/objetivos/{id:int}/guardar", GuardarNoObjetivoAsync);
@@ -596,11 +601,16 @@ public static class RotasDoAdmin
     {
         Titulos = (pedido.Titulos ?? []).OfType<string>().ToList(),
         PercentualDaRendaFixa = pedido.PercentualDaRendaFixa,
-        Links = (pedido.Links ?? []).OfType<LinkJson>().Select(l => new LinkDoObjetivo(l.Endereco ?? string.Empty, l.Nome)).ToList(),
+        Links = (pedido.Links ?? []).OfType<LinkJson>().Select(l => new LinkDoObjetivo(l.Endereco ?? string.Empty, l.Nome, l.Foto)).ToList(),
     };
 
     private static async Task<IResult> ObjetivosAsync(CuidarDosObjetivos objetivos, TimeProvider tempo, CancellationToken cancelamento) =>
         Results.Ok((await objetivos.ListarAsync(cancelamento)).Select(o => ObjetivoJsonDe(o, tempo)).ToList());
+
+    private static async Task<IResult> PreviaDoLinkAsync(LinkJson pedido, IPreviaDeLinks previas, CancellationToken cancelamento) =>
+        CuidarDosObjetivos.EnderecoDe(pedido.Endereco) is { } endereco && await previas.BuscarAsync(endereco, cancelamento) is { } previa
+            ? Results.Ok(new PreviaJson(previa.Titulo, previa.Imagem is { } imagem ? $"data:{previa.Tipo};base64,{Convert.ToBase64String(imagem)}" : null))
+            : Results.Ok(new PreviaJson(null, null));
 
     private static async Task<IResult> CriarObjetivoAsync(ObjetivoPedidoJson pedido, CuidarDosObjetivos objetivos, CancellationToken cancelamento) =>
         RespostaDoObjetivo(await objetivos.CriarAsync(ObjetivoDe(pedido), cancelamento));

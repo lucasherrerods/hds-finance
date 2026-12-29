@@ -11,6 +11,7 @@ using HdsFinance.Infrastructure.Assistente;
 using HdsFinance.Infrastructure.Cotacoes;
 using HdsFinance.Infrastructure.Extratos;
 using HdsFinance.Infrastructure.Indices;
+using HdsFinance.Infrastructure.Links;
 using HdsFinance.Infrastructure.Notificacoes;
 using HdsFinance.Infrastructure.Relatorios;
 using HdsFinance.Infrastructure.Repositorios;
@@ -115,6 +116,12 @@ public static class Composicao
         // Só os códigos vão para o serviço de cotações. Sem chave, valem os preços do arquivo da B3.
         services.Configure<OpcoesDeCotacoes>(configuracao.GetSection(OpcoesDeCotacoes.Secao));
         services.AddSingleton<MemoriaDasCotacoes>();
+        // Sem os loggers: o endereço é da pessoa e não vai para o log.
+        services.AddHttpClient<IPreviaDeLinks, PreviaDeLinks>(cliente =>
+        {
+            cliente.Timeout = TimeSpan.FromSeconds(8);
+            cliente.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; LinkPreview/1.0)");
+        }).ConfigurePrimaryHttpMessageHandler(RedePublica.Cliente).RemoveAllLoggers();
         services.AddHttpClient<IFonteDeCotacoes, CotacoesDaBrapi>(cliente =>
         {
             cliente.BaseAddress = new Uri(configuracao[$"{OpcoesDeCotacoes.Secao}:Endereco"] ?? OpcoesDeCotacoes.EnderecoPadrao);

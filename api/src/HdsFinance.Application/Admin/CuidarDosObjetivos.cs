@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using HdsFinance.Domain;
 
 namespace HdsFinance.Application.Admin;
@@ -37,6 +38,8 @@ public sealed class CuidarDosObjetivos(IRepositorioDeObjetivos objetivos, IRepos
     public const int TamanhoDoNome = 60;
     public const int LimiteDeLinks = 30;
     public const int TamanhoDoEndereco = 2000;
+    public const int TamanhoDaFoto = 100_000;
+    private const string InicioDaFoto = "data:image/jpeg;base64,";
     private const int LimiteDeTitulos = 100;
     private const decimal MaiorValor = 1_000_000_000m;
 
@@ -117,13 +120,21 @@ public sealed class CuidarDosObjetivos(IRepositorioDeObjetivos objetivos, IRepos
 
     /// <summary>Só http e https: outro esquema viraria código ao clicar.</summary>
     private static bool LinkValido(LinkDoObjetivo link) =>
-        link.Endereco.Length <= TamanhoDoEndereco && (link.Nome?.Trim().Length ?? 0) <= TamanhoDoNome
-        && Uri.TryCreate(link.Endereco.Trim(), UriKind.Absolute, out var endereco) && (endereco.Scheme == Uri.UriSchemeHttps || endereco.Scheme == Uri.UriSchemeHttp);
+        (link.Nome?.Trim().Length ?? 0) <= TamanhoDoNome && EnderecoDe(link.Endereco) is not null && FotoValida(link.Foto);
+
+    /// <summary>A foto que a pessoa escolheu, já reduzida pelo navegador, em data URL.</summary>
+    private static bool FotoValida(string? foto) =>
+        foto is null || (foto.Length <= TamanhoDaFoto && foto.StartsWith(InicioDaFoto, StringComparison.Ordinal) && Base64.IsValid(foto.AsSpan(InicioDaFoto.Length)));
+
+    /// <summary>Nulo quando o endereço não serve para um link.</summary>
+    public static Uri? EnderecoDe(string? texto) =>
+        texto is { Length: <= TamanhoDoEndereco } && Uri.TryCreate(texto.Trim(), UriKind.Absolute, out var endereco)
+        && (endereco.Scheme == Uri.UriSchemeHttps || endereco.Scheme == Uri.UriSchemeHttp) ? endereco : null;
 
     private static Objetivo Limpo(Objetivo o) => o with
     {
         Nome = o.Nome.Trim(),
         Titulos = o.Titulos.Distinct().ToList(),
-        Links = o.Links.Select(l => new LinkDoObjetivo(l.Endereco.Trim(), string.IsNullOrWhiteSpace(l.Nome) ? null : l.Nome.Trim())).ToList(),
+        Links = o.Links.Select(l => new LinkDoObjetivo(l.Endereco.Trim(), string.IsNullOrWhiteSpace(l.Nome) ? null : l.Nome.Trim(), l.Foto)).ToList(),
     };
 }

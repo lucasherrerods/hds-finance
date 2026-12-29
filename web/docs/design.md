@@ -100,7 +100,7 @@ Abre em tela cheia (`Dialogo` com `telaCheia`), com o cabeçalho no azul do topo
 
 ## Objetivos
 
-O topo azul traz o total guardado e as abas; cada objetivo é um cartão com barra, porcentagem e uma frase que diz se chega no prazo. A cor da frase só reforça o que está escrito. Com investimento vinculado, o valor aparece como texto, não como campo, e o cartão não oferece "Guardar dinheiro". Os links abrem em outra aba, sem prévia.
+O topo azul traz o total guardado e as abas; cada objetivo é um cartão com barra, porcentagem e uma frase que diz se chega no prazo. A cor da frase só reforça o que está escrito. Com investimento vinculado, o valor aparece como texto, não como campo, e o cartão não oferece "Guardar dinheiro". O cartão não lista os links: eles ficam na aba "Links" do modal, cada um num cartão com a foto do item (ou um ícone e "Pôr foto", quando o site não deixa ver), e abrem em outra aba do navegador. Apagar o objetivo é a lixeira vermelha.
 
 ## Investimentos e aporte
 

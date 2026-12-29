@@ -104,7 +104,7 @@ O topo azul traz o total guardado e as abas; cada objetivo é um cartão com bar
 
 ## Investimentos e aporte
 
-"Onde está o dinheiro" é uma lista compacta: a classe com porcentagem e total, e embaixo os ativos em duas colunas no computador, do maior para o menor, 6 por classe até "Ver todos". O número da rosca vai sem rótulo.
+"Onde está o dinheiro" é uma lista compacta: a classe com porcentagem e total, e embaixo os ativos em duas colunas no computador, do maior para o menor, 2 por classe, para não passar da altura da rosca. "Ver todos" abre a lista inteira num modal, e o código do ativo abre a página dele no Investidor10. O número da rosca vai sem rótulo.
 
 "Planejar aporte" abre em tela cheia, como o assistente. Cada ativo tem a compra à direita e os campos embaixo; o campo que a pessoa prendeu ganha a borda primária e um "Soltar" escrito. O único botão preenchido é "Guardar plano". A explicação da IA fica ao lado no computador e no fim no celular.
 

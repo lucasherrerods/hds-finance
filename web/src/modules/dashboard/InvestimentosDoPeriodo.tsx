@@ -1,12 +1,13 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, PiggyBank, Trash2 } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ExternalLink, PiggyBank, Trash2 } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
-import { formatarData, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
+import { Dialogo, folhaNoCelular, formatarData, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
 import type { AtivoDaCarteira, Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
 import {
   agruparTrocas,
   ativosDaCarteira,
   classes,
   movimentacoesDeInvestimento,
+  paginaDoAtivo,
   resumoDosInvestimentos,
   totaisDaCarteira,
   valoresDaCarteira,
@@ -74,11 +75,11 @@ export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraV
         {ativosDaCarteira(carteira).length === 0 ? (
           <p className="text-texto-suave">Nenhum investimento reconhecido neste extrato.</p>
         ) : (
-          <div className="grid items-start gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-12">
+          <div className="grid items-start gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-10 lg:gap-16">
             <Suspense fallback={<Espera altura="mx-auto aspect-square w-full max-w-60 rounded-full" />}>
               <RoscaDasClasses carteira={carteira} />
             </Suspense>
-            <ListaDeProdutos carteira={carteira} />
+            <ListaDeProdutos carteira={carteira} porClasse={ATIVOS_POR_CLASSE} />
           </div>
         )}
         {!valor && (
@@ -167,11 +168,14 @@ function MesAMes({ meses }: { meses: ResumoMensal[] }) {
   )
 }
 
-const ATIVOS_POR_CLASSE = 6
+/** Poucos, para a lista não passar da altura da rosca; o resto abre no modal. */
+const ATIVOS_POR_CLASSE = 2
 
 const porcento = (parte: number, total: number) => `${(total > 0 ? (parte / total) * 100 : 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
 
-function ListaDeProdutos({ carteira }: { carteira: Carteira }) {
+/** Sem `porClasse`, mostra todos. */
+function ListaDeProdutos({ carteira, porClasse }: { carteira: Carteira; porClasse?: number }) {
+  const [aberta, setAberta] = useState(false)
   const ativos = ativosDaCarteira(carteira)
   const totais = valoresDaCarteira(carteira)
   return (
@@ -187,22 +191,36 @@ function ListaDeProdutos({ carteira }: { carteira: Carteira }) {
               <span className="text-sm text-texto-suave">{porcento(totais[c.chave], totais.total)}</span>
               <span className="ml-auto font-semibold">{formatarMoeda(totais[c.chave])}</span>
             </h3>
-            <AtivosDaClasse ativos={daClasse} total={totais.total} comPosicao={Boolean(carteira.valor)} />
+            <AtivosDaClasse ativos={daClasse.toSorted((a, b) => b.valor - a.valor).slice(0, porClasse)} total={totais.total} comPosicao={Boolean(carteira.valor)} />
           </section>
         )
       })}
+      {porClasse !== undefined && classes.some((c) => ativos.filter((a) => a.classe === c.classe).length > porClasse) && (
+        <button type="button" onClick={() => setAberta(true)} className="self-start font-medium text-primaria underline underline-offset-4">
+          Ver todos ({ativos.length})
+        </button>
+      )}
+      {aberta && (
+        <Dialogo
+          rotulo="Todos os investimentos"
+          aoFechar={() => setAberta(false)}
+          entrada="baixo"
+          className={folhaNoCelular('sm:max-w-4xl')}
+          cabecalho={<h2 className="text-lg font-semibold tracking-tight">Todos os investimentos</h2>}
+        >
+          <ListaDeProdutos carteira={carteira} />
+        </Dialogo>
+      )}
     </div>
   )
 }
 
-/** Os maiores primeiro, em duas colunas quando cabe. O nome inteiro do ativo com código fica no `title`. */
+/** Os maiores primeiro, em duas colunas quando cabe. O nome inteiro do ativo com código fica no `title`, e o código abre a página dele no Investidor10. */
 function AtivosDaClasse({ ativos, total, comPosicao }: { ativos: AtivoDaCarteira[]; total: number; comPosicao: boolean }) {
-  const [todos, setTodos] = useState(false)
-  const ordenados = ativos.toSorted((a, b) => b.valor - a.valor)
   return (
-    <>
       <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-8 lg:grid-cols-2">
-        {(todos ? ordenados : ordenados.slice(0, ATIVOS_POR_CLASSE)).map((a, i) => {
+        {ativos.map((a, i) => {
+          const pagina = paginaDoAtivo(a)
           const detalhes = [
             a.codigo && a.quantidade !== null && `${a.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 8 })} un.`,
             a.vencimento && `vence ${formatarData(a.vencimento)}`,
@@ -212,7 +230,20 @@ function AtivosDaClasse({ ativos, total, comPosicao }: { ativos: AtivoDaCarteira
           return (
             <li key={`${a.codigo ?? a.titulo ?? a.nome}-${i}`} title={a.codigo ? a.nome : undefined} className="flex items-center justify-between gap-4 border-t border-borda py-2">
               <span className="flex min-w-0 flex-col">
-                <span className="leading-snug wrap-anywhere">{a.codigo ?? a.nome}</span>
+                {pagina ? (
+                  <a
+                    href={pagina}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${a.codigo} no Investidor10`}
+                    className="flex items-center gap-1 self-start leading-snug transition-colors hover:text-primaria hover:underline"
+                  >
+                    {a.codigo}
+                    <ExternalLink aria-hidden className="size-3.5 opacity-70" />
+                  </a>
+                ) : (
+                  <span className="leading-snug wrap-anywhere">{a.codigo ?? a.nome}</span>
+                )}
                 <span className="text-sm text-texto-suave tabular-nums">{detalhes.join(' · ')}</span>
               </span>
               <span className="font-medium whitespace-nowrap tabular-nums">{formatarMoeda(a.valor)}</span>
@@ -220,12 +251,6 @@ function AtivosDaClasse({ ativos, total, comPosicao }: { ativos: AtivoDaCarteira
           )
         })}
       </ul>
-      {ativos.length > ATIVOS_POR_CLASSE && (
-        <button type="button" onClick={() => setTodos(!todos)} className="self-start font-medium text-primaria underline underline-offset-4">
-          {todos ? 'Mostrar menos' : `Ver todos (${ativos.length})`}
-        </button>
-      )}
-    </>
   )
 }
 

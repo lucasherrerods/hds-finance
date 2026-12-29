@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ResumoMensal } from '../import'
 import type { Carteira } from '../import'
-import { agruparTrocas, movimentacoesDeInvestimento, resumoDosInvestimentos, serieDeProventos, totaisDaCarteira } from './investimentos'
+import { agruparTrocas, movimentacoesDeInvestimento, paginaDoAtivo, resumoDosInvestimentos, serieDeProventos, totaisDaCarteira } from './investimentos'
 
 function mes(numero: number, entradas: number, aplicado: number, resgatado: number): ResumoMensal {
   return {
@@ -17,6 +17,24 @@ function mes(numero: number, entradas: number, aplicado: number, resgatado: numb
     investimentos: { aplicado, resgatado, aplicadoAcumulado: 0 },
   }
 }
+
+describe('paginaDoAtivo', () => {
+  it.each([
+    ['ABCD11', 'FII EXEMPLO RESP LIM', 'fiis/abcd11'],
+    ['ABCD12', 'EXEMPLO FDO INV IMOB', 'fiis/abcd11'],
+    ['EFGH11', 'EXEMPLO FUNDO DE INDICE', 'etfs/efgh11'],
+    ['IJKL11', 'EMPRESA EXEMPLO S.A.', 'acoes/ijkl11'],
+    ['MNOP3', 'EMPRESA EXEMPLO S.A.', 'acoes/mnop3'],
+    ['QRST34', 'EXEMPLO INC.', 'bdrs/qrst34'],
+  ])('%s (%s) abre %s', (codigo, nome, caminho) => {
+    expect(paginaDoAtivo({ codigo, nome, classe: 'RendaVariavel' })).toBe(`https://investidor10.com.br/${caminho}/`)
+  })
+
+  it('renda fixa e código estranho não têm página', () => {
+    expect(paginaDoAtivo({ codigo: null, nome: 'CDB', classe: 'RendaFixa' })).toBeNull()
+    expect(paginaDoAtivo({ codigo: '../x', nome: 'X', classe: 'RendaVariavel' })).toBeNull()
+  })
+})
 
 describe('investimentos', () => {
   it('junta os meses e diz quanto do que entrou foi investido', () => {

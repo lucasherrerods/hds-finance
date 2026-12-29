@@ -31,6 +31,19 @@ export const classes = [
   { chave: 'rendaVariavel', classe: 'RendaVariavel', rotulo: 'Renda variável', cor: 'var(--color-grafico-2)' },
 ] as const
 
+/**
+ * A página do ativo no Investidor10. O tipo vem do nome que a B3 dá, porque o final 11 serve para fundo, ETF e unit.
+ * Recibo e direito de fundo (finais 12 a 15) abrem a página da cota.
+ */
+export function paginaDoAtivo({ codigo, nome, classe }: Pick<AtivoDaCarteira, 'codigo' | 'nome' | 'classe'>): string | null {
+  const partes = classe === 'RendaVariavel' ? /^([A-Z][A-Z0-9]{3})(\d{1,2})$/.exec(codigo ?? '') : null
+  if (!partes) return null
+  const [, raiz, final] = partes
+  const fundo = /\b(FII|FIAGRO|IMOB\w*|FDO INV)\b/i.test(nome)
+  const tipo = /^3[1-59]$/.test(final) ? 'bdrs' : /\b(ETF|ISHARES|FUNDO DE [IÍ]NDICE)(?!\p{L})/iu.test(nome) ? 'etfs' : fundo ? 'fiis' : 'acoes'
+  return `https://investidor10.com.br/${tipo}/${`${raiz}${tipo === 'fiis' && /^1[2-5]$/.test(final) ? '11' : final}`.toLowerCase()}/`
+}
+
 export type TotaisDaCarteira = { rendaFixa: number; rendaVariavel: number; total: number }
 
 /** O que mostrar na carteira: a posição da B3, quando há, ou o que o extrato diz que foi aplicado. */

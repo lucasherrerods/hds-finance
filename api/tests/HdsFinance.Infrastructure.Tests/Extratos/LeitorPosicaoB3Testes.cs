@@ -19,7 +19,7 @@ public class LeitorPosicaoB3Testes
         lida.Ativos.Should().Equal(
             new AtivoNaB3("EMPRESA EXEMPLO S.A.", "ABCD3", ClasseDeInvestimento.RendaVariavel, 110m, 3520m),
             new AtivoNaB3("FUNDO EXEMPLO", "EFGH11", ClasseDeInvestimento.RendaVariavel, 20m, 2000m),
-            new AtivoNaB3("CDB - CDB000 - BANCO EXEMPLO", null, ClasseDeInvestimento.RendaFixa, 1m, 1000.75m),
+            new AtivoNaB3("CDB - CDB000 - BANCO EXEMPLO", null, ClasseDeInvestimento.RendaFixa, 1m, 1000.75m, "CDB000"),
             new AtivoNaB3("Tesouro Selic 2031", null, ClasseDeInvestimento.RendaFixa, 0.04m, 630m));
         lida.SemValor.Should().Be(1);
         lida.AbasNaoLidas.Should().BeEmpty();
@@ -38,6 +38,24 @@ public class LeitorPosicaoB3Testes
 
         lida.Ativos.Select(a => a.Valor).Should().Equal(250.5m, 100m);
         lida.SemValor.Should().Be(0);
+    }
+
+    [Fact]
+    public void Dois_cdbs_com_o_mesmo_nome_ficam_separados_pelo_codigo_e_o_tesouro_usa_o_isin()
+    {
+        var planilha = PosicaoFicticia.Planilha(
+            ("Renda Fixa", [
+                ["Produto", "Código", "Vencimento", "Valor Atualizado CURVA"],
+                ["CDB - BANCO EXEMPLO", "CDB111", "10/01/2028", 100m],
+                ["CDB - BANCO EXEMPLO", "CDB222", "15/02/2029", 50m],
+                ["CDB - BANCO EXEMPLO", "CDB111", "10/01/2028", 1m],
+            ]),
+            ("Tesouro Direto", [["Produto", "Código ISIN", "Vencimento", "Valor Atualizado"], ["Tesouro Selic 2031", "BRSTNCEXEMPLO", "01/03/2031", 30m]]));
+
+        var lida = (ResultadoDaLeituraDePosicao.Lida)_leitor.Ler(planilha, "arquivo.xlsx");
+
+        lida.Ativos.Select(a => (a.Titulo, a.Vencimento, a.Valor)).Should().Equal(
+            ("CDB111", new DateOnly(2028, 1, 10), 101m), ("CDB222", new DateOnly(2029, 2, 15), 50m), ("BRSTNCEXEMPLO", new DateOnly(2031, 3, 1), 30m));
     }
 
     [Fact]

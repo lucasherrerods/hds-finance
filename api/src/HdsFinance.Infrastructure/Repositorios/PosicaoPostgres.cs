@@ -11,7 +11,7 @@ public sealed class PosicaoPostgres(BancoDoAdmin banco) : IRepositorioDePosicao
         var salvos = await banco.AtivosNaB3.AsNoTracking().OrderBy(a => a.Id).ToListAsync(cancelamento);
         return salvos.Count == 0
             ? null
-            : new PosicaoNaB3(salvos[0].Data, salvos.Select(a => new AtivoNaB3(a.Nome, a.Codigo, a.Classe, a.Quantidade, a.Valor)).ToList());
+            : new PosicaoNaB3(salvos[0].Data, salvos.Select(a => new AtivoNaB3(a.Nome, a.Codigo, a.Classe, a.Quantidade, a.Valor, a.Titulo, a.Vencimento)).ToList());
     }
 
     public async Task SubstituirAsync(PosicaoNaB3 posicao, CancellationToken cancelamento = default)
@@ -26,6 +26,8 @@ public sealed class PosicaoPostgres(BancoDoAdmin banco) : IRepositorioDePosicao
             Classe = a.Classe,
             Quantidade = a.Quantidade,
             Valor = a.Valor,
+            Titulo = a.Titulo,
+            Vencimento = a.Vencimento,
         }));
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);

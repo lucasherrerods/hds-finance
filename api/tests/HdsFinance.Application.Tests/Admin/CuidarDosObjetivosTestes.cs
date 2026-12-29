@@ -58,6 +58,28 @@ public class CuidarDosObjetivosTestes
         memoria.Itens.Single().Guardado.Should().Be(guardado);
     }
 
+    [Fact]
+    public async Task O_mesmo_titulo_nao_conta_em_dois_objetivos_e_as_partes_da_renda_fixa_nao_passam_de_cem()
+    {
+        var memoria = new Memoria();
+        memoria.Itens.Add(Viagem with { Titulos = ["CDB1"], PercentualDaRendaFixa = 60 });
+        var cuidar = new CuidarDosObjetivos(memoria);
+        var carro = Viagem with { Id = 2, Nome = "Carro" };
+
+        (await cuidar.CriarAsync(carro with { Titulos = ["CDB1"] })).Should().Be(ResultadoDoObjetivo.TituloEmUso);
+        (await cuidar.CriarAsync(carro with { PercentualDaRendaFixa = 41 })).Should().Be(ResultadoDoObjetivo.PassaDaRendaFixa);
+        (await cuidar.CriarAsync(carro with { Titulos = ["CDB2"], PercentualDaRendaFixa = 40 })).Should().Be(ResultadoDoObjetivo.Feito);
+        (await cuidar.MudarAsync(memoria.Itens[0] with { Nome = "Férias" })).Should().Be(ResultadoDoObjetivo.Feito);
+        (await cuidar.GuardarAsync(1, 100m)).Should().Be(ResultadoDoObjetivo.Invalido);
+    }
+
+    [Theory]
+    [InlineData("https://exemplo.com/carro?id=1", ResultadoDoObjetivo.Feito)]
+    [InlineData("javascript:alert(1)", ResultadoDoObjetivo.Invalido)]
+    [InlineData("exemplo.com", ResultadoDoObjetivo.Invalido)]
+    public async Task So_guarda_link_da_web(string endereco, ResultadoDoObjetivo esperado) =>
+        (await new CuidarDosObjetivos(new Memoria()).CriarAsync(Viagem with { Links = [new LinkDoObjetivo(endereco, " Prata ")] })).Should().Be(esperado);
+
     private sealed class Memoria : IRepositorioDeObjetivos
     {
         public List<Objetivo> Itens { get; } = [];

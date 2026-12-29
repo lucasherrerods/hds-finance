@@ -8,6 +8,7 @@ using HdsFinance.Application.Relatorios;
 using HdsFinance.Domain;
 using HdsFinance.Infrastructure.Acesso;
 using HdsFinance.Infrastructure.Assistente;
+using HdsFinance.Infrastructure.Cotacoes;
 using HdsFinance.Infrastructure.Extratos;
 using HdsFinance.Infrastructure.Indices;
 using HdsFinance.Infrastructure.Notificacoes;
@@ -109,6 +110,17 @@ public static class Composicao
         services.AddScoped<IRepositorioDePosicao, PosicaoPostgres>();
         services.AddScoped<ImportarPosicao>();
         services.AddScoped<ConsultarHistorico>();
+
+        // Só os códigos vão para o serviço de cotações. Sem chave, valem os preços do arquivo da B3.
+        services.Configure<OpcoesDeCotacoes>(configuracao.GetSection(OpcoesDeCotacoes.Secao));
+        services.AddSingleton<MemoriaDasCotacoes>();
+        services.AddHttpClient<IFonteDeCotacoes, CotacoesDaBrapi>(cliente =>
+        {
+            cliente.BaseAddress = new Uri(configuracao[$"{OpcoesDeCotacoes.Secao}:Endereco"] ?? OpcoesDeCotacoes.EnderecoPadrao);
+            cliente.Timeout = TimeSpan.FromSeconds(8);
+        }).RemoveAllLoggers();
+        services.AddScoped<IRepositorioDeAportes, AportesPostgres>();
+        services.AddScoped<PlanejarAporte>();
         services.AddScoped<ApagarDados>();
         services.AddScoped<AjustarTransacao>();
         services.AddScoped<RegistrarLancamentoRapido>();
@@ -149,6 +161,7 @@ public static class Composicao
         services.AddScoped<SugerirCategorias>();
         services.AddScoped<IRepositorioDePreferencias, PreferenciasPostgres>();
         services.AddScoped<SugerirAoImportar>();
+        services.AddScoped<ExplicarAporte>();
         services.AddScoped<ResponderPergunta>();
         services.AddScoped<ConversaDoBot>();
 

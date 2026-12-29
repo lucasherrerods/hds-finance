@@ -65,18 +65,40 @@ public sealed record DadosDaContaJson(
     UsuarioJson Usuario, IReadOnlyList<TransacaoExportadaJson> Transacoes, IReadOnlyDictionary<string, decimal> Orcamentos,
     IReadOnlyList<RecorrenteDefinida> Recorrentes, IReadOnlyList<CategoriaAprendida> CategoriasAprendidas,
     IReadOnlyList<AparelhoExportadoJson> Aparelhos, IReadOnlyList<string> AvisosDesligados,
-    IReadOnlyList<ObjetivoJson> Objetivos, PreferenciasDaIa Preferencias, PosicaoExportadaJson? PosicaoNaB3);
+    IReadOnlyList<ObjetivoJson> Objetivos, PreferenciasDaIa Preferencias, PosicaoExportadaJson? PosicaoNaB3,
+    ConfiguracaoDoAporte Aporte, IReadOnlyList<PlanoDeAporte> PlanosDeAporte);
 
 public sealed record PosicaoExportadaJson(DateOnly Data, IReadOnlyList<AtivoJson> Ativos);
 
 /// <summary>O que a pessoa preenche. O tipo é o nome do enum.</summary>
-public sealed record ObjetivoPedidoJson(string? Nome, decimal Meta, decimal Guardado, DateOnly? Prazo, decimal? PorMes, string? Tipo);
+public sealed record ObjetivoPedidoJson(string? Nome, decimal Meta, decimal Guardado, DateOnly? Prazo, decimal? PorMes, string? Tipo,
+    IReadOnlyList<string?>? Titulos = null, int? PercentualDaRendaFixa = null, IReadOnlyList<LinkJson?>? Links = null);
+
+public sealed record LinkJson(string? Endereco, string? Nome);
 
 public sealed record ObjetivoJson(
     int Id, string Nome, decimal Meta, decimal Guardado, DateOnly? Prazo, decimal? PorMes, string Tipo, decimal Falta, int Percentual, bool Realizado,
-    decimal? PorMesNecessario, bool? ChegaNoPrazo, DateOnly? Previsao, bool Vencido);
+    decimal? PorMesNecessario, bool? ChegaNoPrazo, DateOnly? Previsao, bool Vencido,
+    IReadOnlyList<string> Titulos, int? PercentualDaRendaFixa, IReadOnlyList<LinkDoObjetivo> Links);
 
 public sealed record GuardarJson(decimal Valor);
+
+/// <summary>O que vier nulo fica como está.</summary>
+public sealed record PreferenciasPedidoJson(bool? SugerirAoImportar, bool? ExplicarAporte);
+
+/// <summary>Quantidade em cotas. A renda fixa é uma linha só, com a chave RENDA_FIXA.</summary>
+public sealed record CompraDoAporteJson(
+    string Chave, string Nome, string? Codigo, string Classe, decimal? Preco, bool PrecoDaCotacao, decimal ValorHoje, decimal PercentualHoje, decimal Meta,
+    decimal Quantidade, decimal Compra, decimal PercentualDepois, bool Travado);
+
+/// <summary>Sugerido e as entradas são nulos sem extrato; Livre, sem movimento no mês de hoje.</summary>
+public sealed record SimulacaoDoAporteJson(
+    decimal Aporte, decimal Percentual, string? MesDaBase, decimal? Entradas, decimal? Sugerido, decimal? Livre, DateOnly DataDaPosicao, decimal TotalHoje, decimal Sobra,
+    IReadOnlyList<CompraDoAporteJson> Compras);
+
+public sealed record PlanoParaGuardarJson(PedidoDeAporte? Pedido, string? Motivo);
+
+public sealed record PerguntaDoAporteJson(PedidoDeAporte? Pedido, string? Pergunta, IReadOnlyList<MensagemDoChatJson?>? Anteriores = null);
 
 /// <summary>Sem as chaves do aparelho: elas só servem para cifrar os avisos.</summary>
 public sealed record AparelhoExportadoJson(string Endereco, DateTimeOffset Desde);
@@ -243,12 +265,30 @@ public static class RotasDoAdmin
         protegidas.MapPost("/recorrentes/remover", RemoverRecorrenteAsync);
 
         protegidas.MapGet("/objetivos", ObjetivosAsync);
+        protegidas.MapGet("/objetivos/vinculos", async (CuidarDosObjetivos objetivos, CancellationToken cancelamento) =>
+            Results.Ok(await objetivos.VinculosAsync(cancelamento)));
         protegidas.MapPost("/objetivos", CriarObjetivoAsync);
         protegidas.MapPut("/objetivos/{id:int}", MudarObjetivoAsync);
         protegidas.MapPost("/objetivos/{id:int}/guardar", GuardarNoObjetivoAsync);
         protegidas.MapDelete("/objetivos/{id:int}", ApagarObjetivoAsync);
 
+        // POST com corpo: metas e valores na URL iriam parar nos logs de acesso.
+        var aporte = protegidas.MapGroup("/aporte");
+        aporte.MapPost("/simular", async (PedidoDeAporte pedido, PlanejarAporte planejar, CancellationToken cancelamento) =>
+            RespostaDoAporte(await planejar.SimularAsync(pedido, cancelamento)));
+        aporte.MapPut("/configuracao", ConfigurarAporteAsync);
+        aporte.MapGet("/planos", async (PlanejarAporte planejar, CancellationToken cancelamento) => Results.Ok(await planejar.PlanosAsync(cancelamento)));
+        aporte.MapPost("/planos", async (PlanoParaGuardarJson pedido, PlanejarAporte planejar, CancellationToken cancelamento) =>
+            await planejar.GuardarPlanoAsync(pedido.Pedido ?? new PedidoDeAporte(), pedido.Motivo, cancelamento) is var resultado and not ResultadoDoAporte.Simulado
+                ? RespostaDoAporte(resultado)
+                : Results.NoContent());
+        aporte.MapDelete("/planos/{id:int}", async (int id, PlanejarAporte planejar, CancellationToken cancelamento) =>
+            await planejar.ApagarPlanoAsync(id, cancelamento)
+                ? Results.NoContent()
+                : Results.Problem(title: "Plano não encontrado", statusCode: StatusCodes.Status404NotFound));
+
         var assistente = protegidas.MapGroup("/assistente");
+        assistente.MapPost("/aporte", ExplicarAporteAsync);
         assistente.MapGet("/preferencias", async (IRepositorioDePreferencias preferencias, CancellationToken cancelamento) =>
             Results.Ok(await preferencias.ObterAsync(cancelamento)));
         assistente.MapPut("/preferencias", DefinirPreferenciasAsync);
@@ -359,7 +399,8 @@ public static class RotasDoAdmin
                     dados.Aparelhos.Select(a => new AparelhoExportadoJson(a.Aparelho.Endereco, a.CriadoEm)).ToList(),
                     Nomes(dados.AvisosDesligados),
                     dados.Objetivos.Select(o => ObjetivoJsonDe(o, tempo)).ToList(), dados.Preferencias,
-                    dados.PosicaoNaB3 is { } p ? new PosicaoExportadaJson(p.Data, p.Ativos.Select(JsonDoResumo.De).ToList()) : null),
+                    dados.PosicaoNaB3 is { } p ? new PosicaoExportadaJson(p.Data, p.Ativos.Select(JsonDoResumo.De).ToList()) : null,
+                    dados.Aporte, dados.PlanosDeAporte),
                 contentType: "application/json",
                 statusCode: StatusCodes.Status200OK)
             : NaoAutenticado();
@@ -541,12 +582,18 @@ public static class RotasDoAdmin
     {
         var andamento = o.Andamento(DateOnly.FromDateTime(tempo.GetLocalNow().Date));
         return new ObjetivoJson(o.Id, o.Nome, o.Meta, o.Guardado, o.Prazo, o.PorMes, o.Tipo.ToString(), o.Falta, o.Percentual, o.Realizado,
-            andamento.PorMesNecessario, andamento.ChegaNoPrazo, andamento.Previsao, andamento.Vencido);
+            andamento.PorMesNecessario, andamento.ChegaNoPrazo, andamento.Previsao, andamento.Vencido,
+            o.Titulos, o.PercentualDaRendaFixa, o.Links);
     }
 
     private static Objetivo ObjetivoDe(ObjetivoPedidoJson pedido, int id = 0) => new(
         id, pedido.Nome ?? string.Empty, pedido.Meta, pedido.Guardado, pedido.Prazo, pedido.PorMes,
-        Enum.TryParse<TipoDeObjetivo>(pedido.Tipo, out var tipo) ? tipo : TipoDeObjetivo.Outro);
+        Enum.TryParse<TipoDeObjetivo>(pedido.Tipo, out var tipo) ? tipo : TipoDeObjetivo.Outro)
+    {
+        Titulos = (pedido.Titulos ?? []).OfType<string>().ToList(),
+        PercentualDaRendaFixa = pedido.PercentualDaRendaFixa,
+        Links = (pedido.Links ?? []).OfType<LinkJson>().Select(l => new LinkDoObjetivo(l.Endereco ?? string.Empty, l.Nome)).ToList(),
+    };
 
     private static async Task<IResult> ObjetivosAsync(CuidarDosObjetivos objetivos, TimeProvider tempo, CancellationToken cancelamento) =>
         Results.Ok((await objetivos.ListarAsync(cancelamento)).Select(o => ObjetivoJsonDe(o, tempo)).ToList());
@@ -567,16 +614,53 @@ public static class RotasDoAdmin
     {
         ResultadoDoObjetivo.Feito => Results.NoContent(),
         ResultadoDoObjetivo.NaoEncontrado => Results.Problem(title: "Objetivo não encontrado", statusCode: StatusCodes.Status404NotFound),
+        ResultadoDoObjetivo.TituloEmUso => Results.Problem(
+            title: "Investimento já vinculado", detail: "Um dos investimentos já está em outro objetivo.", statusCode: StatusCodes.Status409Conflict),
+        ResultadoDoObjetivo.PassaDaRendaFixa => Results.Problem(
+            title: "Passa de 100%", detail: "Somados, os objetivos ficariam com mais de 100% do que vai para a renda fixa.", statusCode: StatusCodes.Status409Conflict),
         _ => Results.Problem(
             title: "Objetivo inválido",
-            detail: $"Informe um nome de até {CuidarDosObjetivos.TamanhoDoNome} letras e valores válidos. O guardado não fica abaixo de zero, e cabem até {CuidarDosObjetivos.Limite} objetivos.",
+            detail: $"Informe um nome de até {CuidarDosObjetivos.TamanhoDoNome} letras, valores válidos e links que comecem com http. O guardado não fica abaixo de zero, e cabem até {CuidarDosObjetivos.Limite} objetivos.",
             statusCode: StatusCodes.Status400BadRequest),
     };
 
-    private static async Task<IResult> DefinirPreferenciasAsync(PreferenciasDaIa pedido, IRepositorioDePreferencias preferencias, CancellationToken cancelamento)
+    private static async Task<IResult> DefinirPreferenciasAsync(PreferenciasPedidoJson pedido, IRepositorioDePreferencias preferencias, CancellationToken cancelamento)
     {
-        await preferencias.DefinirAsync(pedido, cancelamento);
+        var atuais = await preferencias.ObterAsync(cancelamento);
+        await preferencias.DefinirAsync(
+            new PreferenciasDaIa(pedido.SugerirAoImportar ?? atuais.SugerirAoImportar, pedido.ExplicarAporte ?? atuais.ExplicarAporte), cancelamento);
         return Results.NoContent();
+    }
+
+    private static async Task<IResult> ConfigurarAporteAsync(ConfiguracaoDoAporte pedido, PlanejarAporte planejar, CancellationToken cancelamento) =>
+        await planejar.ConfigurarAsync(pedido, cancelamento) is { } motivo ? RespostaDoAporte(new ResultadoDoAporte.Invalido(motivo)) : Results.NoContent();
+
+    private static IResult RespostaDoAporte(ResultadoDoAporte resultado) => resultado switch
+    {
+        ResultadoDoAporte.Simulado s => Results.Ok(new SimulacaoDoAporteJson(
+            s.Divisao.Aporte, s.Percentual, s.Base?.Mes.ToString(), s.Base?.Entradas, s.Sugerido, s.Livre, s.DataDaPosicao, s.Divisao.TotalHoje, s.Divisao.Sobra,
+            s.Divisao.Compras.Select(c => new CompraDoAporteJson(
+                c.Ativo.Chave, c.Ativo.Nome, c.Ativo.Codigo, c.Ativo.Classe.ToString(), c.Ativo.Preco, c.Ativo.PrecoDaCotacao, c.Ativo.Valor,
+                c.PercentualHoje, c.Meta, c.Quantidade, c.Compra, c.PercentualDepois, c.Travado)).ToList())),
+        ResultadoDoAporte.Invalido i => Results.Problem(title: "Aporte inválido", detail: i.Motivo, statusCode: StatusCodes.Status400BadRequest),
+        _ => Results.Problem(
+            title: "Falta a posição da B3", detail: "Inclua o Excel de posição da Área do Investidor para planejar o aporte.", statusCode: StatusCodes.Status409Conflict),
+    };
+
+    private static async Task<IResult> ExplicarAporteAsync(PerguntaDoAporteJson pedido, ExplicarAporte explicar, CancellationToken cancelamento)
+    {
+        if (string.IsNullOrWhiteSpace(pedido.Pergunta))
+        {
+            return Results.Problem(title: "Pergunta vazia", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return await explicar.ExecutarAsync(pedido.Pedido ?? new PedidoDeAporte(), pedido.Pergunta, Conversa(pedido.Anteriores), cancelamento) switch
+        {
+            ResultadoDaExplicacao.Explicado e => Results.Ok(new RespostaJson(e.Texto)),
+            ResultadoDaExplicacao.SemPlano s => RespostaDoAporte(s.Motivo),
+            _ => Results.Problem(
+                title: "Explicações desligadas", detail: "Ligue as explicações da IA para perguntar sobre o plano.", statusCode: StatusCodes.Status403Forbidden),
+        };
     }
 
     private static async Task<IResult> SugestoesAoImportarAsync(FecharMes fechar, SugerirAoImportar sugerir, CancellationToken cancelamento) =>
@@ -713,14 +797,15 @@ public static class RotasDoAdmin
 
     private static async Task<IResult> PerguntaAsync(PerguntaJson pedido, ConsultarHistorico consultar, ResponderPergunta responder, CancellationToken cancelamento)
     {
-        var anteriores = (pedido.Anteriores ?? [])
-            .Where(m => !string.IsNullOrWhiteSpace(m?.Texto))
-            .Select(m => new MensagemDaConversa(m!.DaPessoa, m.Texto!))
-            .ToList();
         var resposta = await responder.ExecutarAsync(
-            await consultar.ExecutarAsync(cancelamento), pedido.Pergunta ?? string.Empty, anteriores, cancelamento);
+            await consultar.ExecutarAsync(cancelamento), pedido.Pergunta ?? string.Empty, Conversa(pedido.Anteriores), cancelamento);
         return Results.Ok(new RespostaJson(resposta.Texto, resposta.Itens, resposta.Proximas));
     }
+
+    private static List<MensagemDaConversa> Conversa(IReadOnlyList<MensagemDoChatJson?>? anteriores) => (anteriores ?? [])
+        .Where(m => !string.IsNullOrWhiteSpace(m?.Texto))
+        .Select(m => new MensagemDaConversa(m!.DaPessoa, m.Texto!))
+        .ToList();
 
     private static (bool Valido, MesDeReferencia? Mes) LerMes(string? texto) =>
         texto is null ? (true, null) : MesDeReferencia.TentarLer(texto) is { } mes ? (true, mes) : (false, null);

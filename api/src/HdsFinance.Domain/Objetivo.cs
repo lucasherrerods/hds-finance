@@ -12,6 +12,9 @@ public enum TipoDeObjetivo
     Compra,
 }
 
+/// <summary>Um achado que a pessoa guardou no objetivo, como o anúncio de um carro.</summary>
+public sealed record LinkDoObjetivo(string Endereco, string? Nome = null);
+
 /// <summary>
 /// Uma meta de dinheiro. O guardado é o que a pessoa informou: nada sai do extrato nem mexe nas somas do mês.
 /// PorMes é quanto ela pretende guardar por mês.
@@ -19,6 +22,28 @@ public enum TipoDeObjetivo
 public sealed record Objetivo(int Id, string Nome, decimal Meta, decimal Guardado, DateOnly? Prazo = null, decimal? PorMes = null, TipoDeObjetivo Tipo = TipoDeObjetivo.Outro)
 {
     private const int MesesDemais = 1200;
+
+    /// <summary>Os papéis de renda fixa da B3 que são deste objetivo. Com eles, o guardado é a soma do que valem.</summary>
+    public IReadOnlyList<string> Titulos { get; init; } = [];
+
+    /// <summary>Quanto do que vai para a renda fixa no aporte do mês é deste objetivo. Com ele, o PorMes é calculado.</summary>
+    public int? PercentualDaRendaFixa { get; init; }
+
+    public IReadOnlyList<LinkDoObjetivo> Links { get; init; } = [];
+
+    /// <summary>
+    /// O guardado e o plano por mês pelos vínculos. Sem posição ou sem aporte para calcular, valem os últimos números salvos.
+    /// Título que saiu da posição foi resgatado ou venceu, e conta zero.
+    /// </summary>
+    public Objetivo Atualizado(PosicaoNaB3? posicao, decimal? rendaFixaPorMes) => this with
+    {
+        Guardado = Titulos.Count > 0 && posicao is not null
+            ? posicao.Ativos.Where(a => a.Titulo is not null && Titulos.Contains(a.Titulo)).Sum(a => a.Valor)
+            : Guardado,
+        PorMes = PercentualDaRendaFixa is { } parte && rendaFixaPorMes is { } total
+            ? Math.Round(total * parte / 100m, 2) is > 0 and var valor ? valor : null
+            : PorMes,
+    };
 
     public decimal Falta => Math.Max(0, Meta - Guardado);
 

@@ -7,10 +7,14 @@ namespace HdsFinance.Infrastructure.Repositorios;
 public sealed class ObjetivosPostgres(BancoDoAdmin banco) : IRepositorioDeObjetivos
 {
     public async Task<IReadOnlyList<Objetivo>> ListarAsync(CancellationToken cancelamento = default) =>
-        await banco.Objetivos.AsNoTracking()
-            .OrderBy(o => o.Id)
-            .Select(o => new Objetivo(o.Id, o.Nome, o.Meta, o.Guardado, o.Prazo, o.PorMes, o.Tipo))
-            .ToListAsync(cancelamento);
+        (await banco.Objetivos.AsNoTracking().OrderBy(o => o.Id).ToListAsync(cancelamento))
+            .Select(o => new Objetivo(o.Id, o.Nome, o.Meta, o.Guardado, o.Prazo, o.PorMes, o.Tipo)
+            {
+                Titulos = o.Titulos,
+                PercentualDaRendaFixa = o.PercentualDaRendaFixa,
+                Links = o.Links,
+            })
+            .ToList();
 
     public async Task AdicionarAsync(Objetivo objetivo, CancellationToken cancelamento = default)
     {
@@ -43,5 +47,8 @@ public sealed class ObjetivosPostgres(BancoDoAdmin banco) : IRepositorioDeObjeti
         para.Prazo = de.Prazo;
         para.PorMes = de.PorMes;
         para.Tipo = de.Tipo;
+        para.Titulos = de.Titulos;
+        para.PercentualDaRendaFixa = de.PercentualDaRendaFixa;
+        para.Links = de.Links;
     }
 }

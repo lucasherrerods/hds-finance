@@ -1,7 +1,10 @@
+using System.Text.Json;
 using HdsFinance.Application.Acesso;
 using HdsFinance.Application.Admin;
 using HdsFinance.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HdsFinance.Infrastructure.Repositorios;
 
@@ -171,6 +174,12 @@ public sealed class ObjetivoSalvo : IDoUsuario
     public decimal? PorMes { get; set; }
 
     public TipoDeObjetivo Tipo { get; set; }
+
+    public IReadOnlyList<string> Titulos { get; set; } = [];
+
+    public int? PercentualDaRendaFixa { get; set; }
+
+    public IReadOnlyList<LinkDoObjetivo> Links { get; set; } = [];
 }
 
 /// <summary>Um ativo da última posição da B3. Todas as linhas da conta são do mesmo arquivo.</summary>
@@ -191,6 +200,36 @@ public sealed class AtivoNaB3Salvo : IDoUsuario
     public decimal Quantidade { get; set; }
 
     public decimal Valor { get; set; }
+
+    public string? Titulo { get; set; }
+
+    public DateOnly? Vencimento { get; set; }
+}
+
+/// <summary>Quanto investir e as metas da bolsa. Uma linha por conta, e sem ela valem os padrões.</summary>
+public sealed class AporteConfigurado : IDoUsuario
+{
+    public Guid UsuarioId { get; set; }
+
+    public decimal Percentual { get; set; }
+
+    public IReadOnlyDictionary<string, decimal>? Metas { get; set; }
+}
+
+/// <summary>Um plano de aporte que a pessoa decidiu guardar.</summary>
+public sealed class PlanoDeAporteSalvo : IDoUsuario
+{
+    public Guid UsuarioId { get; set; }
+
+    public int Id { get; set; }
+
+    public DateOnly Data { get; set; }
+
+    public decimal Aporte { get; set; }
+
+    public required string Motivo { get; set; }
+
+    public IReadOnlyList<ItemDoPlano> Itens { get; set; } = [];
 }
 
 /// <summary>Uma linha por conta. Sem ela, tudo desligado.</summary>
@@ -199,6 +238,8 @@ public sealed class PreferenciaSalva : IDoUsuario
     public Guid UsuarioId { get; set; }
 
     public bool SugerirAoImportar { get; set; }
+
+    public bool ExplicarAporte { get; set; }
 }
 
 /// <summary>
@@ -235,6 +276,10 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
 
     public DbSet<AtivoNaB3Salvo> AtivosNaB3 => Set<AtivoNaB3Salvo>();
 
+    public DbSet<AporteConfigurado> AportesConfigurados => Set<AporteConfigurado>();
+
+    public DbSet<PlanoDeAporteSalvo> PlanosDeAporte => Set<PlanoDeAporteSalvo>();
+
     public DbSet<PreferenciaSalva> Preferencias => Set<PreferenciaSalva>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
@@ -261,11 +306,23 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
         {
             o.HasIndex(x => x.UsuarioId);
             o.Property(x => x.Tipo).HasConversion<string>();
+            EmJson(o.Property(x => x.Titulos));
+            EmJson(o.Property(x => x.Links));
         });
         modelo.Entity<AtivoNaB3Salvo>(a =>
         {
             a.HasIndex(x => x.UsuarioId);
             a.Property(x => x.Classe).HasConversion<string>();
+        });
+        modelo.Entity<AporteConfigurado>(a =>
+        {
+            a.HasKey(x => x.UsuarioId);
+            EmJson(a.Property(x => x.Metas));
+        });
+        modelo.Entity<PlanoDeAporteSalvo>(p =>
+        {
+            p.HasIndex(x => x.UsuarioId);
+            EmJson(p.Property(x => x.Itens));
         });
         modelo.Entity<PreferenciaSalva>().HasKey(p => p.UsuarioId);
         modelo.Entity<ExtratoImportado>().HasIndex(e => e.UsuarioId);
@@ -288,8 +345,18 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
         Filtrar<AvisoDesligado>(modelo);
         Filtrar<ObjetivoSalvo>(modelo);
         Filtrar<AtivoNaB3Salvo>(modelo);
+        Filtrar<AporteConfigurado>(modelo);
+        Filtrar<PlanoDeAporteSalvo>(modelo);
         Filtrar<PreferenciaSalva>(modelo);
     }
+
+    /// <summary>Lista curta que só se lê e grava inteira: vai como texto JSON na própria linha.</summary>
+    private static void EmJson<T>(PropertyBuilder<T> propriedade) => propriedade.HasConversion(
+        valor => JsonSerializer.Serialize(valor, JsonSerializerOptions.Default),
+        texto => JsonSerializer.Deserialize<T>(texto, JsonSerializerOptions.Default)!,
+        new ValueComparer<T>(
+            (a, b) => JsonSerializer.Serialize(a, JsonSerializerOptions.Default) == JsonSerializer.Serialize(b, JsonSerializerOptions.Default),
+            valor => JsonSerializer.Serialize(valor, JsonSerializerOptions.Default).GetHashCode(StringComparison.Ordinal)));
 
     // O filtro lê o usuário desta instância a cada consulta, inclusive em ExecuteUpdate e ExecuteDelete.
     private void Filtrar<T>(ModelBuilder modelo)

@@ -17,7 +17,9 @@ public sealed record DadosDaConta(
     IReadOnlyList<TipoDeAviso> AvisosDesligados,
     IReadOnlyList<Objetivo> Objetivos,
     PreferenciasDaIa Preferencias,
-    PosicaoNaB3? PosicaoNaB3);
+    PosicaoNaB3? PosicaoNaB3,
+    ConfiguracaoDoAporte Aporte,
+    IReadOnlyList<PlanoDeAporte> PlanosDeAporte);
 
 /// <summary>Os direitos de quem tem conta: ver e levar os próprios dados, e apagar a conta com tudo dentro.</summary>
 public sealed class MinhaConta(
@@ -31,7 +33,8 @@ public sealed class MinhaConta(
     IRepositorioDeAvisosDesligados avisosDesligados,
     IRepositorioDeObjetivos objetivos,
     IRepositorioDePreferencias preferencias,
-    IRepositorioDePosicao posicao)
+    IRepositorioDePosicao posicao,
+    IRepositorioDeAportes aportes)
 {
     public async Task<Usuario?> UsuarioAsync(CancellationToken cancelamento = default) =>
         usuario.Definido ? await usuarios.ObterAsync(usuario.Id, cancelamento) : null;
@@ -48,7 +51,9 @@ public sealed class MinhaConta(
                 await avisosDesligados.ListarAsync(cancelamento),
                 await objetivos.ListarAsync(cancelamento),
                 await preferencias.ObterAsync(cancelamento),
-                await posicao.ObterAsync(cancelamento))
+                await posicao.ObterAsync(cancelamento),
+                await aportes.ConfiguracaoAsync(cancelamento),
+                await aportes.PlanosAsync(cancelamento))
             : null;
 
     public async Task<bool> ApagarAsync(CancellationToken cancelamento = default)

@@ -19,10 +19,18 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
 
     private static readonly Aparelho Celular = new("https://web.push.apple.com/abc", "chave", "segredo");
 
-    private static readonly Objetivo Viagem = new(0, "Viagem", 12000m, 900.50m, new DateOnly(2027, 7, 1), 500m, TipoDeObjetivo.Viagem);
+    private static readonly Objetivo Viagem = new(0, "Viagem", 12000m, 900.50m, new DateOnly(2027, 7, 1), 500m, TipoDeObjetivo.Viagem)
+    {
+        Titulos = ["CDB1"],
+        PercentualDaRendaFixa = 40,
+        Links = [new LinkDoObjetivo("https://exemplo.com/hotel", "Hotel")],
+    };
+
+    private static readonly PlanoDeAporte Plano = new(0, new DateOnly(2026, 12, 30), 480m, "Meta", [new ItemDoPlano("EMPRESA", "ABCD3", 480m, 12m, 40m)]);
 
     private static readonly PosicaoNaB3 Posicao = new(
-        new DateOnly(2026, 12, 29), [new AtivoNaB3("EMPRESA EXEMPLO", "ABCD3", ClasseDeInvestimento.RendaVariavel, 10.5m, 320.45m)]);
+        new DateOnly(2026, 12, 29), [new AtivoNaB3("EMPRESA EXEMPLO", "ABCD3", ClasseDeInvestimento.RendaVariavel, 10.5m, 320.45m),
+            new AtivoNaB3("CDB", null, ClasseDeInvestimento.RendaFixa, 1m, 10m, "CDB1", new DateOnly(2028, 1, 10))]);
 
     public SeparacaoPorUsuarioTestes()
     {
@@ -151,6 +159,8 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
             await new ObjetivosPostgres(banco).AdicionarAsync(Viagem);
             await new PreferenciasPostgres(banco).DefinirAsync(new PreferenciasDaIa(true));
             await new PosicaoPostgres(banco).SubstituirAsync(Posicao);
+            await new AportesPostgres(banco).ConfigurarAsync(new ConfiguracaoDoAporte(25m));
+            await new AportesPostgres(banco).GuardarPlanoAsync(Plano);
         }
 
         await using (var banco = NovoBanco(null))
@@ -168,6 +178,8 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
             (await new RegistroPostgres(daAna).CoberturaAsync()).CobertoAte.Should().BeNull();
             (await new ObjetivosPostgres(daAna).ListarAsync()).Should().BeEmpty();
             (await new PosicaoPostgres(daAna).ObterAsync()).Should().BeNull();
+            (await new AportesPostgres(daAna).PlanosAsync()).Should().BeEmpty();
+            (await new AportesPostgres(daAna).ConfiguracaoAsync()).Should().Be(new ConfiguracaoDoAporte());
             (await new PreferenciasPostgres(daAna).ObterAsync()).SugerirAoImportar.Should().BeFalse();
         }
 
@@ -177,6 +189,7 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
         (await new AparelhosPostgres(doBeto).ListarAsync()).Should().HaveCount(1);
         (await new ObjetivosPostgres(doBeto).ListarAsync()).Should().HaveCount(1);
         (await new PosicaoPostgres(doBeto).ObterAsync()).Should().BeEquivalentTo(Posicao);
+        (await new AportesPostgres(doBeto).PlanosAsync()).Should().HaveCount(1);
         (await new PreferenciasPostgres(doBeto).ObterAsync()).SugerirAoImportar.Should().BeTrue();
     }
 
@@ -193,7 +206,7 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
 
         await using var daAna = NovoBanco(ana);
         var salvo = (await new ObjetivosPostgres(daAna).ListarAsync()).Should().ContainSingle().Subject;
-        salvo.Should().Be(Viagem with { Id = salvo.Id });
+        salvo.Should().BeEquivalentTo(Viagem with { Id = salvo.Id });
 
         await using var doBeto = NovoBanco(beto);
         var objetivos = new ObjetivosPostgres(doBeto);
@@ -201,7 +214,39 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
         (await objetivos.AtualizarAsync(salvo with { Nome = "Outro" })).Should().BeFalse();
         (await objetivos.RemoverAsync(salvo.Id)).Should().BeFalse();
         (await new PreferenciasPostgres(doBeto).ObterAsync()).SugerirAoImportar.Should().BeFalse();
-        (await new ObjetivosPostgres(daAna).ListarAsync()).Should().Equal(salvo);
+        (await new ObjetivosPostgres(daAna).ListarAsync()).Should().BeEquivalentTo([salvo]);
+    }
+
+    [Fact]
+    public async Task O_aporte_configurado_e_os_planos_sao_de_cada_um()
+    {
+        var ana = await EntrarAsync(Ana);
+        var beto = await EntrarAsync(Beto);
+        var metas = new Dictionary<string, decimal> { ["ABCD3"] = 20.5m };
+        await using (var banco = NovoBanco(ana))
+        {
+            await new AportesPostgres(banco).ConfigurarAsync(new ConfiguracaoDoAporte());
+            await new AportesPostgres(banco).ConfigurarAsync(new ConfiguracaoDoAporte(25m, metas));
+            await new AportesPostgres(banco).GuardarPlanoAsync(Plano);
+        }
+
+        await using var daAna = new AportesDaConta(NovoBanco(ana));
+        var salvo = (await daAna.Aportes.PlanosAsync()).Should().ContainSingle().Subject;
+        salvo.Should().BeEquivalentTo(Plano with { Id = salvo.Id });
+        (await daAna.Aportes.ConfiguracaoAsync()).Should().BeEquivalentTo(new ConfiguracaoDoAporte(25m, metas));
+
+        await using var doBeto = new AportesDaConta(NovoBanco(beto));
+        (await doBeto.Aportes.ConfiguracaoAsync()).Should().Be(new ConfiguracaoDoAporte());
+        (await doBeto.Aportes.PlanosAsync()).Should().BeEmpty();
+        (await doBeto.Aportes.ApagarPlanoAsync(salvo.Id)).Should().BeFalse();
+        (await daAna.Aportes.ApagarPlanoAsync(salvo.Id)).Should().BeTrue();
+    }
+
+    private sealed record AportesDaConta(BancoDoAdmin Banco) : IAsyncDisposable
+    {
+        public AportesPostgres Aportes { get; } = new(Banco);
+
+        public ValueTask DisposeAsync() => Banco.DisposeAsync();
     }
 
     [Fact]

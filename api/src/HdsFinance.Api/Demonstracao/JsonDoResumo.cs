@@ -40,7 +40,8 @@ public sealed record CarteiraJson(
 public sealed record ValorDaCarteiraJson(DateOnly Data, decimal Total, decimal RendaFixa, decimal RendaVariavel, IReadOnlyList<AtivoJson> Ativos);
 
 /// <summary>SoNoExtrato: a B3 não trouxe, então Valor é o que foi aplicado.</summary>
-public sealed record AtivoJson(string Nome, string? Codigo, string Classe, decimal? Quantidade, decimal Valor, bool SoNoExtrato);
+public sealed record AtivoJson(string Nome, string? Codigo, string Classe, decimal? Quantidade, decimal Valor, bool SoNoExtrato,
+    string? Titulo = null, DateOnly? Vencimento = null);
 
 public sealed record ProdutoJson(string Nome, string Classe, decimal Aplicado);
 
@@ -143,7 +144,7 @@ public static class JsonDoResumo
             .. v.SoNoExtrato.Select(p => new AtivoJson(p.Nome, null, p.Classe.ToString(), null, p.Aplicado, true)),
         ]);
 
-    internal static AtivoJson De(AtivoNaB3 a) => new(a.Nome, a.Codigo, a.Classe.ToString(), a.Quantidade, a.Valor, false);
+    internal static AtivoJson De(AtivoNaB3 a) => new(a.Nome, a.Codigo, a.Classe.ToString(), a.Quantidade, a.Valor, false, a.Titulo, a.Vencimento);
 
     internal static MesJson De(ResumoMensal m) => new(
         m.Mes.Ano, m.Mes.Mes, m.Entradas, m.Saidas, m.Resultado,

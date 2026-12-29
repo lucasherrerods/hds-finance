@@ -46,6 +46,24 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.ToTable("Aparelhos");
                 });
 
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.AporteConfigurado", b =>
+                {
+                    b.Property<Guid>("UsuarioId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Metas")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Percentual")
+                        .IsRequired()
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("UsuarioId");
+
+                    b.ToTable("AportesConfigurados");
+                });
+
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.AtivoNaB3Salvo", b =>
                 {
                     b.Property<int>("Id")
@@ -72,12 +90,18 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                         .IsRequired()
                         .HasColumnType("character varying(64)");
 
+                    b.Property<string>("Titulo")
+                        .HasColumnType("text");
+
                     b.Property<Guid>("UsuarioId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Valor")
                         .IsRequired()
                         .HasColumnType("character varying(64)");
+
+                    b.Property<DateOnly?>("Vencimento")
+                        .HasColumnType("date");
 
                     b.HasKey("Id");
 
@@ -181,6 +205,10 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                         .IsRequired()
                         .HasColumnType("character varying(64)");
 
+                    b.Property<string>("Links")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Meta")
                         .IsRequired()
                         .HasColumnType("character varying(64)");
@@ -189,6 +217,9 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int?>("PercentualDaRendaFixa")
+                        .HasColumnType("integer");
+
                     b.Property<string>("PorMes")
                         .HasColumnType("character varying(64)");
 
@@ -196,6 +227,10 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                         .HasColumnType("date");
 
                     b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Titulos")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -226,11 +261,47 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.ToTable("Orcamentos");
                 });
 
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.PlanoDeAporteSalvo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Aporte")
+                        .IsRequired()
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateOnly>("Data")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Itens")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("PlanosDeAporte");
+                });
+
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.PreferenciaSalva", b =>
                 {
                     b.Property<Guid>("UsuarioId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("ExplicarAporte")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("SugerirAoImportar")
                         .HasColumnType("boolean");

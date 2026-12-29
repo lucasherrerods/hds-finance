@@ -68,7 +68,8 @@ public sealed partial class LeitorPosicaoB3 : ILeitorDePosicao
                 var codigo = Campo("CODIGO DE NEGOCIACAO")?.Texto;
                 ativos.Add(new AtivoNaB3(
                     LeitorFaturaInterPdf.TextoLimpo(NomeDo(linha[colunas[Produto]].Texto, codigo)), codigo, classe,
-                    Numero(Campo("QUANTIDADE")) ?? 0m, Math.Round(valor, 2)));
+                    Numero(Campo("QUANTIDADE")) ?? 0m, Math.Round(valor, 2),
+                    classe == ClasseDeInvestimento.RendaFixa ? TituloDe(Campo("CODIGO") ?? Campo("CODIGO ISIN")) : null, Data(Campo("VENCIMENTO"))));
 
                 Celula? Campo(string nome) => colunas.TryGetValue(nome, out var c) ? linha.GetValueOrDefault(c) : null;
             }
@@ -79,8 +80,8 @@ public sealed partial class LeitorPosicaoB3 : ILeitorDePosicao
             return new ResultadoDaLeituraDePosicao.Invalida(NaoEhPosicao);
         }
 
-        // O mesmo ativo em duas corretoras vem em duas linhas.
-        var juntos = ativos.GroupBy(a => (Chave: a.Codigo ?? a.Nome, a.Classe))
+        // O mesmo ativo em duas corretoras vem em duas linhas. Dois CDBs do mesmo banco têm o mesmo nome, mas títulos diferentes.
+        var juntos = ativos.GroupBy(a => (Chave: a.Codigo ?? a.Titulo ?? a.Nome, a.Classe))
             .Select(g => g.First() with { Quantidade = g.Sum(a => a.Quantidade), Valor = g.Sum(a => a.Valor) })
             .ToList();
         return new ResultadoDaLeituraDePosicao.Lida(DataDoNome(nomeDoArquivo), juntos, semValor, naoLidas);
@@ -105,6 +106,12 @@ public sealed partial class LeitorPosicaoB3 : ILeitorDePosicao
     /// <summary>"ABCD3 - EMPRESA EXEMPLO S.A." repete o código, que já tem o próprio campo.</summary>
     private static string NomeDo(string produto, string? codigo) =>
         codigo is not null && produto.StartsWith(codigo + " - ", StringComparison.OrdinalIgnoreCase) ? produto[(codigo.Length + 3)..] : produto;
+
+    private static string? TituloDe(Celula? celula) =>
+        celula is null || LeitorFaturaInterPdf.TextoLimpo(celula.Texto) is not { Length: > 1 and <= 60 } titulo ? null : titulo;
+
+    private static DateOnly? Data(Celula? celula) =>
+        DateOnly.TryParseExact(celula?.Texto.Trim(), "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var data) ? data : null;
 
     /// <summary>Célula de número usa ponto decimal; a de texto vem como no papel ("R$ 1.234,56"), e "-" é vazio.</summary>
     private static decimal? Numero(Celula? celula)

@@ -1,4 +1,4 @@
-import { ArrowDownLeft, Crown, Download, ShieldCheck, ArrowUpRight, Check, ChevronRight, Sparkles, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ChartPie, Crown, Download, ShieldCheck, ArrowUpRight, Check, ChevronRight, Sparkles, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { apagarPosicao, AtalhoDoIphone, AvisosNoAparelho, ContasAPagar, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugerirAoImportar, SugestoesDeCategoria } from '../../modules/admin'
@@ -24,6 +24,7 @@ import {
   TransacoesPorMes,
   type EdicaoDoHistorico,
 } from '../../modules/dashboard'
+import { PlanejarAporte } from '../../modules/contribution'
 import type { ResumoMensal } from '../../modules/import'
 import { BaixarRelatorio, CompartilharMes, CompartilharRetrospectiva } from '../../modules/report'
 import { formatarMes, formatarMesCurto, formatarMoeda, formatarMoedaComSinal, Revelar, useTelaPequena } from '../../shared'
@@ -335,6 +336,7 @@ export function Transacoes() {
 
 export function Investimentos() {
   const { dados: resumo, arquivos, avisar, aoHistoricoMudar } = useDashboard()
+  const [planejando, setPlanejando] = useState(false)
   const comMovimento =
     Boolean(resumo.carteira?.valor) ||
     (resumo.carteira?.produtos.length ?? 0) > 0 || resumo.meses.some((m) => m.investimentos.aplicado > 0 || m.investimentos.resgatado > 0)
@@ -353,12 +355,26 @@ export function Investimentos() {
         titulo="Investimentos"
         descricao="Onde o dinheiro está, entre renda fixa e variável, e o que a B3 pagou de proventos."
         sozinho={!comMovimento}
+        acoes={
+          arquivos ? undefined : (
+            <button
+              type="button"
+              onClick={() => setPlanejando(true)}
+              aria-label="Planejar aporte"
+              className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-primaria font-semibold text-primaria-texto transition-opacity hover:opacity-90 sm:px-4"
+            >
+              <ChartPie aria-hidden className="size-5" />
+              <span className="hidden sm:inline">Planejar aporte</span>
+            </button>
+          )
+        }
       />
       {comMovimento ? (
         <InvestimentosDoPeriodo meses={resumo.meses} transacoes={resumo.transacoes} carteira={resumo.carteira} aoApagarPosicao={arquivos ? undefined : () => void apagarAPosicao()} />
       ) : (
         <SemDados>Nenhuma aplicação ou resgate neste extrato.</SemDados>
       )}
+      {planejando && <PlanejarAporte aoFechar={() => setPlanejando(false)} avisar={avisar} />}
     </>
   )
 }

@@ -1,7 +1,5 @@
-using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using HdsFinance.Application.Admin;
 using HdsFinance.Domain;
 
@@ -11,7 +9,7 @@ namespace HdsFinance.Application.Assistente;
 /// O conselho para perguntas abertas. A IA recebe só totais e propõe um texto e metas; as contas com as metas são
 /// feitas aqui, e a frase que cita um valor que não estava no pedido é descartada.
 /// </summary>
-public static partial class Conselho
+public static class Conselho
 {
     public const string SemConselho = "Não consegui montar um conselho agora. Tente de novo em instantes.";
 
@@ -29,15 +27,6 @@ public static partial class Conselho
     private const int MesesNoPedido = 13;
     private const int MaximoDeMetas = 5;
     private const int TamanhoDoNome = 40;
-
-    [GeneratedRegex(@"R\$\s*(\d[\d.]*(?:,\d{1,2})?)")]
-    private static partial Regex ValorEmReais();
-
-    [GeneratedRegex(@"\d[\d.]*(?:,\d{1,2})?")]
-    private static partial Regex Numero();
-
-    [GeneratedRegex(@"(?<=[.!?])\s+")]
-    private static partial Regex FimDeFrase();
 
     /// <summary>Só totais e nomes de grupo: nenhuma descrição de transação nem de recorrente sai daqui.</summary>
     public static string Pedido(HistoricoConsultado historico, string conversa)
@@ -81,14 +70,11 @@ public static partial class Conselho
     public static string Montar(string? resposta, string pedido, string conversa, IReadOnlyList<ResumoMensal> meses)
     {
         var (texto, propostas) = Ler(resposta);
-        var conhecidos = ValorEmReais().Matches(pedido).Select(m => Valor(m.Groups[1].Value))
-            .Concat(Numero().Matches(conversa).Select(m => Valor(m.Value)))
-            .ToList();
+        var conhecidos = FrasesDaIa.Reais(pedido).Concat(FrasesDaIa.Numeros(conversa)).ToList();
         // Um real de folga: a IA pode citar o valor sem os centavos.
-        var frases = FimDeFrase().Split(texto)
-            .Where(frase => ValorEmReais().Matches(frase).All(m => conhecidos.Any(c => Math.Abs(c - Valor(m.Groups[1].Value)) < 1m)));
+        var frases = FrasesDaIa.Manter(texto, frase => FrasesDaIa.Reais(frase).All(v => conhecidos.Any(c => Math.Abs(c - v) < 1m)));
 
-        var partes = new[] { string.Join(' ', frases).Trim(), Metas(propostas, meses) }.Where(p => p.Length > 0).ToList();
+        var partes = new[] { frases, Metas(propostas, meses) }.Where(p => p.Length > 0).ToList();
         return partes.Count == 0 ? SemConselho : string.Join("\n\n", partes);
     }
 
@@ -134,9 +120,6 @@ public static partial class Conselho
         var anteriores = meses.SkipLast(1).TakeLast(AlertasDoMes.MesesDaMedia).ToList();
         return anteriores.Count == 0 ? meses[^1].Entradas : decimal.Round(anteriores.Average(m => m.Entradas), 2);
     }
-
-    private static decimal Valor(string texto) =>
-        decimal.TryParse(texto.Replace(".", string.Empty).Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var valor) ? valor : -1m;
 
     /// <summary>Resposta fora do formato vira texto vazio e nenhuma meta.</summary>
     private static (string Texto, IReadOnlyList<(string Nome, decimal Valor)> Metas) Ler(string? resposta)

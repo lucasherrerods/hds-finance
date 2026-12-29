@@ -151,7 +151,7 @@ public sealed class ResponderPergunta(IAssistente assistente, MemoriaDoAssistent
     }
 
     /// <summary>As últimas mensagens e a pergunta, uma por linha e com tamanho limitado.</summary>
-    private static string Conversa(string pergunta, IReadOnlyList<MensagemDaConversa> anteriores)
+    internal static string Conversa(string pergunta, IReadOnlyList<MensagemDaConversa> anteriores)
     {
         var texto = new StringBuilder();
         foreach (var mensagem in anteriores.TakeLast(MensagensAnteriores))

@@ -100,7 +100,13 @@ Abre em tela cheia (`Dialogo` com `telaCheia`), com o cabeçalho no azul do topo
 
 ## Objetivos
 
-O topo azul traz o total guardado e as abas; cada objetivo é um cartão com barra, porcentagem e uma frase que diz se chega no prazo. A cor da frase só reforça o que está escrito.
+O topo azul traz o total guardado e as abas; cada objetivo é um cartão com barra, porcentagem e uma frase que diz se chega no prazo. A cor da frase só reforça o que está escrito. Com investimento vinculado, o valor aparece como texto, não como campo, e o cartão não oferece "Guardar dinheiro". Os links abrem em outra aba, sem prévia.
+
+## Investimentos e aporte
+
+"Onde está o dinheiro" é uma lista compacta: a classe com porcentagem e total, e embaixo os ativos em duas colunas no computador, do maior para o menor, 6 por classe até "Ver todos". O número da rosca vai sem rótulo.
+
+"Planejar aporte" abre em tela cheia, como o assistente. Cada ativo tem a compra à direita e os campos embaixo; o campo que a pessoa prendeu ganha a borda primária e um "Soltar" escrito. O único botão preenchido é "Guardar plano". A explicação da IA fica ao lado no computador e no fim no celular.
 
 ## Carregando
 

@@ -24,7 +24,7 @@ beforeEach(() => {
     ],
   })
   vi.mocked(api.corrigirCategoria).mockResolvedValue({ ok: true })
-  vi.mocked(api.buscarPreferenciasDaIa).mockResolvedValue({ ok: true, sugerirAoImportar: false })
+  vi.mocked(api.buscarPreferenciasDaIa).mockResolvedValue({ ok: true, sugerirAoImportar: false, explicarAporte: false })
   vi.mocked(api.definirPreferenciasDaIa).mockResolvedValue({ ok: true })
 })
 

@@ -8,8 +8,10 @@ export {
   baixarMeusDados,
   buscarConta,
   buscarHistorico,
+  buscarPreferenciasDaIa,
   buscarSugestoesAoImportar,
   corrigirCategoria,
+  definirPreferenciasDaIa,
   definirRecorrente,
   enderecoDeEntrar,
   esquecerAnalises,
@@ -18,11 +20,13 @@ export {
   sair,
   type Conta,
   type Historico,
+  type MensagemDoChat,
   type Orcamento,
   type Projecao,
   type Recorrente,
 } from './api'
 export { AssistenteDoMes } from './AssistenteDoMes'
+export { Balao, CampoDeMensagem, Ficha, Pensando, type Mensagem } from './pecasDaConversa'
 export { ContasAPagar } from './ContasAPagar'
 export { OrcamentoDoMes } from './OrcamentoDoMes'
 export { ProjecaoDoMes } from './ProjecaoDoMes'

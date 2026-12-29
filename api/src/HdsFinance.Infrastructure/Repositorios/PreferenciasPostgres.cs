@@ -7,7 +7,7 @@ public sealed class PreferenciasPostgres(BancoDoAdmin banco) : IRepositorioDePre
 {
     public async Task<PreferenciasDaIa> ObterAsync(CancellationToken cancelamento = default) =>
         await banco.Preferencias.AsNoTracking().FirstOrDefaultAsync(cancelamento) is { } salva
-            ? new PreferenciasDaIa(salva.SugerirAoImportar)
+            ? new PreferenciasDaIa(salva.SugerirAoImportar, salva.ExplicarAporte)
             : new PreferenciasDaIa();
 
     public async Task DefinirAsync(PreferenciasDaIa preferencias, CancellationToken cancelamento = default)
@@ -20,6 +20,7 @@ public sealed class PreferenciasPostgres(BancoDoAdmin banco) : IRepositorioDePre
         }
 
         salva.SugerirAoImportar = preferencias.SugerirAoImportar;
+        salva.ExplicarAporte = preferencias.ExplicarAporte;
         await banco.SaveChangesAsync(cancelamento);
     }
 }

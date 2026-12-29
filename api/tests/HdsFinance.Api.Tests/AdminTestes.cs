@@ -338,6 +338,57 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
     }
 
     [Fact]
+    public async Task Planeja_o_aporte_vincula_o_objetivo_e_so_explica_depois_de_ligar()
+    {
+        (await Cliente().PostAsJsonAsync("/admin/aporte/simular", new { })).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var ana = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        (await ana.PostAsJsonAsync("/admin/aporte/simular", new { })).StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        (await ana.PostAsync("/admin/extratos?fechar=false", Amostra())).EnsureSuccessStatusCode();
+        (await ana.PostAsync("/admin/posicao", new MultipartFormDataContent { { new ByteArrayContent(PosicaoFicticia.Montar()), "arquivo", "posicao-2026-01-02.xlsx" } })).EnsureSuccessStatusCode();
+        var metas = new Dictionary<string, decimal> { ["ABCD3"] = 50m, ["EFGH11"] = 30m };
+        (await ana.PutAsJsonAsync("/admin/aporte/configuracao", new { percentual = 20, metas = new { ABCD3 = 90, EFGH11 = 20 } })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ana.PutAsJsonAsync("/admin/aporte/configuracao", new { percentual = 20, metas })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var pedido = new { aporte = 1000, travados = new Dictionary<string, decimal> { ["EFGH11"] = 1m } };
+        var simulado = await (await ana.PostAsJsonAsync("/admin/aporte/simular", pedido)).Content.ReadFromJsonAsync<SimulacaoDoAporteJson>();
+        simulado!.Percentual.Should().Be(20m);
+        simulado.Sugerido.Should().Be(Math.Round(simulado.Entradas!.Value * 0.2m, 2));
+        simulado.Compras.Select(c => c.Meta).Should().Equal(50m, 30m, 20m);
+        simulado.Compras[1].Should().Match<CompraDoAporteJson>(c => c.Compra == 100m && c.Travado && !c.PrecoDaCotacao);
+
+        (await ana.PostAsJsonAsync("/admin/aporte/planos", new { pedido, motivo = "Meta" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var planos = await ana.GetFromJsonAsync<PlanosAcompanhados>("/admin/aporte/planos");
+        planos!.PrecosDeHoje.Should().ContainKey("EFGH11");
+
+        var vinculos = await ana.GetFromJsonAsync<VinculosDosObjetivos>("/admin/objetivos/vinculos");
+        vinculos!.Titulos.Should().ContainSingle().Which.Titulo.Should().Be("CDB000");
+        var carro = new { nome = "Carro", meta = 15000, guardado = 0, tipo = "Carro", titulos = new[] { "CDB000" }, percentualDaRendaFixa = 50, links = new[] { new { endereco = "https://exemplo.com/1", nome = "Prata" } } };
+        (await ana.PostAsJsonAsync("/admin/objetivos", carro)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ana.PostAsJsonAsync("/admin/objetivos", carro)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var objetivo = (await ana.GetFromJsonAsync<List<ObjetivoJson>>("/admin/objetivos"))!.Single();
+        objetivo.Guardado.Should().Be(1000.75m);
+        objetivo.PorMes.Should().Be(Math.Round(vinculos.RendaFixaPorMes!.Value / 2, 2));
+        objetivo.Links.Should().Equal(new LinkDoObjetivo("https://exemplo.com/1", "Prata"));
+
+        var pergunta = new { pedido, pergunta = "por quê?" };
+        (await ana.PostAsJsonAsync("/admin/assistente/aporte", pergunta)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        _assistente.Pedidos.Should().BeEmpty();
+        (await ana.PutAsJsonAsync("/admin/assistente/preferencias", new { explicarAporte = true })).EnsureSuccessStatusCode();
+        (await ana.PutAsJsonAsync("/admin/assistente/preferencias", new { sugerirAoImportar = true })).EnsureSuccessStatusCode();
+        (await ana.PostAsJsonAsync("/admin/assistente/aporte", pergunta)).StatusCode.Should().Be(HttpStatusCode.OK);
+        _assistente.Pedidos.Should().ContainSingle();
+
+        using var dados = JsonDocument.Parse(await ana.GetStringAsync("/admin/conta/dados"));
+        dados.RootElement.GetProperty("planosDeAporte").GetArrayLength().Should().Be(1);
+        dados.RootElement.GetProperty("aporte").GetProperty("percentual").GetDecimal().Should().Be(20m);
+
+        var beto = await ClienteLogadoAsync(email: "beto@exemplo.com");
+        (await beto.GetFromJsonAsync<PlanosAcompanhados>("/admin/aporte/planos"))!.Planos.Should().BeEmpty();
+        (await beto.DeleteAsync($"/admin/aporte/planos/{planos.Planos[0].Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Sugerir_ao_importar_comeca_desligado_e_so_chama_a_ia_depois_de_ligar()
     {
         var cliente = await ClienteLogadoAsync();

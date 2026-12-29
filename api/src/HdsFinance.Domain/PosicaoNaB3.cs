@@ -1,7 +1,11 @@
 namespace HdsFinance.Domain;
 
-/// <summary>Um ativo da posição da B3. O código é o de negociação; renda fixa não tem.</summary>
-public sealed record AtivoNaB3(string Nome, string? Codigo, ClasseDeInvestimento Classe, decimal Quantidade, decimal Valor);
+/// <summary>
+/// Um ativo da posição da B3. O código é o de negociação; renda fixa não tem.
+/// Título é o código do papel de renda fixa, que não muda de um arquivo para o outro e separa dois CDBs do mesmo banco.
+/// </summary>
+public sealed record AtivoNaB3(string Nome, string? Codigo, ClasseDeInvestimento Classe, decimal Quantidade, decimal Valor,
+    string? Titulo = null, DateOnly? Vencimento = null);
 
 /// <summary>Quanto valia cada ativo no dia em que a pessoa exportou o arquivo da B3.</summary>
 public sealed record PosicaoNaB3(DateOnly Data, IReadOnlyList<AtivoNaB3> Ativos);

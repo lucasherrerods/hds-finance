@@ -3,7 +3,7 @@ using HdsFinance.Domain;
 namespace HdsFinance.Application.Assistente;
 
 /// <summary>O que a pessoa escolheu sobre a IA. Sem nada guardado, tudo desligado.</summary>
-public sealed record PreferenciasDaIa(bool SugerirAoImportar = false);
+public sealed record PreferenciasDaIa(bool SugerirAoImportar = false, bool ExplicarAporte = false);
 
 /// <summary>Porta: as preferências da conta.</summary>
 public interface IRepositorioDePreferencias

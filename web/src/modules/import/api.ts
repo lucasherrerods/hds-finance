@@ -106,6 +106,10 @@ export type AtivoDaCarteira = {
   quantidade: number | null
   valor: number
   soNoExtrato: boolean
+  /** O código do CDB ou do título do Tesouro: separa dois com o mesmo nome. */
+  titulo?: string | null
+  /** AAAA-MM-DD */
+  vencimento?: string | null
 }
 
 export type ResultadoDoEnvio = { ok: true; resumo: ResumoDoExtrato } | { ok: false; mensagem: string }

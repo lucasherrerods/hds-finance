@@ -84,12 +84,26 @@ describe('InvestimentosDoPeriodo', () => {
     expect(topo).toHaveTextContent('29/12/2026')
     const produtos = within(screen.getByRole('region', { name: 'Onde está o dinheiro' }))
     expect(produtos.getByText('ABCD3')).toBeInTheDocument()
-    expect(produtos.getByText('EMPRESA EXEMPLO · 100 un.')).toBeInTheDocument()
-    expect(produtos.getByText('valor aplicado, fora da B3')).toBeInTheDocument()
+    expect(produtos.getByTitle('EMPRESA EXEMPLO')).toHaveTextContent('100 un. · 45,5%')
+    expect(produtos.getByText('valor aplicado, fora da B3 · 54,5%')).toBeInTheDocument()
+    expect(produtos.queryByText(/Valores do arquivo/)).not.toBeInTheDocument()
+    expect(produtos.queryByText('Vale')).not.toBeInTheDocument()
     expect(produtos.queryByText('Bolsa (B3)')).not.toBeInTheDocument()
 
     fireEvent.click(produtos.getByRole('button', { name: 'Apagar posição' }))
     expect(aoApagar).toHaveBeenCalledOnce()
+  })
+
+  it('separa os CDBs pelo vencimento e guarda a lista longa atrás de Ver todos', () => {
+    const cdb = (i: number) => ({ nome: 'CDB BANCO', codigo: null, classe: 'RendaFixa' as const, quantidade: 1, valor: 100 + i, soNoExtrato: false, titulo: `CDB${i}`, vencimento: `2028-01-0${i}` })
+    const valor = { data: '2026-12-29', total: 828, rendaFixa: 828, rendaVariavel: 0, ativos: [1, 2, 3, 4, 5, 6, 7, 8].map(cdb) }
+    render(<InvestimentosDoPeriodo meses={[mes]} transacoes={[]} carteira={{ ...carteira, valor }} />)
+
+    const fixa = within(screen.getByRole('region', { name: 'Renda fixa' }))
+    expect(fixa.getAllByRole('listitem')).toHaveLength(6)
+    expect(fixa.getAllByRole('listitem')[0]).toHaveTextContent('vence 08/01/2028')
+    fireEvent.click(fixa.getByRole('button', { name: 'Ver todos (8)' }))
+    expect(fixa.getAllByRole('listitem')).toHaveLength(8)
   })
 
   it('não mostra mais os cards de resgatado, sequência e maior aplicação', () => {

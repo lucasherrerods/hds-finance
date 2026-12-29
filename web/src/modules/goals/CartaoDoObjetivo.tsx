@@ -1,4 +1,4 @@
-import { CarFront, GraduationCap, House, Pencil, PiggyBank, Plane, ShoppingBag, Target, Trophy, type LucideIcon } from 'lucide-react'
+import { CarFront, ExternalLink, GraduationCap, House, Pencil, PiggyBank, Plane, ShoppingBag, Target, Trophy, type LucideIcon } from 'lucide-react'
 import { Barra, formatarData, formatarMoeda } from '../../shared'
 import type { Objetivo, TipoDeObjetivo } from './api'
 import { fraseDoObjetivo } from './frases'
@@ -14,6 +14,8 @@ export const tiposDeObjetivo: Record<TipoDeObjetivo, { nome: string; icone: Luci
 }
 
 const corDoTom = { bom: 'text-entrada', atencao: 'text-atencao', neutro: 'text-texto-suave' }
+
+const nomeDoEndereco = (endereco: string) => (URL.canParse(endereco) ? new URL(endereco).hostname.replace(/^www\./, '') : endereco)
 
 type Props = { objetivo: Objetivo; aoGuardar: () => void; aoEditar: () => void }
 
@@ -56,14 +58,32 @@ export function CartaoDoObjetivo({ objetivo: o, aoGuardar, aoEditar }: Props) {
           </p>
         </div>
         {frase && <p className={`text-sm tabular-nums ${corDoTom[frase.tom]}`}>{frase.texto}</p>}
-        <button
-          type="button"
-          aria-label={`Mudar o valor guardado em ${o.nome}`}
-          onClick={aoGuardar}
-          className="mt-auto min-h-11 rounded-full border border-borda text-sm font-medium transition-colors hover:border-primaria"
-        >
-          {o.realizado ? 'Mudar o valor' : 'Guardar dinheiro'}
-        </button>
+        {o.links.length > 0 && (
+          <ul aria-label={`Links de ${o.nome}`} className="flex flex-col gap-1">
+            {o.links.map((l, i) => (
+              <li key={i}>
+                <a href={l.endereco} target="_blank" rel="noopener noreferrer" title={l.endereco} className="flex min-h-8 items-center gap-2 text-sm text-primaria hover:underline">
+                  <ExternalLink aria-hidden className="size-4 shrink-0 opacity-70" />
+                  <span className="truncate">{l.nome ?? nomeDoEndereco(l.endereco)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        {o.titulos.length > 0 ? (
+          <p className="mt-auto text-sm text-texto-suave">
+            Pelo valor de {o.titulos.length === 1 ? '1 investimento vinculado' : `${o.titulos.length} investimentos vinculados`}.
+          </p>
+        ) : (
+          <button
+            type="button"
+            aria-label={`Mudar o valor guardado em ${o.nome}`}
+            onClick={aoGuardar}
+            className="mt-auto min-h-11 rounded-full border border-borda text-sm font-medium transition-colors hover:border-primaria"
+          >
+            {o.realizado ? 'Mudar o valor' : 'Guardar dinheiro'}
+          </button>
+        )}
       </div>
     </li>
   )

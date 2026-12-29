@@ -27,6 +27,25 @@ public class ObjetivoTestes
         Viagem(prazo: new DateOnly(2026, 12, 31)).Andamento(Hoje).PorMesNecessario.Should().Be(3000m);
 
     [Fact]
+    public void O_guardado_vem_dos_titulos_vinculados_e_o_por_mes_da_parte_da_renda_fixa()
+    {
+        var posicao = new PosicaoNaB3(Hoje,
+        [
+            new AtivoNaB3("CDB", null, ClasseDeInvestimento.RendaFixa, 1m, 1000m, "CDB1"),
+            new AtivoNaB3("CDB", null, ClasseDeInvestimento.RendaFixa, 1m, 500m, "CDB2"),
+            new AtivoNaB3("CDB", null, ClasseDeInvestimento.RendaFixa, 1m, 70m, "CDB3"),
+        ]);
+        var objetivo = Viagem(300m, porMes: 10m) with { Titulos = ["CDB1", "CDB2", "RESGATADO"], PercentualDaRendaFixa = 40 };
+
+        var atual = objetivo.Atualizado(posicao, 750m);
+
+        (atual.Guardado, atual.PorMes).Should().Be((1500m, 300m));
+        var semDados = objetivo.Atualizado(null, null);
+        (semDados.Guardado, semDados.PorMes).Should().Be((300m, 10m));
+        Viagem(300m).Atualizado(posicao, 750m).Guardado.Should().Be(300m);
+    }
+
+    [Fact]
     public void Prazo_que_passou_fica_vencido_sem_conta_por_mes() =>
         Viagem(prazo: new DateOnly(2026, 11, 1)).Andamento(Hoje).Should().Be(new AndamentoDoObjetivo(null, null, null, true));
 

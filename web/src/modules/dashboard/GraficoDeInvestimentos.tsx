@@ -20,8 +20,7 @@ export function RoscaDasClasses({ carteira }: { carteira: Carteira }) {
         fatias={fatias.map((f) => ({ rotulo: f.nome, valor: f.valor, cor: f.cor }))}
         centro={
           <>
-            <span className="text-sm text-texto-suave">{rotulo}</span>
-            <span className="text-xl font-bold tracking-tight tabular-nums">{formatarMoeda(totais.total)}</span>
+            <span className="text-lg font-bold tracking-tight tabular-nums">{formatarMoeda(totais.total)}</span>
           </>
         }
       />

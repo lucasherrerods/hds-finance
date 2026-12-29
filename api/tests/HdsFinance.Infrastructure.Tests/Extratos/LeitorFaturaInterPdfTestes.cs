@@ -29,6 +29,23 @@ public class LeitorFaturaInterPdfTestes
     }
 
     [Fact]
+    public void Cartao_que_continua_na_outra_pagina_com_o_cabecalho_repetido_e_um_so()
+    {
+        var fatura = _leitor.Ler(FaturaFicticia.Montar(cabecalhoNaSegundaPagina: "CARTAO 1234****5678"), null)
+            .Should().BeOfType<ResultadoDaLeituraDeFatura.Lida>().Subject.Fatura;
+
+        fatura.Cartoes.Should().ContainSingle().Which.Linhas.Should().HaveCount(5);
+        fatura.Confere().Should().BeTrue();
+    }
+
+    [Fact]
+    public void Outro_cartao_antes_do_total_do_primeiro_e_recusado()
+    {
+        _leitor.Ler(FaturaFicticia.Montar(cabecalhoNaSegundaPagina: "CARTAO 9999****0000"), null)
+            .Should().BeOfType<ResultadoDaLeituraDeFatura.Invalida>();
+    }
+
+    [Fact]
     public void Valor_que_nao_bate_com_o_total_nao_passa_na_conferencia()
     {
         var leitura = (ResultadoDaLeituraDeFatura.Lida)_leitor.Ler(FaturaFicticia.Montar("R$ 31,00"), null);

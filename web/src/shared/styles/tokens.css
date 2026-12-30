@@ -39,11 +39,6 @@
   /* O fundo da página, para o que mora dentro do azul e precisa dele. */
   --color-pagina: #eef1f5;
 
-  /* O cartão de crédito desenhado: grafite com texto claro, igual nos dois temas. */
-  --color-grafite: #26272b;
-  --color-grafite-claro: #313338;
-  --color-grafite-suave: #b9bec7;
-
   /* Identifica o banco; igual nos dois temas. */
   --color-inter: #f57600;
   --color-inter-texto: #1a1410;
@@ -168,17 +163,6 @@
   --color-saida: #ffc9c3;
   --color-atencao: #ffe08a;
   background: var(--color-topo);
-  color: var(--color-sobre-topo);
-}
-
-/* O cartão de crédito desenhado: como no `azul`, troca os tokens para o conteúdo clarear junto. */
-@utility grafite {
-  --color-superficie: var(--color-grafite-claro);
-  --color-texto: var(--color-sobre-topo);
-  --color-texto-suave: var(--color-grafite-suave);
-  --color-entrada: #93f0c6;
-  --color-atencao: #ffe08a;
-  background: var(--color-grafite);
   color: var(--color-sobre-topo);
 }
 

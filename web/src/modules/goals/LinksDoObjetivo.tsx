@@ -104,14 +104,14 @@ function CartaoDoLink({ link, aoMudar, aoTirar }: { link: LinkEmEdicao; aoMudar:
       }}
       className="relative flex flex-col overflow-hidden rounded-2xl border border-borda bg-fundo">
       <a href={endereco} target="_blank" rel="noopener noreferrer" title={endereco} className="group flex flex-col">
-        <span className={`grid aspect-video w-full place-items-center overflow-hidden bg-primaria-suave text-texto-suave ${!imagem && previa === undefined ? 'esqueleto' : ''}`}>
+        <span className={`grid aspect-4/3 w-full place-items-center overflow-hidden bg-primaria-suave text-texto-suave ${!imagem && previa === undefined ? 'esqueleto' : ''}`}>
           {imagem ? (
             <img src={imagem} alt="" className="size-full object-cover" />
           ) : (
             previa !== undefined && <ImageOff aria-hidden className="size-6 opacity-60" />
           )}
         </span>
-        <span className="flex flex-col gap-1 px-4 pt-3">
+        <span className="flex flex-col gap-1 px-4 pt-3 pb-4">
           <span className="line-clamp-2 leading-snug font-medium wrap-anywhere group-hover:underline">{titulo}</span>
           {titulo !== site && (
             <span className="flex items-center gap-1 text-sm text-texto-suave">
@@ -121,14 +121,11 @@ function CartaoDoLink({ link, aoMudar, aoTirar }: { link: LinkEmEdicao; aoMudar:
           )}
         </span>
       </a>
-      <div className="mt-auto px-4 pt-3 pb-4">
-        <input aria-label={`Nome de ${titulo}`} maxLength={60} value={link.nome} onChange={(e) => aoMudar({ nome: e.target.value })} placeholder="Dar um nome (opcional)" className={`${campo} text-sm`} />
-        {fotoRuim && (
-          <p role="alert" className="pt-2 text-sm text-saida">
-            Não consegui ler essa imagem.
-          </p>
-        )}
-      </div>
+      {fotoRuim && (
+        <p role="alert" className="px-4 pb-4 text-sm text-saida">
+          Não consegui ler essa imagem.
+        </p>
+      )}
       <label
         title="Escolha uma foto, ou copie a do anúncio e cole aqui no cartão"
         className="absolute top-2 left-2 flex h-10 min-w-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-borda bg-superficie px-3 text-sm text-texto-suave transition-colors focus-within:border-primaria hover:text-texto"

@@ -112,7 +112,7 @@ O topo azul traz o total guardado e as abas; cada objetivo é um cartão com bar
 
 ## Cartões
 
-Cada banco é um cartão desenhado, grafite nos dois temas (`grafite`, que troca os tokens como o `azul`), nas proporções de um cartão de verdade, com a logo e a última fatura. Nunca mostra número nem nome, porque o site não guarda nenhum dos dois. Ao lado fica o gasto do mês contra o limite que a pessoa escolheu; sem limite, o convite para definir um.
+O topo azul traz a fatura mais recente e, embaixo, o gasto do mês contra o limite que a pessoa escolheu (sem limite, o convite para definir um). Na folha, uma lista com uma linha por banco e as cinco maiores categorias da fatura mais recente; tocar abre a fatura. Nada de cartão desenhado: ocupa espaço e repete o número do topo.
 
 ## Seletor e botão de apagar
 

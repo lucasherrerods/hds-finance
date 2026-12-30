@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Dinheiro, Dialogo, formatarData, formatarMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco } from '../../shared'
 import { bancoDaFatura, mesDaFatura, textoDoVencimento, valorDaFatura, type Fatura } from './faturas'
+import { GastosDaFatura } from './GastosDaFatura'
 import { IconeDaCategoria } from './IconeDaCategoria'
 import { Seta } from './Seta'
 import { Situacao } from './Situacao'
@@ -11,7 +12,6 @@ type Props = { fatura: Fatura; anterior?: Fatura; proxima?: Fatura; aoAbrir: (f:
 export function DetalheDaFatura({ fatura, anterior, proxima, aoAbrir, aoFechar }: Props) {
   const [ano, mes] = mesDaFatura(fatura)
   const gastos = fatura.gastosPorCategoria ?? []
-  const maior = Math.max(1, ...gastos.map((g) => g.valor))
 
   return (
     <Dialogo
@@ -46,22 +46,7 @@ export function DetalheDaFatura({ fatura, anterior, proxima, aoAbrir, aoFechar }
       {gastos.length > 0 && (
         <section aria-label="Gastos por categoria da fatura" className="flex flex-col gap-3">
           <h3 className="text-sm text-texto-suave">Gastos por categoria</h3>
-          <ul className="flex flex-col gap-3">
-            {gastos.map((g) => (
-              <li key={g.categoria} className="flex flex-col gap-1">
-                <span className="flex items-center justify-between gap-4">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <IconeDaCategoria categoria={g.categoria} grupo={g.grupo} className="size-4 shrink-0 opacity-70" />
-                    <span className="truncate">{g.categoria}</span>
-                  </span>
-                  <span className="font-semibold tabular-nums">{formatarMoeda(g.valor)}</span>
-                </span>
-                <span aria-hidden className="h-2 overflow-hidden rounded-full bg-fundo">
-                  <span className="block h-full rounded-full bg-primaria" style={{ width: `${(g.valor / maior) * 100}%` }} />
-                </span>
-              </li>
-            ))}
-          </ul>
+          <GastosDaFatura gastos={gastos} />
         </section>
       )}
 

@@ -4,8 +4,11 @@ import { Dinheiro, Seletor, formatarMes, formatarMesCurto, formatarMoeda, IconeD
 import { Cartao } from './Cartao'
 import { DetalheDaFatura } from './DetalheDaFatura'
 import { bancoDaFatura, chaveDaFatura, janelaDeFaturas, mesDaFatura, textoDoVencimento, ultimaDeCadaBanco, valorDaFatura, vizinhasDaFatura, type Fatura } from './faturas'
+import { GastosDaFatura } from './GastosDaFatura'
 import { Seta } from './Seta'
 import { Situacao } from './Situacao'
+
+const CATEGORIAS_A_VISTA = 5
 
 type Props = {
   faturas: Fatura[]
@@ -13,7 +16,7 @@ type Props = {
   limite?: ReactNode
 }
 
-/** A fatura mais nova em destaque, um cartão por banco e o gráfico das faturas. Cada uma abre num painel lateral. */
+/** A fatura mais nova em destaque, as categorias dela, uma linha por banco e o gráfico das faturas. Cada uma abre num painel lateral. */
 export function FaturasDoCartao({ faturas, limite }: Props) {
   const [aberta, setAberta] = useState<string | null>(null)
   const abrir = (f: Fatura) => setAberta(chaveDaFatura(f))
@@ -21,6 +24,8 @@ export function FaturasDoCartao({ faturas, limite }: Props) {
   const emDetalhe = faturas.find((f) => chaveDaFatura(f) === aberta)
   const maisNova = faturas[0]
   if (!maisNova) return null
+  const gastos = maisNova.gastosPorCategoria ?? []
+  const maiores = gastos.slice(0, CATEGORIAS_A_VISTA)
 
   return (
     <div className="flex flex-col gap-4 sm:gap-8">
@@ -37,19 +42,28 @@ export function FaturasDoCartao({ faturas, limite }: Props) {
         </span>
         <span className="text-texto-suave sm:col-start-2 sm:row-start-2 sm:pb-1">{textoDoVencimento(maisNova)}</span>
         <Situacao fatura={maisNova} />
+        {limite && <div className="mt-2 w-full sm:col-span-full sm:mt-4">{limite}</div>}
       </section>
 
-      <section aria-label="Seus cartões" className="flex flex-col gap-4">
-        <h2 className="font-semibold">
-          Seus cartões <span className="font-normal text-texto-suave">({cartoes.length})</span>
-        </h2>
-        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
-          {cartoes.map((f) => (
-            <CartaoDoBanco key={bancoDaFatura(f)} fatura={f} quantas={faturas.filter((o) => bancoDaFatura(o) === bancoDaFatura(f)).length} aoAbrir={() => abrir(f)} />
-          ))}
-          {limite && <div className="grid sm:min-w-72 sm:flex-1">{limite}</div>}
-        </div>
-      </section>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 lg:grid-cols-2">
+        <Cartao titulo="Seus cartões">
+          <ul className="flex flex-col divide-y divide-borda">
+            {cartoes.map((f) => (
+              <LinhaDoCartao key={bancoDaFatura(f)} fatura={f} quantas={faturas.filter((o) => bancoDaFatura(o) === bancoDaFatura(f)).length} aoAbrir={() => abrir(f)} />
+            ))}
+          </ul>
+        </Cartao>
+        {maiores.length > 0 && (
+          <Cartao titulo="Para onde foi">
+            <GastosDaFatura gastos={maiores} />
+            {gastos.length > maiores.length && (
+              <button type="button" onClick={() => abrir(maisNova)} className="self-start text-sm font-medium text-primaria underline underline-offset-4">
+                Ver as {gastos.length} categorias
+              </button>
+            )}
+          </Cartao>
+        )}
+      </div>
 
       <GraficoDeFaturas faturas={faturas} bancos={cartoes.map(bancoDaFatura)} aberta={aberta} aoAbrir={abrir} />
 
@@ -58,34 +72,23 @@ export function FaturasDoCartao({ faturas, limite }: Props) {
   )
 }
 
-/** Desenhado como o cartão de verdade, nas proporções dele, com a última fatura. Sem número nem nome: o site não guarda nenhum dos dois. */
-function CartaoDoBanco({ fatura, quantas, aoAbrir }: { fatura: Fatura; quantas: number; aoAbrir: () => void }) {
+function LinhaDoCartao({ fatura, quantas, aoAbrir }: { fatura: Fatura; quantas: number; aoAbrir: () => void }) {
   const banco = bancoDaFatura(fatura)
   return (
-    <button
-      type="button"
-      onClick={aoAbrir}
-      className="relative isolate flex aspect-[1.586] w-full max-w-md shrink-0 flex-col justify-between gap-4 overflow-hidden rounded-2xl p-5 text-left grafite transition-transform hover:-translate-y-0.5 sm:p-6"
-    >
-      <span aria-hidden className="absolute -right-16 -bottom-28 -z-10 size-72 rounded-full bg-superficie" />
-      <span className="flex items-start justify-between gap-4">
-        <span className="flex flex-col">
-          <span className="font-semibold">Cartão {nomeDoBanco(banco)}</span>
+    <li>
+      <button type="button" onClick={aoAbrir} className="group flex w-full items-center gap-3 py-4 text-left">
+        <IconeDoBanco banco={banco} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-semibold group-hover:underline">Cartão {nomeDoBanco(banco)}</span>
+          <span className="text-sm text-texto-suave">{textoDoVencimento(fatura)}</span>
           <span className="text-sm text-texto-suave">{quantas === 1 ? '1 fatura incluída' : `${quantas} faturas incluídas`}</span>
         </span>
-        <IconeDoBanco banco={banco} />
-      </span>
-      <span className="flex flex-col">
-        <span className="text-sm text-texto-suave">{fatura.aberta ? 'Fatura aberta' : 'Última fatura'}</span>
-        <span className="text-3xl font-bold tracking-tight tabular-nums">
-          <Dinheiro>{formatarMoeda(valorDaFatura(fatura))}</Dinheiro>
+        <span className="flex flex-col items-end gap-1">
+          <span className="font-semibold whitespace-nowrap tabular-nums">{formatarMoeda(valorDaFatura(fatura))}</span>
+          <Situacao fatura={fatura} />
         </span>
-      </span>
-      <span className="flex flex-wrap items-center justify-between gap-2 text-sm text-texto-suave">
-        {textoDoVencimento(fatura)}
-        <Situacao fatura={fatura} />
-      </span>
-    </button>
+      </button>
+    </li>
   )
 }
 

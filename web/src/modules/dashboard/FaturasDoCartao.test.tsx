@@ -59,6 +59,17 @@ describe('FaturasDoCartao', () => {
     expect(screen.queryByText(/^paga|pagamento/i)).not.toBeInTheDocument()
   })
 
+  it('mostra as cinco maiores categorias da fatura mais nova, e o resto ao abrir', () => {
+    const gastosPorCategoria = ['A', 'B', 'C', 'D', 'E', 'F'].map((c, i) => ({ categoria: `Categoria ${c}`, valor: 60 - i }))
+    render(<FaturasDoCartao faturas={[fatura('2026-11-02', { gastosPorCategoria }), fatura('2026-10-02')]} />)
+
+    const bloco = within(screen.getByRole('region', { name: 'Para onde foi' }))
+    expect(bloco.getAllByRole('listitem')).toHaveLength(5)
+
+    fireEvent.click(bloco.getByRole('button', { name: 'Ver as 6 categorias' }))
+    expect(within(screen.getByRole('dialog')).getByText('Categoria F')).toBeInTheDocument()
+  })
+
   it('o gráfico é de um banco por vez', () => {
     render(<FaturasDoCartao faturas={[fatura('2026-11-02'), fatura('2024-06-22', { banco: 'Nubank' })]} />)
     const barras = () => within(screen.getByRole('list', { name: 'Faturas do período' })).getAllByRole('button')

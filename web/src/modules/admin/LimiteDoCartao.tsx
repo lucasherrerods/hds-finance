@@ -1,6 +1,7 @@
 import { Pencil } from 'lucide-react'
 import { useState } from 'react'
-import { Barra, Dinheiro, Etiqueta, formatarMoeda } from '../../shared'
+import { createPortal } from 'react-dom'
+import { Barra, Etiqueta, formatarMoeda } from '../../shared'
 import type { Orcamento } from './api'
 import { botaoSecundario } from './botaoSecundario'
 import { EditarLimites } from './EditarLimites'
@@ -21,16 +22,12 @@ export function LimiteDoCartao({ limite, mes, aoSalvar }: Props) {
   const [editando, setEditando] = useState(false)
 
   return (
-    <section aria-label="Limite do cartão" className="flex flex-col justify-center gap-4 rounded-2xl bg-superficie p-4 sm:p-6">
+    <section aria-label="Limite do cartão" className="flex flex-col gap-3 rounded-2xl bg-superficie p-4 text-left">
       {limite ? (
         <>
-          <div className="flex items-start justify-between gap-4">
-            <span className="flex flex-col gap-1">
-              <span className="text-sm text-texto-suave">Gasto no cartão em {mes}</span>
-              <span className="text-2xl font-bold tracking-tight tabular-nums">
-                <Dinheiro>{formatarMoeda(limite.gasto)}</Dinheiro>
-              </span>
-              <span className="text-sm text-texto-suave tabular-nums">de {formatarMoeda(limite.limite)}</span>
+          <div className="flex items-center justify-between gap-4">
+            <span className="tabular-nums">
+              <span className="font-semibold">{formatarMoeda(limite.gasto)}</span> <span className="text-texto-suave">de {formatarMoeda(limite.limite)} no cartão em {mes}</span>
             </span>
             <button
               type="button"
@@ -48,15 +45,17 @@ export function LimiteDoCartao({ limite, mes, aoSalvar }: Props) {
           </span>
         </>
       ) : (
-        <>
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-[60ch] text-texto-suave">Escolha quanto quer gastar no cartão por mês e acompanhe quanto já foi.</p>
           <button type="button" onClick={() => setEditando(true)} className={botaoSecundario}>
             Definir limite
           </button>
-        </>
+        </div>
       )}
 
-      {editando && (
+      {/* Fora do topo azul, para não herdar as cores dele. */}
+      {editando &&
+        createPortal(
         <EditarLimites
           titulo="Limite do cartão"
           explicacao="Quanto gastar no cartão por mês, somando todos. Deixe em branco para não acompanhar."
@@ -67,8 +66,9 @@ export function LimiteDoCartao({ limite, mes, aoSalvar }: Props) {
             setEditando(false)
             aoSalvar(mensagem)
           }}
-        />
-      )}
+        />,
+          document.body,
+        )}
     </section>
   )
 }

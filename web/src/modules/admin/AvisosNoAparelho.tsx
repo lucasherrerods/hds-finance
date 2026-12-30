@@ -1,7 +1,7 @@
-import { BellOff, BellRing } from 'lucide-react'
+import { BellOff, BellRing, Send } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Interruptor } from '../../shared'
-import { ligarAviso, type TipoDeAviso } from './api'
+import { ligarAviso, testarNotificacao, type TipoDeAviso } from './api'
 import { ativarNotificacoes, desativarNotificacoes, lerNotificacoes, type EstadoDasNotificacoes, type SituacaoDasNotificacoes } from './notificacoes'
 
 const explicacao: Record<Exclude<SituacaoDasNotificacoes, 'desligada'>, string> = {
@@ -14,16 +14,22 @@ const explicacao: Record<Exclude<SituacaoDasNotificacoes, 'desligada'>, string> 
 
 const avisos: { tipo: TipoDeAviso; nome: string; texto: string }[] = [
   { tipo: 'Limite', nome: 'Limite do mês', texto: 'Quando uma compra do atalho passa de 80% ou chega ao limite de um grupo.' },
-  { tipo: 'Dia', nome: 'Seu dia', texto: 'À noite: as compras de hoje e a conta confirmada que costuma cair amanhã. Sem nenhuma das duas, não chega.' },
+  { tipo: 'Manha', nome: 'Bom dia', texto: 'De manhã: quanto do mês você já usou, o que costuma cair hoje e, na segunda, se está na hora de incluir um extrato.' },
+  { tipo: 'Dia', nome: 'Seu dia', texto: 'À noite: as compras de hoje e a conta confirmada que costuma cair amanhã.' },
   { tipo: 'Semana', nome: 'Resumo da semana', texto: 'Na segunda, comparando com a semana anterior.' },
   { tipo: 'Fechamento', nome: 'Fechamento do mês', texto: 'Quando um extrato completa o mês.' },
+  { tipo: 'Banco', nome: 'Conexão com o banco', texto: 'Quando ela para e precisa de você.' },
 ]
+
+const botaoSecundario =
+  'flex w-fit items-center gap-2 rounded-full border border-borda px-4 py-2 font-medium transition-colors hover:bg-fundo disabled:opacity-50'
 
 /** Liga e desliga os avisos neste aparelho. Some quando o servidor não tem notificações configuradas. */
 export function AvisosNoAparelho({ className }: { className?: string }) {
   const [estado, setEstado] = useState<EstadoDasNotificacoes | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
+  const [teste, setTeste] = useState<string | null>(null)
 
   useEffect(() => {
     lerNotificacoes().then((r) => (r.ok ? setEstado(r.estado) : setErro(r.mensagem)))
@@ -50,6 +56,15 @@ export function AvisosNoAparelho({ className }: { className?: string }) {
     setOcupado(false)
     setErro(null)
     mudar({ situacao: 'inativa' })
+  }
+
+  async function testar() {
+    setOcupado(true)
+    setTeste(null)
+    const r = await testarNotificacao()
+    setOcupado(false)
+    setErro(r.ok ? null : r.mensagem)
+    if (r.ok) setTeste(r.recebido ? 'Teste enviado. Ele deve aparecer em alguns segundos.' : 'Nenhum aparelho recebeu. Desative e ative de novo.')
   }
 
   // Muda na hora e volta atrás se o servidor recusar.
@@ -89,21 +104,27 @@ export function AvisosNoAparelho({ className }: { className?: string }) {
             </button>
           )}
           {situacao === 'ativa' && (
-            <button
-              type="button"
-              disabled={ocupado}
-              onClick={() => void desativar()}
-              className="flex w-fit shrink-0 items-center gap-2 rounded-full border border-borda px-4 py-2 font-medium transition-colors hover:bg-fundo disabled:opacity-50"
-            >
-              <BellOff aria-hidden className="size-4 opacity-70" />
-              Desativar
-            </button>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <button type="button" disabled={ocupado} onClick={() => void testar()} className={botaoSecundario}>
+                <Send aria-hidden className="size-4 opacity-70" />
+                Enviar um teste
+              </button>
+              <button type="button" disabled={ocupado} onClick={() => void desativar()} className={botaoSecundario}>
+                <BellOff aria-hidden className="size-4 opacity-70" />
+                Desativar
+              </button>
+            </div>
           )}
         </div>
       )}
+      {teste && (
+        <p role="status" className="text-sm text-texto-suave">
+          {teste}
+        </p>
+      )}
       {situacao === 'ativa' && (
         <ul className="flex flex-col gap-4 border-t border-borda pt-4">
-          {avisos.map(({ tipo, nome, texto }) => (
+          {avisos.filter(({ tipo }) => tipo !== 'Banco' || estado?.comBanco).map(({ tipo, nome, texto }) => (
             <li key={tipo} className="flex items-center justify-between gap-4">
               <span className="flex flex-col">
                 <span className="font-medium">{nome}</span>

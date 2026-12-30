@@ -14,7 +14,7 @@ public static class ConciliacaoDaFatura
     internal static (IReadOnlyList<Transacao> Transacoes, IReadOnlySet<string> MarcasPagas) Conciliar(IEnumerable<Transacao> transacoes)
     {
         var todas = transacoes.ToList();
-        var marcas = todas.Where(t => t.Tipo == TipoDeTransacao.PagamentoDeFatura).ToList();
+        var marcas = todas.Where(EhMarca).ToList();
         if (marcas.Count == 0)
         {
             return (todas, new HashSet<string>());
@@ -29,7 +29,7 @@ public static class ConciliacaoDaFatura
             var (antes, depois) = Papel(marca) == "total" ? (25, 10) : (5, 5);
             var escolhida = Enumerable.Range(0, todas.Count)
                 .Where(i => !pagas.Contains(i)
-                    && todas[i].Tipo == TipoDeTransacao.Comum
+                    && (todas[i].Tipo == TipoDeTransacao.Comum || EhPagamentoDaConta(todas[i]))
                     && todas[i].Valor == -marca.Valor
                     && todas[i].Data >= marca.Data.AddDays(-antes)
                     && todas[i].Data <= marca.Data.AddDays(depois))
@@ -46,7 +46,7 @@ public static class ConciliacaoDaFatura
 
         var conciliadas = todas
             .Select((t, i) => pagas.Contains(i) ? t with { Tipo = TipoDeTransacao.PagamentoDeFatura } : t)
-            .Where((_, i) => todas[i].Tipo != TipoDeTransacao.PagamentoDeFatura)
+            .Where(t => !EhMarca(t))
             .ToList();
         return (conciliadas, marcasPagas);
     }
@@ -57,6 +57,11 @@ public static class ConciliacaoDaFatura
         && (Papel(marca) == "anterior"
             ? faturas.Any(f => f.Banco == marca.Banco && f.Vencimento < vencimento && f.Vencimento >= vencimento.AddDays(-45))
             : faturas.Contains((marca.Banco, vencimento)));
+
+    // A marca vem da fatura e só serve para achar o pagamento. O pagamento que a conexão com o banco já reconheceu é dinheiro que saiu da conta.
+    internal static bool EhMarca(Transacao t) => t.Tipo == TipoDeTransacao.PagamentoDeFatura && Papel(t) is not null;
+
+    private static bool EhPagamentoDaConta(Transacao t) => t.Tipo == TipoDeTransacao.PagamentoDeFatura && !EhMarca(t);
 
     internal static string? Papel(Transacao t) => Fatura.LerChave(t.IdExterno)?.Papel;
 

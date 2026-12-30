@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FaturasDoCartao } from './FaturasDoCartao'
+import { escolherNoSeletor } from '../../testes.seletor'
 import type { Fatura } from './faturas'
 
 const compra = { data: '2026-10-05', descricao: 'Lanche', categoria: 'Alimentação', valor: -30, noCartao: true }
@@ -63,7 +64,7 @@ describe('FaturasDoCartao', () => {
     const barras = () => within(screen.getByRole('list', { name: 'Faturas do período' })).getAllByRole('button')
     expect(barras()).toHaveLength(1)
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Cartão do gráfico' }), { target: { value: 'Nubank' } })
+    escolherNoSeletor('Cartão do gráfico', 'Nubank')
 
     expect(barras()[0]).toHaveAccessibleName(/junho de 2024/i)
   })

@@ -2,6 +2,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mesesDeExemplo, painelDeExemplo } from '../modules/landing'
+import { formatarMes } from '../shared'
+import { escolherNoSeletor } from '../testes.seletor'
 import { App } from './App'
 
 function abrir(caminho: string) {
@@ -129,7 +131,8 @@ describe('área admin', () => {
     abrir('/painel')
 
     expect(await screen.findByRole('heading', { level: 1, name: /outubro de 2026/i }, { timeout: 5000 })).toBeInTheDocument()
-    expect(screen.getByText('Seu histórico')).toBeInTheDocument()
+    expect(screen.queryByText('Seu histórico')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Política de Privacidade' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Saldo da conta' })).toHaveTextContent(/R\$\s10,00/)
     expect(screen.getByLabelText(/incluir extrato/i)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /trocar extrato/i })).not.toBeInTheDocument()
@@ -142,7 +145,7 @@ describe('área admin', () => {
 
     fireEvent.change(screen.getByLabelText(/incluir extrato/i), { target: { files: [new File(['x'], 'novembro.ofx')] } })
 
-    expect(await screen.findByRole('status')).toHaveTextContent('3 transações novas, 0 já existiam.')
+    expect(await screen.findByText(/3 transações novas, 0 já existiam\./)).toBeInTheDocument()
     await vi.waitFor(() => expect(chamadas(fetchFalso, '/admin/historico')).toHaveLength(2))
   })
 
@@ -263,7 +266,8 @@ describe('área admin', () => {
     abrir('/painel/relatorio')
     const primeiro = mesesDeExemplo[0]
 
-    fireEvent.change(await screen.findByLabelText('Mês do relatório', {}, { timeout: 5000 }), { target: { value: '0' } })
+    await screen.findByRole('combobox', { name: 'Mês do relatório' }, { timeout: 5000 })
+    escolherNoSeletor('Mês do relatório', formatarMes(primeiro.ano, primeiro.mes))
     fireEvent.click(screen.getByRole('button', { name: /baixar pdf/i }))
 
     const mes = `${primeiro.ano}-${String(primeiro.mes).padStart(2, '0')}`

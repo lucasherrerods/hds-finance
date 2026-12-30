@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { escolherNoSeletor } from '../../testes.seletor'
 import { ListaDeTransacoes, type EdicaoDoHistorico } from './ListaDeTransacoes'
 
 const mes = {
@@ -68,7 +69,7 @@ describe('ListaDeTransacoes', () => {
   it('com mais de um banco, mostra e filtra por ele', () => {
     render(<ListaDeTransacoes transacoes={[transacoes[0], { ...transacoes[1], banco: 'Nubank' }]} totais={mes} />)
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Banco' }), { target: { value: 'Nubank' } })
+    escolherNoSeletor('Banco', 'Nubank')
 
     expect(screen.getByText('Aplicação CDB')).toBeInTheDocument()
     expect(screen.queryByText('Pix enviado Joao')).not.toBeInTheDocument()
@@ -77,10 +78,10 @@ describe('ListaDeTransacoes', () => {
   it('filtra por tipo; cartão só aparece quando há compra nele', () => {
     render(<ListaDeTransacoes transacoes={[transacoes[0], { ...transacoes[1], noCartao: true }]} totais={mes} />)
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Tipo' }), { target: { value: 'cartao' } })
+    escolherNoSeletor('Tipo', 'Só no cartão')
     expect(screen.queryByText('Pix enviado Joao')).not.toBeInTheDocument()
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Tipo' }), { target: { value: 'entradas' } })
+    escolherNoSeletor('Tipo', 'Só entradas')
     expect(screen.getByText('Nenhuma transação encontrada.')).toBeInTheDocument()
   })
 

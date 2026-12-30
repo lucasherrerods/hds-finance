@@ -1,6 +1,6 @@
 import { Check, Clock, Pencil, Plus, Repeat, TrendingUp, X } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
-import { Dialogo, folhaNoCelular, formatarMoeda, lerValor, valorParaCampo } from '../../shared'
+import { BotaoDeApagar, Dialogo, folhaNoCelular, formatarMoeda, lerValor, valorParaCampo } from '../../shared'
 import { IconeDaCategoria, tomDaCategoria } from '../dashboard'
 import { definirRecorrente, removerRecorrente, type DefinicaoDeRecorrente, type Recorrente } from './api'
 
@@ -197,9 +197,7 @@ function EditarRecorrente({ edicao, aoFechar, aoSalvar }: { edicao: Edicao; aoFe
         )}
         <div className="flex flex-wrap items-center justify-between gap-2">
           {atual ? (
-            <button type="button" onClick={() => void remover()} className="rounded-full px-4 py-2 text-sm text-texto-suave transition-colors hover:text-saida">
-              Remover dos recorrentes
-            </button>
+            <BotaoDeApagar rotulo="Apagar dos recorrentes" aoClicar={() => void remover()} />
           ) : (
             <span />
           )}

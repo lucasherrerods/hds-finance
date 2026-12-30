@@ -10,6 +10,13 @@ export function formatarData(dataIso: string): string {
   return `${dia}/${mes}/${ano}`
 }
 
+const momento = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+
+/** Dia e hora no fuso de quem lê: "29/12 às 08:00". */
+export function formatarMomento(instanteIso: string): string {
+  return momento.format(new Date(instanteIso)).replace(', ', ' às ')
+}
+
 export function formatarMoedaComSinal(valor: number, tipo: 'entrada' | 'saida'): string {
   return `${tipo === 'entrada' ? '+' : '−'}${moeda.format(Math.abs(valor))}`
 }

@@ -26,6 +26,9 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
         Links = [new LinkDoObjetivo("https://exemplo.com/hotel", "Hotel")],
     };
 
+    private static readonly EstadoDoBanco Sincronizacao = new(
+        new DateOnly(2026, 12, 1), DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, new DateOnly(2026, 12, 28), Problema: FalhaDoBanco.ForaDoAr, FaturaQueNaoFechou: new DateOnly(2026, 12, 10));
+
     private static readonly PlanoDeAporte Plano = new(0, new DateOnly(2026, 12, 30), 480m, "Meta", [new ItemDoPlano("EMPRESA", "ABCD3", 480m, 12m, 40m)]);
 
     private static readonly PosicaoNaB3 Posicao = new(
@@ -156,6 +159,9 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
             await new TokensDoAtalhoPostgres(banco).CriarAsync("Atalho", $"resumo-{id}", DateTimeOffset.UnixEpoch);
             await new AparelhosPostgres(banco).GuardarAsync(Celular, DateTimeOffset.UnixEpoch);
             await new AvisosDesligadosPostgres(banco).DefinirAsync(TipoDeAviso.Dia, ligado: false);
+            await new AvisosEnviadosPostgres(banco).MarcarAsync(new AvisoEnviado(TipoDeAviso.Dia, new DateOnly(2026, 12, 1)));
+            await new AvisosEnviadosPostgres(banco).MarcarAsync(new AvisoEnviado(TipoDeAviso.Dia, new DateOnly(2026, 12, 2)));
+            await new SincronizacaoPostgres(banco).GuardarAsync(Sincronizacao);
             await new ObjetivosPostgres(banco).AdicionarAsync(Viagem);
             await new PreferenciasPostgres(banco).DefinirAsync(new PreferenciasDaIa(true));
             await new PosicaoPostgres(banco).SubstituirAsync(Posicao);
@@ -176,6 +182,8 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
             (await new AparelhosPostgres(daAna).ListarAsync()).Should().BeEmpty();
             (await new AvisosDesligadosPostgres(daAna).ListarAsync()).Should().BeEmpty();
             (await new RegistroPostgres(daAna).CoberturaAsync()).CobertoAte.Should().BeNull();
+            (await new AvisosEnviadosPostgres(daAna).ListarAsync()).Should().BeEmpty();
+            (await new SincronizacaoPostgres(daAna).ObterAsync()).Should().BeNull();
             (await new ObjetivosPostgres(daAna).ListarAsync()).Should().BeEmpty();
             (await new PosicaoPostgres(daAna).ObterAsync()).Should().BeNull();
             (await new AportesPostgres(daAna).PlanosAsync()).Should().BeEmpty();
@@ -187,6 +195,8 @@ public sealed class SeparacaoPorUsuarioTestes : IDisposable
         (await new RepositorioPostgres(doBeto).ListarAsync()).Should().Equal(Mercado);
         (await new TokensDoAtalhoPostgres(doBeto).ListarAsync()).Should().HaveCount(1);
         (await new AparelhosPostgres(doBeto).ListarAsync()).Should().HaveCount(1);
+        (await new AvisosEnviadosPostgres(doBeto).ListarAsync()).Should().Equal(new AvisoEnviado(TipoDeAviso.Dia, new DateOnly(2026, 12, 2)));
+        (await new SincronizacaoPostgres(doBeto).ObterAsync()).Should().Be(Sincronizacao);
         (await new ObjetivosPostgres(doBeto).ListarAsync()).Should().HaveCount(1);
         (await new PosicaoPostgres(doBeto).ObterAsync()).Should().BeEquivalentTo(Posicao);
         (await new AportesPostgres(doBeto).PlanosAsync()).Should().HaveCount(1);

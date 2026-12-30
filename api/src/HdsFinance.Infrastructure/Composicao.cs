@@ -8,6 +8,7 @@ using HdsFinance.Application.Relatorios;
 using HdsFinance.Domain;
 using HdsFinance.Infrastructure.Acesso;
 using HdsFinance.Infrastructure.Assistente;
+using HdsFinance.Infrastructure.Bancos;
 using HdsFinance.Infrastructure.Cotacoes;
 using HdsFinance.Infrastructure.Extratos;
 using HdsFinance.Infrastructure.Indices;
@@ -127,6 +128,16 @@ public static class Composicao
             cliente.BaseAddress = new Uri(configuracao[$"{OpcoesDeCotacoes.Secao}:Endereco"] ?? OpcoesDeCotacoes.EnderecoPadrao);
             cliente.Timeout = TimeSpan.FromSeconds(8);
         }).RemoveAllLoggers();
+        // Open Finance só para a conta do dono. Sem os loggers: o endereço leva os ids das contas dele.
+        services.Configure<OpcoesDoPluggy>(configuracao.GetSection(OpcoesDoPluggy.Secao));
+        services.AddHttpClient<IConexaoComBanco, ConexaoPluggy>(cliente =>
+        {
+            cliente.BaseAddress = new Uri(configuracao[$"{OpcoesDoPluggy.Secao}:Endereco"] ?? OpcoesDoPluggy.EnderecoPadrao);
+            cliente.Timeout = TimeSpan.FromSeconds(20);
+        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false }).RemoveAllLoggers();
+        services.AddScoped<IRepositorioDoBanco, SincronizacaoPostgres>();
+        services.AddScoped<SincronizarBanco>();
+        services.AddScoped<ConferirBanco>();
         services.AddScoped<IRepositorioDeAportes, AportesPostgres>();
         services.AddScoped<PlanejarAporte>();
         services.AddScoped<ApagarDados>();
@@ -153,6 +164,7 @@ public static class Composicao
             .RemoveAllLoggers();
         services.AddScoped<IRepositorioDeAparelhos, AparelhosPostgres>();
         services.AddScoped<IRepositorioDeAvisosDesligados, AvisosDesligadosPostgres>();
+        services.AddScoped<IRegistroDeAvisos, AvisosEnviadosPostgres>();
         services.AddScoped<NotificarAparelhos>();
         services.AddScoped<AvisosDaConta>();
 

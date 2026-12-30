@@ -6,11 +6,10 @@ import {
   Landmark,
   Repeat,
   Tag,
-  Trash2,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import {
+import { BotaoDeApagar,
   Dialogo,
   folhaNoCelular,
   formatarData,
@@ -138,17 +137,13 @@ export function DetalheDaTransacao({
             </button>
           )}
           {edicao.aoApagar && (
-            <button
-              type="button"
-              onClick={() => {
+            <BotaoDeApagar
+              rotulo={`Apagar ${t.descricao}`}
+              aoClicar={() => {
                 edicao.aoApagar?.(t);
                 aoFechar();
               }}
-              className="flex items-center gap-2 rounded-full border border-borda px-4 py-2 text-sm transition-colors hover:border-saida hover:text-saida"
-            >
-              <Trash2 aria-hidden className="size-4 opacity-70" />
-              Apagar
-            </button>
+            />
           )}
         </div>
       )}

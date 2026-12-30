@@ -1,5 +1,5 @@
 import type { TransacaoCategorizada } from '../import'
-import { semAcento } from './periodos'
+import { semAcento } from '../../shared'
 
 const normalizar = (descricao: string) => semAcento(descricao).replace(/\s+/g, ' ').trim()
 

@@ -1,5 +1,5 @@
-import { Carregando } from '../../shared'
-import { FileCheck2, FileUp, FlaskConical, History, RotateCcw, Trash2 } from 'lucide-react'
+import { BotaoDeApagar, Carregando } from '../../shared'
+import { FileCheck2, FileUp, FlaskConical, History, RotateCcw } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type DragEvent, type FormEvent } from 'react'
 import { enviarExtrato, type ResumoDoExtrato } from './api'
@@ -87,15 +87,7 @@ export function EnvioDeExtrato({ aoResumir }: Props) {
                 <RotateCcw aria-hidden className="size-4 opacity-70" />
                 Importar de novo
               </button>
-              <button
-                type="button"
-                onClick={() => void esquecer()}
-                aria-label="Esquecer o arquivo guardado"
-                title="Esquecer"
-                className="grid size-10 place-items-center rounded-full text-texto-suave transition-colors hover:bg-fundo hover:text-saida"
-              >
-                <Trash2 aria-hidden className="size-4" />
-              </button>
+              <BotaoDeApagar rotulo="Apagar o arquivo guardado" aoClicar={() => void esquecer()} />
             </span>
           </motion.section>
         )}

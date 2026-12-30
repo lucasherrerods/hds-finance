@@ -40,7 +40,7 @@ public sealed record DescricaoJson(string? Descricao);
 
 public sealed record ProjecaoJson(int Ano, int Mes, int DiasPassados, int DiasNoMes, decimal GastoAteAgora, decimal GastoProjetado,
     decimal RecorrentesPendentes, decimal EntradasPrevistas, decimal InvestidoNoMes, decimal SobraProjetada,
-    decimal Livre, decimal LivrePorDia, decimal SaldoProjetado);
+    decimal Livre, decimal LivrePorDia, decimal SaldoProjetado, decimal GastoDosProximosDias);
 
 /// <summary>Limite nulo ou zero tira o limite do grupo.</summary>
 public sealed record LimiteJson(string Grupo, decimal? Limite);
@@ -110,7 +110,14 @@ public sealed record PerguntaDoAporteJson(PedidoDeAporte? Pedido, string? Pergun
 public sealed record AparelhoExportadoJson(string Endereco, DateTimeOffset Desde);
 
 /// <summary>A chave é nula quando o servidor não tem notificações. Os endereços dizem se este navegador já está ativo na conta.</summary>
-public sealed record NotificacoesJson(string? ChavePublica, IReadOnlyList<string> Aparelhos, IReadOnlyList<string> Desligados);
+public sealed record NotificacoesJson(string? ChavePublica, IReadOnlyList<string> Aparelhos, IReadOnlyList<string> Desligados, bool ComBanco);
+
+public sealed record TesteDeAvisoJson(bool Recebido);
+
+/// <summary>Ligada é falso sem as chaves do serviço ou fora da conta do dono: a tela não mostra nada.</summary>
+public sealed record BancoJson(bool Ligada, DateTimeOffset? SucessoEm = null, DateTimeOffset? BancoLidoEm = null, DateTimeOffset? VenceEm = null, string? Problema = null, DateOnly? FaturaQueNaoFechou = null);
+
+public sealed record SincronizacaoJson(int Novas, bool MuitoRecente);
 
 /// <summary>Tipo é Limite, Dia, Semana ou Fechamento.</summary>
 public sealed record AvisoLigadoJson(string? Tipo, bool Ligado);
@@ -167,7 +174,7 @@ public static class RotasDoAdmin
 
     /// <summary>As rotas que o atalho do iPhone chama com o token dele; o resto do /admin só abre com a sessão.</summary>
     private static readonly HashSet<string> RotasDoToken =
-        ["/admin/atalho/lancamentos", "/admin/atalho/resumo", "/admin/atalho/resumo-semanal", "/admin/atalho/resumo-diario"];
+        ["/admin/atalho/lancamentos", "/admin/atalho/resumo", "/admin/atalho/resumo-semanal", "/admin/atalho/resumo-diario", "/admin/atalho/banco"];
 
     /// <summary>
     /// Toda rota do admin exige este cabeçalho. Um site de fora não consegue mandá-lo sem passar pelo CORS,
@@ -236,6 +243,8 @@ public static class RotasDoAdmin
         // Chamados por um agendador de fora: a api pode estar dormindo e não tem relógio próprio.
         atalho.MapPost("/resumo-semanal", EnviarResumoSemanalAsync).AddEndpointFilter(ExigirDonoAsync);
         atalho.MapPost("/resumo-diario", EnviarResumoDiarioAsync).AddEndpointFilter(ExigirDonoAsync);
+        atalho.MapPost("/banco", (SincronizarBanco sincronizar, CancellationToken cancelamento) =>
+            SincronizarAsync(sincronizar, doAgendador: true, cancelamento)).AddEndpointFilter(ExigirDonoAsync);
 
         var protegidas = admin.MapGroup(string.Empty).AddEndpointFilter(ExigirUsuarioAsync);
         protegidas.MapGet("/conta/dados", ExportarAsync);
@@ -246,6 +255,12 @@ public static class RotasDoAdmin
         protegidas.MapGet("/notificacoes", NotificacoesAsync);
         protegidas.MapPost("/notificacoes/ativar", AtivarNotificacoesAsync);
         protegidas.MapPut("/notificacoes/avisos", LigarAvisoAsync);
+        protegidas.MapPost("/notificacoes/testar", async (NotificarAparelhos notificar, CancellationToken cancelamento) =>
+            Results.Ok(new TesteDeAvisoJson(await notificar.TestarAsync(cancelamento))));
+        protegidas.MapGet("/banco", async (SincronizarBanco sincronizar, CancellationToken cancelamento) =>
+            Results.Ok(BancoDe(sincronizar.Ligada, await sincronizar.EstadoAsync(cancelamento))));
+        protegidas.MapPost("/banco", (SincronizarBanco sincronizar, CancellationToken cancelamento) =>
+            SincronizarAsync(sincronizar, doAgendador: false, cancelamento)).AddEndpointFilter(ExigirDonoAsync);
         // POST com corpo: o endereço do aparelho na URL iria parar nos logs de acesso.
         protegidas.MapPost("/notificacoes/desativar", DesativarNotificacoesAsync);
         protegidas.MapGet("/historico", HistoricoAsync);
@@ -464,7 +479,7 @@ public static class RotasDoAdmin
                 r.Descricao, r.Categoria, GruposDeCategoria.GrupoDe(r.Categoria), r.Valor, r.Dia, r.Situacao.ToString(), r.ValorNoMes,
                 r.Origem == OrigemDaRecorrente.Sugerida)).ToList(),
             historico.Projecao is { } p
-                ? new ProjecaoJson(p.Mes.Ano, p.Mes.Mes, p.DiasPassados, p.DiasNoMes, p.GastoAteAgora, p.GastoProjetado, p.RecorrentesPendentes, p.EntradasPrevistas, p.InvestidoNoMes, p.SobraProjetada, p.Livre, p.LivrePorDia, p.SaldoProjetado)
+                ? new ProjecaoJson(p.Mes.Ano, p.Mes.Mes, p.DiasPassados, p.DiasNoMes, p.GastoAteAgora, p.GastoProjetado, p.RecorrentesPendentes, p.EntradasPrevistas, p.InvestidoNoMes, p.SobraProjetada, p.Livre, p.LivrePorDia, p.SaldoProjetado, p.GastoDosProximosDias)
                 : null,
             JsonDoResumo.De(CarteiraDeInvestimentos.De(historico.Transacoes), await rendimentos.ExecutarAsync(historico.Transacoes, cancelamento)),
             JsonDoResumo.Retrospectivas(historico.Meses, historico.Transacoes),
@@ -496,7 +511,7 @@ public static class RotasDoAdmin
     private static async Task<IResult> EnviarResumoDiarioAsync(
         IRepositorioDeUsuarios usuarios, IServiceScopeFactory escopos, CancellationToken cancelamento)
     {
-        await AvisarContasAsync(usuarios, escopos, avisos => avisos.DiaAsync(cancelamento), cancelamento);
+        await AvisarContasAsync(usuarios, escopos, avisos => avisos.DaHoraAsync(cancelamento), cancelamento);
         return Results.NoContent();
     }
 
@@ -513,9 +528,38 @@ public static class RotasDoAdmin
     }
 
     private static async Task<IResult> NotificacoesAsync(
-        NotificarAparelhos notificar, IRepositorioDeAvisosDesligados desligados, CancellationToken cancelamento) =>
+        NotificarAparelhos notificar, IRepositorioDeAvisosDesligados desligados, SincronizarBanco sincronizar, CancellationToken cancelamento) =>
         Results.Ok(new NotificacoesJson(
-            notificar.ChavePublica, await notificar.EnderecosAsync(cancelamento), Nomes(await desligados.ListarAsync(cancelamento))));
+            notificar.ChavePublica, await notificar.EnderecosAsync(cancelamento), Nomes(await desligados.ListarAsync(cancelamento)), sincronizar.Ligada));
+
+    private static BancoJson BancoDe(bool ligada, EstadoDoBanco? e) =>
+        new(ligada, e?.SucessoEm, e?.BancoLidoEm, e?.VenceEm, e?.Problema?.ToString(), e?.FaturaQueNaoFechou);
+
+    /// <summary>Para o agendador, a falha não é erro dele: ela fica no painel, e o próximo passo do dia continua.</summary>
+    private static async Task<IResult> SincronizarAsync(SincronizarBanco sincronizar, bool doAgendador, CancellationToken cancelamento)
+    {
+        var resultado = await sincronizar.ExecutarAsync(doAgendador, cancelamento);
+        if (doAgendador)
+        {
+            return Results.NoContent();
+        }
+
+        return resultado switch
+        {
+            ResultadoDaSincronizacao.Feita feita => Results.Ok(new SincronizacaoJson(feita.Novas, MuitoRecente: false)),
+            ResultadoDaSincronizacao.MuitoRecente => Results.Ok(new SincronizacaoJson(0, MuitoRecente: true)),
+            ResultadoDaSincronizacao.Falhou { Motivo: var motivo } => Results.Problem(
+                title: "Banco não atualizado",
+                detail: motivo switch
+                {
+                    FalhaDoBanco.AutorizacaoVencida => "A autorização do banco venceu. Renove no Pluggy Passport.",
+                    FalhaDoBanco.ChaveRecusada => "A chave do Pluggy não vale mais. Crie outra no Pluggy Passport e troque no servidor.",
+                    _ => "O Pluggy não respondeu agora. Tente de novo mais tarde.",
+                },
+                statusCode: StatusCodes.Status502BadGateway),
+            _ => Results.Problem(title: "Conexão com o banco desligada", statusCode: StatusCodes.Status404NotFound),
+        };
+    }
 
     private static List<string> Nomes(IEnumerable<TipoDeAviso> tipos) => tipos.Select(t => t.ToString()).ToList();
 

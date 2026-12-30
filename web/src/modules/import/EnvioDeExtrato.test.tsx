@@ -130,7 +130,7 @@ describe('EnvioDeExtrato', () => {
     fireEvent.click(screen.getByRole('button', { name: /importar de novo/i }))
     await vi.waitFor(() => expect(aoResumir).toHaveBeenCalledWith(resumo, [guardado]))
 
-    fireEvent.click(screen.getByRole('button', { name: /esquecer/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar o arquivo guardado' }))
     await vi.waitFor(() => expect(esquecerArquivos).toHaveBeenCalled())
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: /importar de novo/i })).not.toBeInTheDocument())
   })

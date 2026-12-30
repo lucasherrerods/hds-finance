@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { escolherNoSeletor } from '../../testes.seletor'
 import type { TransacaoCategorizada } from '../import'
 import { ListaDeTransacoes } from './ListaDeTransacoes'
 
@@ -19,13 +20,13 @@ const transacoes = [
 const doFechamento = { entradas: 5000, saidas: 1000, resultado: 4000 }
 
 const abrir = () => render(<ListaDeTransacoes transacoes={transacoes} totais={doFechamento} />)
-const escolher = (filtro: string, value: string) => fireEvent.change(screen.getByRole('combobox', { name: filtro }), { target: { value } })
+const escolher = escolherNoSeletor
 const indicador = (nome: string) => screen.getByRole('group', { name: nome })
 
 describe('números da lista de transações', () => {
   it('sem filtro, mostra o fechamento, e ordenar ou mostrar ocultas não muda isso', () => {
     abrir()
-    escolher('Ordenar por', 'maior')
+    escolher('Ordenar por', 'Maior valor')
     fireEvent.click(screen.getByRole('switch'))
 
     expect(indicador('Receitas do mês')).toHaveTextContent('5.000,00')
@@ -53,7 +54,7 @@ describe('números da lista de transações', () => {
     expect(indicador('Despesas do mês')).toHaveTextContent('1.000,00')
 
     // Investimento continua fora das despesas quando vem junto com outros gastos.
-    escolher('Tipo', 'saidas')
+    escolher('Tipo', 'Só saídas')
     expect(indicador('Despesas do filtro')).toHaveTextContent('150,50')
   })
 

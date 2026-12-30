@@ -1,3 +1,4 @@
+import { semAcento } from '../../shared'
 import type { ResumoMensal, TransacaoCategorizada } from '../import'
 
 export type MesesDoAno = { ano: number; meses: ResumoMensal[] }
@@ -48,11 +49,6 @@ export type Filtros = { busca: string; categoria: string; ordem: Ordem; banco?: 
 
 export type TipoDeFiltro = '' | 'entradas' | 'saidas' | 'cartao'
 
-export const semAcento = (texto: string) =>
-  texto
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
 
 function doTipo(t: TransacaoCategorizada, tipo: TipoDeFiltro = '') {
   switch (tipo) {

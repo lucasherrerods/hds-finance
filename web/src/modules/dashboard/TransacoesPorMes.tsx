@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { formatarMes } from '../../shared'
 import type { ResumoMensal, TransacaoCategorizada } from '../import'
+import { DivisaoDasSaidas } from './DivisaoDasSaidas'
 import { atalhosDePeriodo, hojeEmIso, intervaloDoMes, mesDoIntervalo, totaisDoIntervalo, transacoesNoIntervalo } from './intervalo'
 import { ListaDeTransacoes, type EdicaoDoHistorico } from './ListaDeTransacoes'
 import type { Filtros } from './periodos'
@@ -60,6 +61,7 @@ export function TransacoesPorMes({ meses, transacoes, edicao, hoje = hojeEmIso()
           periodo={<SeletorDePeriodo escolha={escolha} atalhos={atalhos} aoAplicar={setEscolhida} />}
           edicao={edicao}
           filtroInicial={filtroInicial}
+          nota={resumoDoMes && <DivisaoDasSaidas porMeio={resumoDoMes.saidasPorMeio} faturaPaga={resumoDoMes.faturaPaga} />}
         />
         {resumoDoMes && <ResumoDoMes mes={resumoDoMes} />}
       </motion.div>

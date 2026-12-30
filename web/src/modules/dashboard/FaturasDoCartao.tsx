@@ -1,10 +1,9 @@
 import { ChevronLeft, ChevronRight, CreditCard } from 'lucide-react'
-import { useId, useState } from 'react'
-import { formatarMes, formatarMesCurto, formatarMoeda, IconeDoBanco, type NomeDoBanco } from '../../shared'
+import { useState } from 'react'
+import { Seletor, formatarMes, formatarMesCurto, formatarMoeda, IconeDoBanco, type NomeDoBanco } from '../../shared'
 import { Cartao } from './Cartao'
 import { DetalheDaFatura } from './DetalheDaFatura'
 import { bancoDaFatura, chaveDaFatura, janelaDeFaturas, mesDaFatura, textoDoVencimento, ultimaDeCadaBanco, valorDaFatura, vizinhasDaFatura, type Fatura } from './faturas'
-import { Seletor } from './Seletor'
 import { Seta } from './Seta'
 import { Situacao } from './Situacao'
 
@@ -83,7 +82,6 @@ type GraficoProps = { faturas: Fatura[]; bancos: NomeDoBanco[]; aberta: string |
 function GraficoDeFaturas({ faturas, bancos, aberta, aoAbrir }: GraficoProps) {
   const [escolhido, setEscolhido] = useState(bancos[0])
   const [pagina, setPagina] = useState(0)
-  const idDoBanco = useId()
   const banco = bancos.includes(escolhido) ? escolhido : bancos[0]
   const doBanco = faturas.filter((f) => bancoDaFatura(f) === banco)
   const janela = janelaDeFaturas(doBanco, pagina)
@@ -95,23 +93,15 @@ function GraficoDeFaturas({ faturas, bancos, aberta, aoAbrir }: GraficoProps) {
     <Cartao titulo="Faturas">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {bancos.length > 1 ? (
-          <>
-            <label htmlFor={idDoBanco} className="sr-only">
-              Cartão do gráfico
-            </label>
-            <Seletor
-              id={idDoBanco}
-              value={banco}
-              onChange={(e) => {
-                setEscolhido(e.target.value as NomeDoBanco)
-                setPagina(0)
-              }}
-            >
-              {bancos.map((b) => (
-                <option key={b}>{b}</option>
-              ))}
-            </Seletor>
-          </>
+          <Seletor
+            rotulo="Cartão do gráfico"
+            valor={banco}
+            opcoes={bancos.map((b) => ({ valor: b, rotulo: b }))}
+            aoMudar={(b) => {
+              setEscolhido(b as NomeDoBanco)
+              setPagina(0)
+            }}
+          />
         ) : (
           <span />
         )}

@@ -19,6 +19,9 @@ public sealed record ProjecaoDoMes(
 
     public int DiasQueFaltam => DiasNoMes - DiasPassados;
 
+    /// <summary>O gasto de costume nos dias que faltam, sem as recorrentes.</summary>
+    public decimal GastoDosProximosDias => GastoProjetado - GastoAteAgora - RecorrentesPendentes;
+
     /// <summary>O que já saiu hoje, com as compras avisadas pelo atalho.</summary>
     public decimal GastoDeHoje { get; init; }
 

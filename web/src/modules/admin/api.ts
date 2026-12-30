@@ -48,6 +48,8 @@ export type Projecao = {
   gastoAteAgora: number
   gastoProjetado: number
   recorrentesPendentes: number
+  /** O gasto de costume nos dias que faltam, sem as recorrentes. */
+  gastoDosProximosDias: number
   /** O que já entrou ou o costume dos últimos meses, o que for maior. */
   entradasPrevistas: number
   /** Aplicado menos resgatado no mês. Não é gasto: não sai da sobra. */
@@ -358,9 +360,9 @@ export async function perguntar(
 }
 
 /** Sem chave, o servidor não tem notificações. Os aparelhos são os endereços de push que a conta já ativou. */
-export type NotificacoesDaConta = { chavePublica: string | null; aparelhos: string[]; desligados: TipoDeAviso[] }
+export type NotificacoesDaConta = { chavePublica: string | null; aparelhos: string[]; desligados: TipoDeAviso[]; comBanco?: boolean }
 
-export type TipoDeAviso = 'Limite' | 'Dia' | 'Semana' | 'Fechamento'
+export type TipoDeAviso = 'Limite' | 'Manha' | 'Dia' | 'Semana' | 'Fechamento' | 'Banco'
 
 export type Aparelho = { endereco: string; chavePublica: string; segredo: string }
 
@@ -376,6 +378,38 @@ export async function ligarAviso(tipo: TipoDeAviso, ligado: boolean): Promise<{ 
   const resposta = await chamarAdmin('/notificacoes/avisos', { method: 'PUT', ...json({ tipo, ligado }) })
   if (!resposta) return falhaSemServidor
   return resposta.ok ? { ok: true } : { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível mudar este aviso.') }
+}
+
+/** Manda um aviso de teste e diz se algum aparelho da conta recebeu. */
+export async function testarNotificacao(): Promise<{ ok: true; recebido: boolean } | Falha> {
+  const resposta = await chamarAdmin('/notificacoes/testar', { method: 'POST' })
+  if (!resposta) return falhaSemServidor
+  if (resposta.ok) return { ok: true, recebido: ((await resposta.json()) as { recebido: boolean }).recebido }
+  return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível enviar o teste.') }
+}
+
+/** Ligada só na conta do dono, com as chaves do Pluggy no servidor. */
+export type ConexaoDoBanco = {
+  ligada: boolean
+  sucessoEm: string | null
+  bancoLidoEm: string | null
+  venceEm: string | null
+  problema: 'AutorizacaoVencida' | 'ChaveRecusada' | 'ForaDoAr' | null
+  faturaQueNaoFechou: string | null
+}
+
+export async function buscarConexaoDoBanco(): Promise<{ ok: true; conexao: ConexaoDoBanco } | Falha> {
+  const resposta = await chamarAdmin('/banco')
+  if (!resposta) return falhaSemServidor
+  if (resposta.ok) return { ok: true, conexao: (await resposta.json()) as ConexaoDoBanco }
+  return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível ler a conexão com o banco.') }
+}
+
+export async function atualizarBanco(): Promise<{ ok: true; novas: number; muitoRecente: boolean } | Falha> {
+  const resposta = await chamarAdmin('/banco', { method: 'POST' })
+  if (!resposta) return falhaSemServidor
+  if (resposta.ok) return { ok: true, ...((await resposta.json()) as { novas: number; muitoRecente: boolean }) }
+  return { ok: false, mensagem: await mensagemDoProblema(resposta, 'Não foi possível atualizar o banco.') }
 }
 
 export async function ativarAparelho(aparelho: Aparelho): Promise<{ ok: true } | Falha> {

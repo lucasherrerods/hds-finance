@@ -31,6 +31,7 @@ public class ProjecaoDoMesTestes
         // Livre: 4000 - 1500 investidos - 112,90 gastos - 150 pendentes = 2237,10, ou 111,86 por dia nos 20 que faltam.
         // Saldo previsto, com o investido fora: 4000 - 1500 - 462,90.
         projecao.Should().Be(new ProjecaoDoMes(new MesDeReferencia(2026, 11), 10, 30, 112.90m, 462.90m, 150m, 4000m, 1500m, 3537.10m, 2237.10m, 111.86m, 2037.10m));
+        projecao!.GastoDosProximosDias.Should().Be(200m);
     }
 
     [Fact]

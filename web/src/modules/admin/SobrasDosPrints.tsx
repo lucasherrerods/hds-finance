@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CaixaDeMarcar, Dialogo, folhaNoCelular, formatarData, formatarMoeda } from '../../shared'
+import { BotaoDeApagar, CaixaDeMarcar, Dialogo, folhaNoCelular, formatarData, formatarMoeda } from '../../shared'
 import { apagarTransacao, type DadosDaTransacao } from './api'
 
 type Props = {
@@ -73,14 +73,7 @@ export function SobrasDosPrints({ sobras, aoApagar, aoFechar }: Props) {
         </p>
       )}
       <div className="flex gap-2">
-        <button
-          type="button"
-          disabled={apagando || marcadas.size === 0}
-          onClick={() => void apagar()}
-          className="rounded-full bg-primaria px-6 py-3 font-semibold text-primaria-texto disabled:opacity-50"
-        >
-          {apagando ? 'Apagando…' : 'Apagar marcadas'}
-        </button>
+        <BotaoDeApagar rotulo="Apagar marcadas" desativado={apagando || marcadas.size === 0} aoClicar={() => void apagar()} />
         <button type="button" disabled={apagando} onClick={aoFechar} className="rounded-full px-6 py-3 text-texto-suave hover:text-texto">
           Manter todas
         </button>

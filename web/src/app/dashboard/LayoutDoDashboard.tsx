@@ -3,7 +3,6 @@ import {
   ChevronDown,
   ChevronRight,
   Ellipsis,
-  Database,
   FileDown,
   LogIn,
   LogOut,
@@ -568,7 +567,6 @@ function DashboardDoAdmin() {
         aoApagarMes: (mes) => void aoApagarMes(mes),
         aoMarcarRecorrente: (transacao) => void aoMarcarRecorrente(transacao),
       }}
-      origem={{ icone: Database, nome: "Seu histórico" }}
       assistente={
         historico.meses.length > 0 ? (
           <AssistenteDoMes mes={historico.meses.at(-1)!} />
@@ -621,7 +619,8 @@ type MolduraProps = {
   aoHistoricoMudar?: (mensagem: string) => void;
   avisar?: (mensagem: string) => void;
   envioPorEmail?: boolean;
-  origem: { icone: LucideIcon; nome: string };
+  /** Só na demonstração: os arquivos de onde vieram os números. */
+  origem?: { icone: LucideIcon; nome: string };
   acao: ReactNode;
   /** O mesmo que `acao`, no formato do menu "Mais" do celular. */
   acaoDaBarra: ReactNode;
@@ -801,7 +800,6 @@ function Moldura({
   const [rotaInicial] = useState(pathname);
   const [navegou, setNavegou] = useState(false);
   if (!navegou && pathname !== rotaInicial) setNavegou(true);
-  const IconeDaOrigem = origem.icone;
 
   return (
     <ContextoDoDashboard.Provider
@@ -894,8 +892,9 @@ function Moldura({
                 )}
               </ul>
             </nav>
+            {origem && (
             <p className="hidden shrink-0 items-center gap-2 text-sm text-texto-suave xl:flex">
-              <IconeDaOrigem
+              <origem.icone
                 aria-hidden
                 className="size-4 shrink-0 opacity-60"
               />
@@ -905,6 +904,7 @@ function Moldura({
                 {periodoDosMeses(dados.meses)} · {dados.quantidade} transações
               </span>
             </p>
+            )}
           </div>
         </header>
 
@@ -936,7 +936,7 @@ function Moldura({
               <div className="flex items-center justify-between gap-4">
                 <MarcaDoRodape />
                 <Link to="/privacidade" className="transition-colors hover:text-texto">
-                  Privacidade
+                  Política de Privacidade
                 </Link>
               </div>
             </footer>
@@ -978,7 +978,7 @@ type BarraProps = {
   secoes: { caminho: string; rotulo: string; icone: LucideIcon }[];
   acao: ReactNode;
   acaoDoMeio: ReactNode;
-  origem: { icone: LucideIcon; nome: string };
+  origem?: { icone: LucideIcon; nome: string };
   resumo: string;
 };
 
@@ -999,7 +999,6 @@ function BarraDoCelular({
     { caminho: "/relatorio", rotulo: "Relatório", icone: FileDown },
   ];
   const noMenu = doMenu.some((s) => pathname === `${base}${s.caminho}`);
-  const IconeDaOrigem = origem.icone;
 
   return (
     <>
@@ -1069,15 +1068,17 @@ function BarraDoCelular({
             ))}
           </ul>
           <div className="flex flex-col gap-4 rounded-2xl bg-fundo p-4">
+            {origem && (
             <div className="flex items-center gap-3">
               <span className="icone-da-lista bg-superficie">
-                <IconeDaOrigem aria-hidden className="size-5 opacity-70" />
+                <origem.icone aria-hidden className="size-5 opacity-70" />
               </span>
               <span className="flex min-w-0 flex-col">
                 <span className="truncate font-medium">{origem.nome}</span>
                 <span className="text-sm text-texto-suave">{resumo}</span>
               </span>
             </div>
+            )}
             {acao}
           </div>
         </Dialogo>

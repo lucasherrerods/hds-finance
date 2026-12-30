@@ -49,6 +49,20 @@ internal sealed class AparelhosFalsos : IRepositorioDeAparelhos
     }
 }
 
+internal sealed class AvisosEnviadosFalsos : IRegistroDeAvisos
+{
+    private readonly Dictionary<TipoDeAviso, DateOnly> _dias = [];
+
+    public Task<IReadOnlyList<AvisoEnviado>> ListarAsync(CancellationToken cancelamento = default) =>
+        Task.FromResult<IReadOnlyList<AvisoEnviado>>([.. _dias.Select(d => new AvisoEnviado(d.Key, d.Value))]);
+
+    public Task MarcarAsync(AvisoEnviado aviso, CancellationToken cancelamento = default)
+    {
+        _dias[aviso.Tipo] = aviso.Dia;
+        return Task.CompletedTask;
+    }
+}
+
 public class AvisosDaContaTestes
 {
     private static readonly Aparelho Celular = new("https://push.exemplo/celular", "chave", "segredo");
@@ -56,6 +70,7 @@ public class AvisosDaContaTestes
     private readonly CanalFalso _canal = new();
     private readonly AparelhosFalsos _aparelhos = new();
     private readonly RegistroFalso _registro = new();
+    private readonly AvisosEnviadosFalsos _enviados = new();
     private readonly IRepositorioDeTransacoes _transacoes = Substitute.For<IRepositorioDeTransacoes>();
     private readonly IRepositorioDeOrcamentos _orcamentos = Substitute.For<IRepositorioDeOrcamentos>();
 
@@ -75,7 +90,7 @@ public class AvisosDaContaTestes
 
     private NotificarAparelhos Notificar() => new(_aparelhos, _canal, _tempo);
 
-    private AvisosDaConta Avisos() => new(Notificar(), _transacoes, _orcamentos, _recorrentes, _desligados, _registro, Categorizador.Padrao, _tempo);
+    private AvisosDaConta Avisos() => new(Notificar(), _transacoes, _orcamentos, _recorrentes, _desligados, _enviados, _registro, Categorizador.Padrao, _tempo);
 
     private Task ComCelularAsync() => _aparelhos.GuardarAsync(Celular, _tempo.GetUtcNow());
 
@@ -144,37 +159,116 @@ public class AvisosDaContaTestes
         _canal.Enviados.Should().ContainSingle().Which.Aviso.Should().Be(new Aviso("Sua semana de 30/11 a 06/12", esperado, "/painel"));
     }
 
+    private void As(int hora, int dia = 7) => _tempo.SetUtcNow(new DateTimeOffset(2026, 12, dia, hora, 0, 0, TimeSpan.Zero));
+
+    private static readonly Transacao Padaria = LancamentoRapido.Criar(new DateOnly(2026, 12, 7), 10m, "Padaria", null, "a");
+
+    private IEnumerable<string> Textos => _canal.Enviados.Select(e => e.Aviso.Texto);
+
     [Fact]
-    public async Task O_aviso_do_dia_junta_as_compras_e_a_conta_de_amanha()
+    public async Task A_noite_conta_o_dia_uma_vez_so_mesmo_com_varias_tentativas()
     {
         await ComCelularAsync();
-        _transacoes.ListarAsync(Arg.Any<CancellationToken>()).Returns([LancamentoRapido.Criar(new DateOnly(2026, 12, 7), 10m, "Padaria", null, "a")]);
+        _transacoes.ListarAsync(Arg.Any<CancellationToken>()).Returns([Padaria]);
         _recorrentes.ListarAsync(Arg.Any<CancellationToken>()).Returns([new RecorrenteDefinida("Internet", Valor: 100m, Dia: 8)]);
 
-        await Avisos().DiaAsync();
+        As(19);
+        await Avisos().DaHoraAsync();
+        As(22);
+        await Avisos().DaHoraAsync();
+        As(2, dia: 8);
+        await Avisos().DaHoraAsync();
 
         _canal.Enviados.Should().ContainSingle().Which.Aviso.Should().Be(
             new Aviso("Seu dia", "1 compra no Apple Pay hoje. Amanhã costuma cair: Internet.", "/painel"));
     }
 
     [Fact]
-    public async Task Dia_sem_compra_nem_conta_chegando_nao_gera_aviso()
+    public async Task Agendador_atrasado_depois_da_meia_noite_ainda_conta_o_dia_que_passou()
     {
         await ComCelularAsync();
+        _transacoes.ListarAsync(Arg.Any<CancellationToken>()).Returns([Padaria]);
+        _recorrentes.ListarAsync(Arg.Any<CancellationToken>()).Returns([new RecorrenteDefinida("Internet", Valor: 100m, Dia: 8)]);
 
-        await Avisos().DiaAsync();
+        As(1, dia: 8);
+        await Avisos().DaHoraAsync();
 
+        Textos.Should().Equal("1 compra no Apple Pay ontem. Hoje costuma cair: Internet.");
+    }
+
+    [Fact]
+    public async Task Sem_compra_no_dia_tambem_avisa_mas_conta_vazia_nao()
+    {
+        await ComCelularAsync();
+        As(20);
+
+        await Avisos().DaHoraAsync();
         _canal.Enviados.Should().BeEmpty();
+
+        _transacoes.ListarAsync(Arg.Any<CancellationToken>()).Returns([Viagem(10, 2)]);
+        await Avisos().DaHoraAsync();
+        Textos.Should().Equal("Nenhum gasto anotado hoje.");
+    }
+
+    [Fact]
+    public async Task De_manha_diz_como_o_mes_esta_e_na_segunda_lembra_do_extrato_antigo()
+    {
+        await ComCelularAsync();
+        await _registro.RegistrarExtratoAsync(new DateOnly(2026, 11, 20), null);
+        _transacoes.ListarAsync(Arg.Any<CancellationToken>()).Returns(
+            [new Transacao(new DateOnly(2026, 12, 1), 1000m, "Salario", TipoDeTransacao.Comum), Viagem(250, 2)]);
+        _recorrentes.ListarAsync(Arg.Any<CancellationToken>()).Returns([new RecorrenteDefinida("Internet", Valor: 100m, Dia: 8)]);
+
+        As(13);
+        await Avisos().DaHoraAsync();
+        await Avisos().DaHoraAsync();
+        As(8, dia: 8);
+        await Avisos().DaHoraAsync();
+
+        Textos.Should().Equal(
+            "Você usou 35% do que dezembro deixa gastar, e faltam 24 dias. Seu último extrato tem 17 dias: inclua um novo para os números ficarem certos.",
+            "Você usou 35% do que dezembro deixa gastar, e faltam 23 dias. Hoje costuma cair: Internet.");
+    }
+
+    [Fact]
+    public async Task Aviso_que_nao_chegou_e_tentado_de_novo()
+    {
+        await ComCelularAsync();
+        _transacoes.ListarAsync(Arg.Any<CancellationToken>()).Returns([Padaria]);
+        _canal.Expirados.Add(Celular.Endereco);
+        As(20);
+        await Avisos().DaHoraAsync();
+
+        _canal.Expirados.Clear();
+        await ComCelularAsync();
+        await Avisos().DaHoraAsync();
+
+        _canal.Enviados.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task O_teste_diz_se_algum_aparelho_recebeu()
+    {
+        (await Notificar().TestarAsync()).Should().BeFalse();
+        await ComCelularAsync();
+        (await Notificar().TestarAsync()).Should().BeTrue();
     }
 
     [Theory]
-    [InlineData(3, true, 60, 0, "Seu dia", "3 compras no Apple Pay hoje, 60% do que dava para gastar.")]
-    [InlineData(1, false, 130, 0, "Seu dia", "1 compra hoje, acima do que dava para gastar.")]
-    [InlineData(0, false, null, 2, "Conta chegando", "Amanhã costuma cair: Conta 1 e Conta 2.")]
-    [InlineData(0, false, null, 4, "Conta chegando", "Amanhã costuma cair: Conta 1, Conta 2 e mais 2.")]
-    public void O_texto_do_dia_nao_traz_valores(int compras, bool soDoAtalho, int? percentual, int contas, string titulo, string texto) =>
+    [InlineData(3, true, 60, 0, "3 compras no Apple Pay hoje, 60% do que dava para gastar.")]
+    [InlineData(1, false, 130, 0, "1 compra hoje, acima do que dava para gastar.")]
+    [InlineData(0, false, null, 2, "Nenhum gasto anotado hoje. Amanhã costuma cair: Conta 1 e Conta 2.")]
+    [InlineData(0, false, null, 4, "Nenhum gasto anotado hoje. Amanhã costuma cair: Conta 1, Conta 2 e mais 2.")]
+    public void O_texto_do_dia_nao_traz_valores(int compras, bool soDoAtalho, int? percentual, int contas, string texto) =>
         TextoDosAvisos.Dia(new ResumoDoDia(compras, soDoAtalho, percentual, Enumerable.Range(1, contas).Select(i => $"Conta {i}").ToList()))
-            .Should().Be(new Aviso(titulo, texto, "/painel"));
+            .Should().Be(new Aviso("Seu dia", texto, "/painel"));
+
+    [Theory]
+    [InlineData(null, 30, "Nenhum movimento em dezembro ainda.")]
+    [InlineData(100, 1, "Você já usou tudo o que dezembro deixava gastar, e falta 1 dia.")]
+    [InlineData(80, 0, "Você usou 80% do que dezembro deixa gastar, e hoje é o último dia.")]
+    public void O_texto_da_manha_acompanha_o_mes(int? usado, int faltam, string texto) =>
+        TextoDosAvisos.Manha(new ComecoDoDia(new MesDeReferencia(2026, 12), usado, faltam, [])).Texto.Should().Be(texto);
 
     [Fact]
     public async Task Cada_tipo_desligado_para_de_avisar()
@@ -184,7 +278,10 @@ public class AvisosDaContaTestes
         _transacoes.ListarAsync(Arg.Any<CancellationToken>()).Returns([Viagem(50, 2), Viagem(50, 7)]);
 
         await Avisos().OrcamentoAsync([], Viagem(200));
-        await Avisos().DiaAsync();
+        await Avisos().DaHoraAsync();
+        As(20);
+        await Avisos().DaHoraAsync();
+        await Avisos().BancoAsync();
         await Avisos().SemanaAsync();
         await Avisos().FechamentoAsync(new ResultadoDoFechamento.Enviado(new MesDeReferencia(2026, 11)), recebeEmail: true);
 

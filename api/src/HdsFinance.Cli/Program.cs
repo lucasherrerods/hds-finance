@@ -16,6 +16,7 @@ const string Uso = """
     Uso:
       importar <extrato .ofx ou .csv>
       conferir <arquivo> [...]   (só lê e confere, sem gravar)
+      conferir-banco             (compara a conexão do Pluggy com o histórico, sem gravar)
       relatorio [--mes AAAA-MM] [--saida arquivo.pdf] [--enviar] [--forcar]
       chaves-de-notificacao      (gera o par de chaves das notificações no celular)
     """;
@@ -41,7 +42,12 @@ builder.Logging.SetMinimumLevel(LogLevel.Warning);
 builder.Services.AdicionarNucleo(builder.Configuration);
 builder.Services.AdicionarAdmin(builder.Configuration);
 using var host = builder.Build();
-await host.Services.PrepararBancoAsync();
+// A conferência promete não gravar nada, e atualizar as tabelas também é gravar.
+if (args is not ["conferir-banco"])
+{
+    await host.Services.PrepararBancoAsync();
+}
+
 await using var escopo = host.Services.CreateAsyncScope();
 var servicos = escopo.ServiceProvider;
 
@@ -54,9 +60,44 @@ servicos.GetRequiredService<UsuarioAtual>().Definir(dono?.Id ?? Guid.Empty, dono
 return args switch
 {
     ["importar", var caminho] => await ImportarAsync(caminho),
+    ["conferir-banco"] => await ConferirBancoAsync(),
     ["relatorio", .. var opcoes] => await RelatorioAsync(opcoes),
     _ => Erro(Uso),
 };
+
+// Só contagens: nenhum valor, nome ou data de lançamento vai para a tela.
+async Task<int> ConferirBancoAsync()
+{
+    if (!servicos.GetRequiredService<IConexaoComBanco>().Configurada)
+    {
+        return Erro("Defina Pluggy:ClientId, Pluggy:ClientSecret e Pluggy:ItemId com dotnet user-secrets.");
+    }
+
+    var (conferencia, falha) = await servicos.GetRequiredService<ConferirBanco>().ExecutarAsync();
+    if (conferencia is not { } c)
+    {
+        return Erro(
+            falha switch
+            {
+                FalhaDoBanco.AutorizacaoVencida => "A autorização do banco venceu: renove no Pluggy Passport.",
+                FalhaDoBanco.ChaveRecusada => "O Pluggy recusou a chave: confira o Client ID, o Client Secret e o Item ID.",
+                _ => "O Pluggy não respondeu, ou ainda não leu o banco.",
+            },
+            1);
+    }
+
+    Console.WriteLine($"Banco lido em {TimeZoneInfo.ConvertTime(c.LidoEm, servicos.GetRequiredService<TimeProvider>().LocalTimeZone):dd/MM/yyyy HH:mm}");
+    Console.WriteLine($"Conta: {c.NaConta} lançamentos em 90 dias. No período dos seus arquivos, {c.IguaisAosArquivos} de {c.NoPeriodoDosArquivos} batem.");
+    Console.WriteLine($"Cartão: {c.NoCartao} lançamentos. Faturas que fecham com o total: {c.FaturasQueFecham} de {c.Faturas}.");
+    Console.WriteLine(c.InvestimentosBatem switch
+    {
+        null => $"Investimentos: {c.Investimentos}, sem posição da B3 para comparar.",
+        true => $"Investimentos: {c.Investimentos}, os mesmos da posição da B3.",
+        false => $"Investimentos: {c.Investimentos}, diferentes da posição da B3. Ela continua vindo do Excel.",
+    });
+    Console.WriteLine("Nada foi gravado.");
+    return 0;
+}
 
 async Task<int> ImportarAsync(string caminho)
 {

@@ -1,11 +1,13 @@
 import { motion } from 'motion/react'
+import type { ReactNode } from 'react'
+import { Dinheiro } from '../Dinheiro'
 
 type Props = {
   /** De 0 a 100; fora disso, o arco fica vazio ou cheio. Nulo mostra o arco vazio. */
   valor: number | null
   rotulo: string
   centro: string
-  detalhe?: string
+  detalhe?: ReactNode
   /** Classe de cor do arco: `text-entrada`, `text-saida` ou `text-primaria`. */
   cor?: string
 }
@@ -36,7 +38,7 @@ export function Medidor({ valor, rotulo, centro, detalhe, cor = 'text-primaria' 
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           />
         </svg>
-        <span className="absolute inset-x-0 bottom-0 text-center text-2xl font-bold tracking-tight tabular-nums">{centro}</span>
+        <span className="absolute inset-x-0 bottom-0 text-center text-2xl font-bold tracking-tight tabular-nums"><Dinheiro>{centro}</Dinheiro></span>
       </div>
       <figcaption className="text-center text-sm text-texto-suave">
         {rotulo}

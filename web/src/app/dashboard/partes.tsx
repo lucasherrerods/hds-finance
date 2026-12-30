@@ -1,6 +1,6 @@
 import { TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { formatarPercentual, Sparkline } from '../../shared'
+import { Dinheiro, formatarPercentual, Sparkline } from '../../shared'
 
 type CabecalhoProps = { sobretitulo: string; titulo: string; descricao?: string; acoes?: ReactNode; /** O azul acaba aqui: nada abaixo continua o topo. */ sozinho?: boolean }
 
@@ -45,12 +45,12 @@ export function CartaoDeNumero({ rotulo, icone: Icone, valor, cor = 'text-texto'
   const Seta = (variacao ?? 0) > 0 ? TrendingUp : TrendingDown
 
   return (
-    <div role="group" aria-label={rotulo} className="flex min-w-0 items-center gap-3 py-3 sm:flex-col sm:items-stretch sm:rounded-2xl sm:border sm:border-borda sm:bg-superficie sm:p-6">
+    <div role="group" aria-label={rotulo} className="flex min-w-0 items-center gap-3 py-3 sm:flex-col sm:items-stretch sm:rounded-2xl sm:bg-superficie sm:p-6">
       <span className="mr-auto flex items-center gap-2 text-sm text-texto-suave sm:mr-0">
         <Icone aria-hidden className="size-4 opacity-70" />
         {rotulo}
       </span>
-      <span className={`order-2 shrink-0 text-lg font-semibold tracking-tight tabular-nums sm:order-none sm:shrink sm:text-2xl sm:break-words ${cor}`}>{valor}</span>
+      <span className={`order-2 shrink-0 text-lg font-semibold tracking-tight tabular-nums sm:order-none sm:shrink sm:text-2xl sm:break-words ${cor}`}><Dinheiro>{valor}</Dinheiro></span>
       {serie && serie.length > 1 && (
         <span className={`hidden sm:block ${cor === 'text-texto' ? 'text-primaria' : cor}`}>
           <Sparkline valores={serie} />
@@ -68,7 +68,7 @@ export function CartaoDeNumero({ rotulo, icone: Icone, valor, cor = 'text-texto'
 
 /** Quando a seção não tem o que mostrar com este extrato. */
 export function SemDados({ children }: { children: ReactNode }) {
-  return <p className="rounded-2xl border border-borda bg-superficie p-4 sm:p-8 text-texto-suave">{children}</p>
+  return <p className="rounded-2xl bg-superficie p-4 sm:p-8 text-texto-suave">{children}</p>
 }
 
 /** A foto do Google; sem ela, a inicial do nome. */

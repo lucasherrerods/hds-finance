@@ -2,6 +2,7 @@ import { BellOff, BellRing, Send } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Interruptor } from '../../shared'
 import { ligarAviso, testarNotificacao, type TipoDeAviso } from './api'
+import { botaoSecundario } from './botaoSecundario'
 import { ativarNotificacoes, desativarNotificacoes, lerNotificacoes, type EstadoDasNotificacoes, type SituacaoDasNotificacoes } from './notificacoes'
 
 const explicacao: Record<Exclude<SituacaoDasNotificacoes, 'desligada'>, string> = {
@@ -20,9 +21,6 @@ const avisos: { tipo: TipoDeAviso; nome: string; texto: string }[] = [
   { tipo: 'Fechamento', nome: 'Fechamento do mês', texto: 'Quando um extrato completa o mês.' },
   { tipo: 'Banco', nome: 'Conexão com o banco', texto: 'Quando ela para e precisa de você.' },
 ]
-
-const botaoSecundario =
-  'flex w-fit items-center gap-2 rounded-full border border-borda px-4 py-2 font-medium transition-colors hover:bg-fundo disabled:opacity-50'
 
 /** Liga e desliga os avisos neste aparelho. Some quando o servidor não tem notificações configuradas. */
 export function AvisosNoAparelho({ className }: { className?: string }) {

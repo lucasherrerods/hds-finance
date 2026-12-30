@@ -25,7 +25,9 @@ export { chamarAdmin, enderecoAbsolutoDoAdmin } from './http/admin'
 export { BotaoDeTema } from './ui/BotaoDeTema'
 export { SeletorDeTema } from './ui/SeletorDeTema'
 export { BotaoDeOcultarValores } from './ui/BotaoDeOcultarValores'
+export { Dinheiro } from './ui/Dinheiro'
 export { Esqueleto } from './ui/Esqueleto'
+export { Etiqueta } from './ui/Etiqueta'
 export { useTelaPequena } from './ui/useTelaPequena'
 export { Barra, corDaSerie,
   corDoLugar,

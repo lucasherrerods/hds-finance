@@ -21,6 +21,10 @@ public sealed record HistoricoJson(
 {
     /// <summary>O saldo de cada conta importada; o Saldo de cima continua sendo o do Inter.</summary>
     public IReadOnlyList<SaldoJson> Saldos { get; init; } = [];
+
+    public OrcamentoJson? OrcamentoTotal { get; init; }
+
+    public OrcamentoJson? LimiteDoCartao { get; init; }
 }
 
 /// <summary>O que o widget do iPhone mostra. Nulos quando não há movimento no mês de hoje.</summary>
@@ -28,7 +32,10 @@ public sealed record WidgetJson(decimal? Livre, decimal? LivrePorDia, int? Perce
     decimal? GastoDeHoje = null, decimal? LimiteDeHoje = null, decimal? RestaHoje = null,
     IReadOnlyList<decimal>? UltimosSeteDias = null, int? ContraMesPassado = null);
 
-public sealed record OrcamentoJson(string Grupo, decimal Limite, decimal Gasto, decimal Percentual, string Situacao);
+public sealed record OrcamentoJson(string Grupo, decimal Limite, decimal Gasto, decimal Percentual, string Situacao)
+{
+    public static OrcamentoJson De(OrcamentoDoGrupo o) => new(o.Grupo, o.Limite, o.Gasto, o.Percentual, o.Situacao.ToString());
+}
 
 /// <summary>Sugerido: achado pela repetição e ainda sem resposta do admin.</summary>
 public sealed record RecorrenteJson(string Descricao, string Categoria, string Grupo, decimal Valor, int Dia, string Situacao, decimal? ValorNoMes, bool Sugerido);
@@ -474,7 +481,7 @@ public static class RotasDoAdmin
             historico.Faturas.Select(f => new FaturaJson(f.Vencimento, f.Total, f.Gasto, f.Paga, f.Compras.Select(JsonDoResumo.De).ToList(), f.Banco.ToString(),
                 f.GastosPorCategoria.Select(GastoJson.De).ToList(), f.Aberta)).ToList(),
             GruposDeCategoria.Todos,
-            historico.Orcamento.Select(o => new OrcamentoJson(o.Grupo, o.Limite, o.Gasto, o.Percentual, o.Situacao.ToString())).ToList(),
+            historico.Orcamento.Select(OrcamentoJson.De).ToList(),
             historico.Recorrentes.Select(r => new RecorrenteJson(
                 r.Descricao, r.Categoria, GruposDeCategoria.GrupoDe(r.Categoria), r.Valor, r.Dia, r.Situacao.ToString(), r.ValorNoMes,
                 r.Origem == OrigemDaRecorrente.Sugerida)).ToList(),
@@ -486,6 +493,8 @@ public static class RotasDoAdmin
             JsonDoResumo.Anomalias(historico.Transacoes))
         {
             Saldos = historico.Saldos.Select(b => new SaldoJson(b.Saldo.Valor, b.Saldo.Em, b.Saldo.Informado, b.Saldo.AntesDoHistorico, b.Banco.ToString())).ToList(),
+            OrcamentoTotal = historico.OrcamentoTotal is { } total ? OrcamentoJson.De(total) : null,
+            LimiteDoCartao = historico.LimiteDoCartao is { } limite ? OrcamentoJson.De(limite) : null,
         });
     }
 

@@ -1,11 +1,14 @@
 import { Check, Clock, Pencil, Plus, Repeat, TrendingUp, X } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
-import { BotaoDeApagar, Dialogo, folhaNoCelular, formatarMoeda, lerValor, valorParaCampo } from '../../shared'
+import { Dinheiro, Etiqueta, BotaoDeApagar, Dialogo, folhaNoCelular, formatarMoeda, lerValor, valorParaCampo } from '../../shared'
 import { IconeDaCategoria, tomDaCategoria } from '../dashboard'
 import { definirRecorrente, removerRecorrente, type DefinicaoDeRecorrente, type Recorrente } from './api'
+import { textoDoVencimentoDaConta } from './vencimento'
 
 type Props = {
   recorrentes: Recorrente[]
+  /** O mês mostrado é o de hoje: aí dá para dizer em que dia da semana a conta vence. */
+  mesCorrente?: boolean
   /** Depois de salvar, para o painel buscar o histórico de novo. */
   aoMudar: (mensagem: string) => void
 }
@@ -22,7 +25,7 @@ const botaoPequeno =
  * O que se repete todo mês. A api sugere pela repetição, e o admin decide: confirma, diz que não é recorrente,
  * corrige o valor e o dia ou adiciona um que ainda não se repetiu. O total é o fixo pelo valor de costume.
  */
-export function RecorrentesDoMes({ recorrentes, aoMudar }: Props) {
+export function RecorrentesDoMes({ recorrentes, mesCorrente = false, aoMudar }: Props) {
   const [edicao, setEdicao] = useState<Edicao | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const total = recorrentes.reduce((s, r) => s + r.valor, 0)
@@ -35,7 +38,7 @@ export function RecorrentesDoMes({ recorrentes, aoMudar }: Props) {
   }
 
   return (
-    <section id={ID_DOS_RECORRENTES} aria-label="Recorrentes" className="scroll-mt-28 flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
+    <section id={ID_DOS_RECORRENTES} aria-label="Recorrentes" className="scroll-mt-28 flex flex-col gap-4 rounded-2xl bg-superficie p-4 sm:p-6">
       <header className="flex items-start justify-between gap-4">
         <span className="flex flex-col gap-1">
           <h3 className="flex items-center gap-2 titulo-do-cartao">
@@ -43,7 +46,7 @@ export function RecorrentesDoMes({ recorrentes, aoMudar }: Props) {
             Recorrentes
           </h3>
           <span className="text-sm text-texto-suave sm:text-base">
-            <span className="text-xl sm:text-2xl font-semibold tracking-tight text-texto tabular-nums">{formatarMoeda(total)}</span> fixos por mês
+            <span className="text-xl sm:text-2xl font-semibold tracking-tight text-texto tabular-nums"><Dinheiro>{formatarMoeda(total)}</Dinheiro></span> fixos por mês
           </span>
         </span>
         <button
@@ -76,7 +79,7 @@ export function RecorrentesDoMes({ recorrentes, aoMudar }: Props) {
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
                   <span className="font-semibold tabular-nums">{formatarMoeda(r.valorNoMes ?? r.valor)}</span>
-                  <Situacao recorrente={r} />
+                  <Situacao recorrente={r} mesCorrente={mesCorrente} />
                 </span>
                 {!r.sugerido && (
                   <button type="button" aria-label={`Editar ${r.descricao}`} onClick={() => setEdicao({ novo: false, recorrente: r })} className={botaoPequeno}>
@@ -86,7 +89,7 @@ export function RecorrentesDoMes({ recorrentes, aoMudar }: Props) {
               </span>
               {r.sugerido && (
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-primaria-suave px-2 py-0.5 text-xs font-medium text-primaria">Sugerido</span>
+                  <Etiqueta tom="destaque">Sugerido</Etiqueta>
                   <span className="text-sm text-texto-suave">É recorrente?</span>
                   <button
                     type="button"
@@ -210,24 +213,23 @@ function EditarRecorrente({ edicao, aoFechar, aoSalvar }: { edicao: Edicao; aoFe
   )
 }
 
-function Situacao({ recorrente: r }: { recorrente: Recorrente }) {
+function Situacao({ recorrente: r, mesCorrente }: { recorrente: Recorrente; mesCorrente: boolean }) {
   if (r.situacao === 'Paga')
     return (
-      <span className="flex items-center gap-1 text-sm text-entrada">
-        <Check aria-hidden className="size-3.5" />
+      <Etiqueta tom="bom" icone={Check}>
         Paga
-      </span>
+      </Etiqueta>
     )
   if (r.situacao === 'MaisCara')
     return (
-      <span className="flex items-center gap-1 text-sm text-saida">
-        <TrendingUp aria-hidden className="size-3.5" />+{formatarMoeda((r.valorNoMes ?? r.valor) - r.valor)}
-      </span>
+      <Etiqueta tom="ruim" icone={TrendingUp}>
+        +{formatarMoeda((r.valorNoMes ?? r.valor) - r.valor)}
+      </Etiqueta>
     )
+  const { texto, perto } = mesCorrente ? textoDoVencimentoDaConta(r.dia, new Date()) : { texto: `Dia ${r.dia}`, perto: false }
   return (
-    <span className="flex items-center gap-1 text-sm text-texto-suave">
-      <Clock aria-hidden className="size-3.5 opacity-70" />
-      Dia {r.dia}
-    </span>
+    <Etiqueta tom={perto ? 'atencao' : 'neutro'} icone={Clock}>
+      {texto}
+    </Etiqueta>
   )
 }

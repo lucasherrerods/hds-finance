@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Dialogo, formatarData, formatarMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco } from '../../shared'
+import { Dinheiro, Dialogo, formatarData, formatarMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco } from '../../shared'
 import { bancoDaFatura, mesDaFatura, textoDoVencimento, valorDaFatura, type Fatura } from './faturas'
 import { IconeDaCategoria } from './IconeDaCategoria'
 import { Seta } from './Seta'
@@ -34,7 +34,7 @@ export function DetalheDaFatura({ fatura, anterior, proxima, aoAbrir, aoFechar }
       <div className="flex items-center justify-between gap-2 rounded-xl bg-fundo p-4">
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-sm text-texto-suave">Valor da fatura</span>
-          <span className="text-3xl font-bold tracking-tight tabular-nums">{formatarMoeda(valorDaFatura(fatura))}</span>
+          <span className="text-3xl font-bold tracking-tight tabular-nums"><Dinheiro>{formatarMoeda(valorDaFatura(fatura))}</Dinheiro></span>
           <Situacao fatura={fatura} />
         </div>
         <div className="flex shrink-0 items-center gap-1">

@@ -1,6 +1,6 @@
 import { SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
-import { formatarMoeda, IconeDoBanco, Interruptor, nomeDoBanco, type NomeDoBanco } from '../../shared'
+import { Dinheiro, formatarMoeda, IconeDoBanco, Interruptor, nomeDoBanco, type NomeDoBanco } from '../../shared'
 import { lerContasEscondidas, salvarContasEscondidas } from './contasEscondidas'
 
 export type Saldo = { valor: number; em: string; informado: boolean; antesDoHistorico: number | null; banco?: NomeDoBanco }
@@ -61,13 +61,13 @@ export function SaldoDaConta({ saldos: todos }: { saldos: Saldo[] }) {
   if (saldos.length === 1) {
     const [saldo] = saldos
     return (
-      <section aria-label="Saldo da conta" className="flex flex-wrap items-center gap-3 rounded-2xl border border-borda bg-superficie p-4 sm:gap-4 sm:p-6">
+      <section aria-label="Saldo da conta" className="flex flex-wrap items-center gap-3 rounded-2xl bg-superficie p-4 sm:gap-4 sm:p-6">
         <IconeDoBanco banco={bancoDo(saldo)} />
         <div className="flex min-w-0 flex-1 flex-col sm:gap-1">
           <h2 className="text-sm text-texto-suave">
             {saldo.informado ? 'Saldo da conta' : 'Saldo estimado'} · {nomeDoBanco(bancoDo(saldo))}
           </h2>
-          <span className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">{formatarMoeda(saldo.valor)}</span>
+          <span className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl"><Dinheiro>{formatarMoeda(saldo.valor)}</Dinheiro></span>
         </div>
         {escolha}
       </section>
@@ -76,11 +76,11 @@ export function SaldoDaConta({ saldos: todos }: { saldos: Saldo[] }) {
 
   const total = saldos.reduce((soma, s) => soma + s.valor, 0)
   return (
-    <section aria-label="Saldo das contas" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
+    <section aria-label="Saldo das contas" className="flex flex-col gap-4 rounded-2xl bg-superficie p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-1 flex-col gap-1">
           <h2 className="text-sm text-texto-suave">Saldo nas contas</h2>
-          <span className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">{formatarMoeda(total)}</span>
+          <span className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl"><Dinheiro>{formatarMoeda(total)}</Dinheiro></span>
         </div>
         {/* No celular, as contas ficam empilhadas e abrem com um toque. */}
         <button

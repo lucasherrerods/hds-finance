@@ -47,7 +47,7 @@ export function ExplicarPlano({ pedido, codigos }: Props) {
   const prontas = ['Por que ficou assim?', 'E se a bolsa cair 20%?', ...(codigos[0] ? [`E se eu colocar tudo em ${codigos[0]}?`] : [])]
 
   return (
-    <section aria-label="Entender o plano" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
+    <section aria-label="Entender o plano" className="flex min-w-0 flex-col gap-4 rounded-2xl bg-superficie p-4 sm:p-6">
       <div className="flex items-center justify-between gap-4">
         <h3 className="titulo-do-cartao flex items-center gap-2">
           <Sparkles aria-hidden className="size-4 opacity-70" />

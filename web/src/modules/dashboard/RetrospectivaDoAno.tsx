@@ -1,7 +1,7 @@
 import { CalendarHeart, Crown, Leaf, MapPin, Receipt, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
-import { Distribuicao, formatarData, formatarMes, formatarMoeda, formatarMoedaComSinal, Medidor } from '../../shared'
+import { Dinheiro, Distribuicao, formatarData, formatarMes, formatarMoeda, formatarMoedaComSinal, Medidor } from '../../shared'
 import type { Retrospectiva } from '../import'
 
 const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado']
@@ -15,7 +15,7 @@ export function RetrospectivaDoAno({ retrospectiva: r }: { retrospectiva: Retros
       <Cartao indice={0} azul className="faixa faixa-final encosta lg:col-span-3">
         <span className="text-texto-suave">{guardou ? `Em ${r.ano}, sobrou` : `Em ${r.ano}, faltou`}</span>
         <span className={`text-4xl font-bold tracking-[-0.03em] tabular-nums sm:text-6xl ${guardou ? 'text-entrada' : 'text-saida'}`}>
-          {formatarMoeda(Math.abs(r.sobra))}
+          <Dinheiro>{formatarMoeda(Math.abs(r.sobra))}</Dinheiro>
         </span>
         <dl className="flex flex-wrap gap-x-8 gap-y-2">
           <Par rotulo="Entrou" valor={formatarMoedaComSinal(r.entradas, 'entrada')} cor="text-entrada" />
@@ -86,7 +86,7 @@ function Cartao({ indice, titulo, azul = false, className = '', children }: { in
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: indice * 0.08, ease: [0.22, 1, 0.36, 1] }}
-      className={`flex flex-col justify-center gap-4 ${azul ? 'azul' : 'rounded-2xl border border-borda bg-superficie p-4 sm:p-6'} ${className}`}
+      className={`flex flex-col justify-center gap-4 ${azul ? 'azul' : 'rounded-2xl bg-superficie p-4 sm:p-6'} ${className}`}
     >
       {titulo && <h3 className="titulo-do-cartao">{titulo}</h3>}
       {children}

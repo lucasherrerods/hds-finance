@@ -94,6 +94,8 @@ public class ConsultarHistoricoTestes
         var historico = await Montar([Spotify(8), Spotify(9), Spotify(10), Gasto(2026, 10)], orcamentos: orcamentos).ExecutarAsync();
 
         historico.Orcamento.Should().ContainSingle().Which.Should().Be(new OrcamentoDoGrupo("Alimentação", 100m, 50m, 50m, SituacaoDoOrcamento.Tranquilo));
+        historico.OrcamentoTotal!.Percentual.Should().Be(50m);
+        historico.LimiteDoCartao.Should().BeNull();
         historico.Recorrentes.Should().ContainSingle().Which.Situacao.Should().Be(SituacaoDaRecorrente.Paga);
     }
 

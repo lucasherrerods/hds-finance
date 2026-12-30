@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 import type { Projecao } from '../../modules/admin'
 import { comparacaoDoRitmo, Destaque, linhasDoRitmo, type Indicador } from '../../modules/dashboard'
 import type { Painel } from '../../modules/import'
-import { formatarMoeda, formatarPercentual } from '../../shared'
+import { Dinheiro, formatarMoeda, formatarPercentual } from '../../shared'
 
 type Props = {
   mes: string
@@ -86,7 +86,7 @@ function Principal({ rotulo, titulo, valor, children }: { rotulo: string; titulo
   return (
     <div role="group" aria-label={rotulo} className="flex flex-col items-center text-center lg:items-start lg:text-left">
       <h1 className="text-sm text-texto-suave sm:text-base">{titulo}</h1>
-      <span className="text-5xl font-bold tracking-tight tabular-nums sm:text-6xl">{formatarMoeda(valor)}</span>
+      <span className="text-5xl font-bold tracking-tight tabular-nums sm:text-6xl"><Dinheiro>{formatarMoeda(valor)}</Dinheiro></span>
       {children}
     </div>
   )

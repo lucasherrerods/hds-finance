@@ -17,7 +17,7 @@ export function ProjecaoDoMes({ projecao: p }: { projecao: Projecao }) {
   ].filter((l) => l.valor > 0)
 
   return (
-    <section aria-label="Como o mês deve terminar" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
+    <section aria-label="Como o mês deve terminar" className="flex flex-col gap-4 rounded-2xl bg-superficie p-4 sm:p-6">
       <div className="flex flex-col gap-1">
         <h3 className="flex items-center gap-2 titulo-do-cartao">
           <Telescope aria-hidden className="size-4 opacity-70" />

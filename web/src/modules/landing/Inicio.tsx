@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, Check } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Link } from 'react-router'
-import { formatarMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco, nomesDosBancos, type NomeDoBanco } from '../../shared'
+import { Dinheiro, formatarMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco, nomesDosBancos, type NomeDoBanco } from '../../shared'
 import { mesDeExemplo } from './exemplo'
 
 const SUAVE = [0.22, 1, 0.36, 1] as const
@@ -92,13 +92,13 @@ function BancosAceitos() {
 export function MesDeExemplo() {
   return (
     <figure aria-label="Exemplo de um mês" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-6 rounded-2xl border border-borda bg-superficie p-6">
+      <div className="flex flex-col gap-6 rounded-2xl bg-superficie p-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           <span className="flex flex-col gap-1">
             <span className="text-sm text-texto-suave">Exemplo · {formatarMes(mesDeExemplo.ano, mesDeExemplo.mes)}</span>
             <span className="text-lg font-semibold">Sobrou no mês</span>
           </span>
-          <span className="text-3xl font-bold tracking-tight tabular-nums">{formatarMoedaComSinal(mesDeExemplo.resultado, 'entrada')}</span>
+          <span className="text-3xl font-bold tracking-tight tabular-nums"><Dinheiro>{formatarMoedaComSinal(mesDeExemplo.resultado, 'entrada')}</Dinheiro></span>
         </div>
         <div className="grid grid-cols-2 gap-4">
           <Numero icone={<ArrowDownLeft className="size-4 opacity-70" />} rotulo="Entrou" cor="text-entrada">

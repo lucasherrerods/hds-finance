@@ -32,7 +32,7 @@ export function ProventosPorMes({ proventos, referencia }: Props) {
   const atual = serie.find((p) => p.chave === escolhida) ?? serie[serie.length - 1]
 
   return (
-    <section aria-label="Proventos" className="flex min-w-0 flex-col gap-6 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
+    <section aria-label="Proventos" className="flex min-w-0 flex-col gap-6 rounded-2xl bg-superficie p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="titulo-do-cartao">Proventos</h2>
         {proventos.length > 0 && (

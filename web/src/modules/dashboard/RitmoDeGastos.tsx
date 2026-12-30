@@ -19,8 +19,8 @@ export function RitmoDeGastos({ ritmo }: Props) {
         <ComposedChart data={ritmo} margin={margem}>
           <defs>
             <linearGradient id="ritmo-preenchimento" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--color-saida)" stopOpacity={0.28} />
-              <stop offset="100%" stopColor="var(--color-saida)" stopOpacity={0} />
+              <stop offset="0%" stopColor="var(--color-primaria)" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="var(--color-primaria)" stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke="var(--color-borda)" strokeDasharray="2 6" />
@@ -43,14 +43,14 @@ export function RitmoDeGastos({ ritmo }: Props) {
             type="monotone"
             dataKey="acumuladoAtual"
             name="Este mês"
-            stroke="var(--color-saida)"
+            stroke="var(--color-primaria)"
             fill="url(#ritmo-preenchimento)"
             strokeWidth={2.5}
             animationDuration={1200}
             connectNulls={false}
             dot={(props: { cx?: number; cy?: number; payload?: PontoDoRitmo }) =>
               props.payload?.dia === ultimoDia?.dia ? (
-                <circle key="ultimo" cx={props.cx} cy={props.cy} r={5} fill="var(--color-saida)" stroke="var(--color-superficie)" strokeWidth={3} />
+                <circle key="ultimo" cx={props.cx} cy={props.cy} r={5} fill="var(--color-primaria)" stroke="var(--color-superficie)" strokeWidth={3} />
               ) : (
                 <g key={props.payload?.dia} />
               )

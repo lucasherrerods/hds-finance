@@ -1,15 +1,15 @@
 @import 'tailwindcss';
 
 /*
-  Neutros frios levemente tingidos de verde, sem preto e branco puros.
-  Elevação por brilho e borda (superfície mais clara que o fundo), sem sombras, nos dois temas.
+  Neutros frios levemente tingidos, sem preto e branco puros.
+  Elevação só por brilho (superfície mais clara que o fundo), sem borda nem sombra, nos dois temas.
   Paleta de gráficos com brilhos distintos entre as séries, legível nos dois temas.
 */
 @theme {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --color-fundo: #f5f7fa;
-  --color-superficie: #fbfcfd;
+  --color-fundo: #eef1f5;
+  --color-superficie: #fcfdfe;
   --color-borda: #dbe1ea;
   --color-texto: #19191a;
   --color-texto-suave: #5d6063;
@@ -37,7 +37,12 @@
   --color-acao-no-topo: #5585e0;
   --color-sobre-topo-suave: #d3def2;
   /* O fundo da página, para o que mora dentro do azul e precisa dele. */
-  --color-pagina: #f5f7fa;
+  --color-pagina: #eef1f5;
+
+  /* O cartão de crédito desenhado: grafite com texto claro, igual nos dois temas. */
+  --color-grafite: #26272b;
+  --color-grafite-claro: #313338;
+  --color-grafite-suave: #b9bec7;
 
   /* Identifica o banco; igual nos dois temas. */
   --color-inter: #f57600;
@@ -63,11 +68,11 @@
   --color-google-amarelo: #fbbc05;
   --color-google-vermelho: #ea4335;
 
-  /* Mapa de calor: a cor de saída misturada à superfície, do mais fraco ao mais forte. */
-  --color-calor-1: color-mix(in oklab, var(--color-saida) 22%, var(--color-superficie));
-  --color-calor-2: color-mix(in oklab, var(--color-saida) 45%, var(--color-superficie));
-  --color-calor-3: color-mix(in oklab, var(--color-saida) 70%, var(--color-superficie));
-  --color-calor-4: var(--color-saida);
+  /* Mapa de calor: a cor principal misturada à superfície, do mais fraco ao mais forte. */
+  --color-calor-1: color-mix(in oklab, var(--color-primaria) 22%, var(--color-superficie));
+  --color-calor-2: color-mix(in oklab, var(--color-primaria) 45%, var(--color-superficie));
+  --color-calor-3: color-mix(in oklab, var(--color-primaria) 70%, var(--color-superficie));
+  --color-calor-4: var(--color-primaria);
 }
 
 @layer base {
@@ -85,8 +90,8 @@
     color-scheme: dark;
     --color-fundo: #0f0f10;
     --color-pagina: #0f0f10;
-    --color-superficie: #19191a;
-    --color-borda: #2a2b2d;
+    --color-superficie: #1c1c1e;
+    --color-borda: #2d2e30;
     --color-texto: #ecf0f5;
     --color-texto-suave: #9a9ea5;
     --color-primaria: #5585e0;
@@ -164,6 +169,26 @@
   --color-atencao: #ffe08a;
   background: var(--color-topo);
   color: var(--color-sobre-topo);
+}
+
+/* O cartão de crédito desenhado: como no `azul`, troca os tokens para o conteúdo clarear junto. */
+@utility grafite {
+  --color-superficie: var(--color-grafite-claro);
+  --color-texto: var(--color-sobre-topo);
+  --color-texto-suave: var(--color-grafite-suave);
+  --color-entrada: #93f0c6;
+  --color-atencao: #ffe08a;
+  background: var(--color-grafite);
+  color: var(--color-sobre-topo);
+}
+
+/* Ação de apoio numa linha (`group`): só aparece com o mouse em cima ou no foco do teclado. Tela de toque não tem hover, então lá ela fica. */
+@utility aparece-no-hover {
+  @media (hover: hover) {
+    &:not(:is(.group:hover *), :focus-visible, [aria-expanded='true']) {
+      opacity: 0;
+    }
+  }
 }
 
 /* Um pedaço do topo da página, de ponta a ponta da janela; o conteúdo continua alinhado com o resto. */

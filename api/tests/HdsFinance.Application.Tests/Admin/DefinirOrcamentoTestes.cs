@@ -17,6 +17,14 @@ public class DefinirOrcamentoTestes
         (await _orcamentos.ListarAsync()).Should().Contain("Lazer", 300m);
     }
 
+    [Fact]
+    public async Task Guarda_o_limite_do_cartao()
+    {
+        (await CasoDeUso.ExecutarAsync("Cartão", 2000m)).Should().Be(ResultadoDoOrcamento.Definido);
+
+        (await _orcamentos.ListarAsync()).Should().Contain("Cartão", 2000m);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData(0)]

@@ -1,5 +1,5 @@
 import { TrendingDown, TrendingUp } from 'lucide-react'
-import { Barra, formatarMoeda, formatarPercentual } from '../../shared'
+import { Barra, Etiqueta, formatarMoeda, formatarPercentual } from '../../shared'
 import type { CategoriaComparada } from '../import'
 import { Cartao } from './Cartao'
 import { IconeDaCategoria } from './IconeDaCategoria'
@@ -31,7 +31,7 @@ export function PrincipaisCategorias({ categorias }: Props) {
                       <IconeDaCategoria categoria={c.categoria} grupo={c.grupo} className="size-4 shrink-0 opacity-70" />
                       {c.categoria}
                     </span>
-                    <Barra fracao={c.atual / maior} cor={(c.variacaoPercentual ?? 0) > 0 ? 'bg-saida' : 'bg-entrada'} atraso={indice * 0.08} aoAparecer />
+                    <Barra fracao={c.atual / maior} atraso={indice * 0.08} aoAparecer />
                   </span>
                 </td>
                 <td className="pl-4 text-right whitespace-nowrap tabular-nums">
@@ -54,15 +54,9 @@ export function PrincipaisCategorias({ categorias }: Props) {
 function Variacao({ valor }: { valor: number | null }) {
   if (valor === null) return <span className="text-texto-suave">—</span>
   const subiu = valor > 0
-  const Icone = subiu ? TrendingUp : TrendingDown
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium whitespace-nowrap tabular-nums ${
-        subiu ? 'bg-calor-1 text-saida' : 'bg-fundo text-entrada'
-      }`}
-    >
-      <Icone aria-label={subiu ? 'subiu' : 'caiu'} role="img" className="size-4" />
+    <Etiqueta tom={subiu ? 'ruim' : 'bom'} icone={subiu ? TrendingUp : TrendingDown} rotuloDoIcone={subiu ? 'subiu' : 'caiu'}>
       {formatarPercentual(valor)}
-    </span>
+    </Etiqueta>
   )
 }

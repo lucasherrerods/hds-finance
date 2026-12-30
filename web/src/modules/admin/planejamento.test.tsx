@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { LimiteDoCartao } from './LimiteDoCartao'
 import { OrcamentoDoMes } from './OrcamentoDoMes'
 import { ProjecaoDoMes } from './ProjecaoDoMes'
 import { RecorrentesDoMes } from './RecorrentesDoMes'
@@ -52,6 +53,39 @@ describe('OrcamentoDoMes', () => {
   })
 })
 
+it('o arco do orçamento mostra a soma que veio da api', () => {
+  const total = { grupo: 'Total', limite: 700, gasto: 350, percentual: 50, situacao: 'Tranquilo' as const }
+  render(<OrcamentoDoMes orcamento={[{ ...total, grupo: 'Lazer' }]} total={total} grupos={['Lazer']} aoSalvar={vi.fn()} />)
+
+  expect(screen.getByRole('group', { name: /^50% do limite do mês/ })).toHaveTextContent('R$ 350,00')
+})
+
+describe('LimiteDoCartao', () => {
+  it('sem limite, convida a definir e salva com ponto de milhar', async () => {
+    const aoSalvar = vi.fn()
+    render(<LimiteDoCartao mes="dezembro de 2026" aoSalvar={aoSalvar} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Definir limite' }))
+    fireEvent.change(screen.getByLabelText('Limite de Cartão'), { target: { value: 'dois mil' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Confira o limite de Cartão.')
+    expect(api.definirOrcamento).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText('Limite de Cartão'), { target: { value: '2.000,00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await vi.waitFor(() => expect(aoSalvar).toHaveBeenCalled())
+    expect(api.definirOrcamento).toHaveBeenCalledWith('Cartão', 2000)
+  })
+
+  it('com limite, mostra quanto já foi e a situação escrita', () => {
+    render(
+      <LimiteDoCartao limite={{ grupo: 'Cartão', limite: 1000, gasto: 850, percentual: 85, situacao: 'Atencao' }} mes="dezembro de 2026" aoSalvar={vi.fn()} />,
+    )
+
+    expect(screen.getByRole('region', { name: 'Limite do cartão' })).toHaveTextContent(/R\$ 850,00.*de R\$ 1\.000,00.*85% do seu limite.*Atenção/)
+  })
+})
+
 describe('RecorrentesDoMes', () => {
   it('soma o fixo do mês e diz o que já saiu, o que falta e o que ficou mais caro', () => {
     render(
@@ -65,7 +99,7 @@ describe('RecorrentesDoMes', () => {
       />,
     )
 
-    expect(screen.getByText(/R\$ 207,90/)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Recorrentes' })).toHaveTextContent('R$ 207,90 fixos por mês')
     expect(screen.getByRole('listitem', { name: 'EBN SPOTIFY' })).toHaveTextContent('Paga')
     expect(screen.getByRole('listitem', { name: 'Pix enviado Fabio' })).toHaveTextContent('+R$ 27,50')
     expect(screen.getByRole('listitem', { name: 'Pix enviado Jaqueline' })).toHaveTextContent('Dia 20')

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ConexaoComBanco } from './ConexaoComBanco'
+import { AvisosDoBanco, ConexaoComBanco } from './ConexaoComBanco'
 import type { ConexaoDoBanco } from './api'
 
 vi.mock('./api', () => ({ buscarConexaoDoBanco: vi.fn(), atualizarBanco: vi.fn() }))
@@ -52,5 +52,23 @@ describe('ConexaoComBanco', () => {
 
     expect(await screen.findByText(/a autorização do banco venceu/i)).toBeInTheDocument()
     expect(screen.getByText(/10\/12\/2026 não bateu/)).toBeInTheDocument()
+  })
+})
+
+describe('AvisosDoBanco', () => {
+  it('fica fora da visão geral enquanto está tudo certo', async () => {
+    servidor()
+    const { container } = render(<AvisosDoBanco />)
+
+    await vi.waitFor(() => expect(api.buscarConexaoDoBanco).toHaveBeenCalled())
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('aparece quando a conexão pede atenção', async () => {
+    servidor({ problema: 'AutorizacaoVencida' })
+    render(<AvisosDoBanco />)
+
+    expect(await screen.findByText(/a autorização do banco venceu/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })

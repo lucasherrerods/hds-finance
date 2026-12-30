@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Abas } from '../../modules/dashboard'
 import { buscarObjetivos, CartaoDoObjetivo, EditarObjetivo, GuardarNoObjetivo, type Objetivo } from '../../modules/goals'
-import { Esqueleto, formatarMoeda } from '../../shared'
+import { Dinheiro, Esqueleto, formatarMoeda } from '../../shared'
 import { useDashboard } from './contextoDoDashboard'
 import { CabecalhoDaSecao, SemDados } from './partes'
 
@@ -63,7 +63,7 @@ export function Objetivos() {
       <div className="azul faixa faixa-final encosta flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <p className="flex flex-col">
           <span className="text-sm text-texto-suave">Guardado nos que estão em andamento</span>
-          <span className="text-4xl font-bold tracking-[-0.03em] tabular-nums">{objetivos ? formatarMoeda(guardado) : '…'}</span>
+          <span className="text-4xl font-bold tracking-[-0.03em] tabular-nums"><Dinheiro>{objetivos ? formatarMoeda(guardado) : '…'}</Dinheiro></span>
         </p>
         <Abas rotulo="Situação dos objetivos" abas={abas} selecionada={aba} aoSelecionar={setAba} idDoPainel={idDoPainel} />
       </div>

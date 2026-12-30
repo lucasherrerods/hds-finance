@@ -6,8 +6,8 @@ namespace HdsFinance.Infrastructure.Relatorios;
 /// </summary>
 public static class CoresDoRelatorio
 {
-    public const string Fundo = "#f5f7fa";
-    public const string Superficie = "#fbfcfd";
+    public const string Fundo = "#eef1f5";
+    public const string Superficie = "#fcfdfe";
     public const string Borda = "#dbe1ea";
     public const string Texto = "#19191a";
     public const string TextoSuave = "#5d6063";

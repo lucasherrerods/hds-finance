@@ -1,14 +1,20 @@
 import { ChevronLeft, ChevronRight, CreditCard } from 'lucide-react'
-import { useState } from 'react'
-import { Seletor, formatarMes, formatarMesCurto, formatarMoeda, IconeDoBanco, type NomeDoBanco } from '../../shared'
+import { useState, type ReactNode } from 'react'
+import { Dinheiro, Seletor, formatarMes, formatarMesCurto, formatarMoeda, IconeDoBanco, nomeDoBanco, type NomeDoBanco } from '../../shared'
 import { Cartao } from './Cartao'
 import { DetalheDaFatura } from './DetalheDaFatura'
 import { bancoDaFatura, chaveDaFatura, janelaDeFaturas, mesDaFatura, textoDoVencimento, ultimaDeCadaBanco, valorDaFatura, vizinhasDaFatura, type Fatura } from './faturas'
 import { Seta } from './Seta'
 import { Situacao } from './Situacao'
 
+type Props = {
+  faturas: Fatura[]
+  /** O gasto do mês contra o limite, que só a conta tem. */
+  limite?: ReactNode
+}
+
 /** A fatura mais nova em destaque, um cartão por banco e o gráfico das faturas. Cada uma abre num painel lateral. */
-export function FaturasDoCartao({ faturas }: { faturas: Fatura[] }) {
+export function FaturasDoCartao({ faturas, limite }: Props) {
   const [aberta, setAberta] = useState<string | null>(null)
   const abrir = (f: Fatura) => setAberta(chaveDaFatura(f))
   const cartoes = ultimaDeCadaBanco(faturas)
@@ -26,7 +32,9 @@ export function FaturasDoCartao({ faturas }: { faturas: Fatura[] }) {
           <CreditCard aria-hidden className="size-4 opacity-70" />
           Fatura mais recente
         </span>
-        <span className="text-4xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:col-start-1 sm:text-6xl sm:row-start-2">{formatarMoeda(valorDaFatura(maisNova))}</span>
+        <span className="text-4xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:col-start-1 sm:text-6xl sm:row-start-2">
+          <Dinheiro>{formatarMoeda(valorDaFatura(maisNova))}</Dinheiro>
+        </span>
         <span className="text-texto-suave sm:col-start-2 sm:row-start-2 sm:pb-1">{textoDoVencimento(maisNova)}</span>
         <Situacao fatura={maisNova} />
       </section>
@@ -35,10 +43,11 @@ export function FaturasDoCartao({ faturas }: { faturas: Fatura[] }) {
         <h2 className="font-semibold">
           Seus cartões <span className="font-normal text-texto-suave">({cartoes.length})</span>
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
           {cartoes.map((f) => (
             <CartaoDoBanco key={bancoDaFatura(f)} fatura={f} quantas={faturas.filter((o) => bancoDaFatura(o) === bancoDaFatura(f)).length} aoAbrir={() => abrir(f)} />
           ))}
+          {limite && <div className="grid sm:min-w-72 sm:flex-1">{limite}</div>}
         </div>
       </section>
 
@@ -49,27 +58,30 @@ export function FaturasDoCartao({ faturas }: { faturas: Fatura[] }) {
   )
 }
 
+/** Desenhado como o cartão de verdade, nas proporções dele, com a última fatura. Sem número nem nome: o site não guarda nenhum dos dois. */
 function CartaoDoBanco({ fatura, quantas, aoAbrir }: { fatura: Fatura; quantas: number; aoAbrir: () => void }) {
   const banco = bancoDaFatura(fatura)
   return (
     <button
       type="button"
       onClick={aoAbrir}
-      className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-borda bg-superficie p-4 text-left sm:p-6 transition-colors hover:border-primaria/40"
+      className="relative isolate flex aspect-[1.586] w-full max-w-md shrink-0 flex-col justify-between gap-4 overflow-hidden rounded-2xl p-5 text-left grafite transition-transform hover:-translate-y-0.5 sm:p-6"
     >
-      <span aria-hidden className="absolute -top-16 -right-12 -z-10 size-44 rounded-full bg-primaria-suave opacity-60" />
-      <span className="flex items-center gap-4">
-        <IconeDoBanco banco={banco} />
+      <span aria-hidden className="absolute -right-16 -bottom-28 -z-10 size-72 rounded-full bg-superficie" />
+      <span className="flex items-start justify-between gap-4">
         <span className="flex flex-col">
-          <span className="text-lg font-semibold tracking-tight">Cartão {banco}</span>
+          <span className="font-semibold">Cartão {nomeDoBanco(banco)}</span>
           <span className="text-sm text-texto-suave">{quantas === 1 ? '1 fatura incluída' : `${quantas} faturas incluídas`}</span>
         </span>
+        <IconeDoBanco banco={banco} />
       </span>
-      <span className="flex flex-col gap-1">
-        <span className="text-sm text-texto-suave">Última fatura</span>
-        <span className="text-2xl font-semibold tracking-tight tabular-nums">{formatarMoeda(valorDaFatura(fatura))}</span>
+      <span className="flex flex-col">
+        <span className="text-sm text-texto-suave">{fatura.aberta ? 'Fatura aberta' : 'Última fatura'}</span>
+        <span className="text-3xl font-bold tracking-tight tabular-nums">
+          <Dinheiro>{formatarMoeda(valorDaFatura(fatura))}</Dinheiro>
+        </span>
       </span>
-      <span className="flex flex-wrap items-center justify-between gap-2 border-t border-borda pt-4 text-sm text-texto-suave">
+      <span className="flex flex-wrap items-center justify-between gap-2 text-sm text-texto-suave">
         {textoDoVencimento(fatura)}
         <Situacao fatura={fatura} />
       </span>

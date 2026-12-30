@@ -1,6 +1,6 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, PiggyBank } from 'lucide-react'
 import { lazy, Suspense, useState, type ComponentProps } from 'react'
-import { formatarData, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
+import { Dinheiro, formatarData, formatarMesCurto, formatarMoeda, formatarMoedaComSinal } from '../../shared'
 import type { Carteira, ResumoMensal, TransacaoCategorizada } from '../import'
 import {
   agruparTrocas,
@@ -22,7 +22,7 @@ const carteiraVazia: Carteira = { produtos: [], porMes: [], proventos: [], total
 
 const Espera = ({ altura }: { altura: string }) => <div aria-hidden className={`${altura} esqueleto rounded-2xl`} />
 
-const cartao = 'flex min-w-0 flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6'
+const cartao = 'flex min-w-0 flex-col gap-4 rounded-2xl bg-superficie p-4 sm:p-6'
 const tituloDoCartao = 'titulo-do-cartao'
 
 type Props = { meses: ResumoMensal[]; transacoes: TransacaoCategorizada[]; carteira?: Carteira } & Omit<ComponentProps<typeof OndeEstaODinheiro>, 'carteira'>
@@ -48,7 +48,7 @@ export function InvestimentosDoPeriodo({ meses, transacoes, carteira = carteiraV
           <PiggyBank aria-hidden className="size-4 opacity-70" />
           {titulo}
         </span>
-        <span className="text-4xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:col-start-1 sm:text-6xl">{formatarMoeda(valoresDaCarteira(carteira).total)}</span>
+        <span className="text-4xl leading-tight font-bold tracking-[-0.03em] tabular-nums sm:col-start-1 sm:text-6xl"><Dinheiro>{formatarMoeda(valoresDaCarteira(carteira).total)}</Dinheiro></span>
         <span className="max-w-[48ch] text-texto-suave sm:pb-1">
           {valor
             ? `Pela posição da B3 de ${formatarData(valor.data)}. ${formatarMoeda(totais.total)} foram aplicados pela conta.`

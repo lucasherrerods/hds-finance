@@ -8,7 +8,7 @@ type Props = { mes: ResumoMensal }
 /** O que os indicadores da lista não mostram, recolhido para a lista vir primeiro. */
 export function ResumoDoMes({ mes }: Props) {
   return (
-    <details className="group rounded-2xl border border-borda bg-superficie">
+    <details className="group rounded-2xl bg-superficie">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl p-4 font-semibold sm:p-6 [&::-webkit-details-marker]:hidden">
         Categorias e investimentos do mês
         <ChevronDown aria-hidden className="size-5 text-texto-suave transition-transform group-open:rotate-180" />

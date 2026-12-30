@@ -7,7 +7,7 @@ export function AnomaliasDoMes({ anomalias }: { anomalias: Anomalia[] }) {
   if (anomalias.length === 0) return null
 
   return (
-    <section aria-label="Vale conferir" className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
+    <section aria-label="Vale conferir" className="flex flex-col gap-4 rounded-2xl bg-superficie p-4 sm:p-6">
       <h3 className="flex items-center gap-2 titulo-do-cartao">
         <TriangleAlert aria-hidden className="size-4 opacity-70" />
         Vale conferir
@@ -18,7 +18,7 @@ export function AnomaliasDoMes({ anomalias }: { anomalias: Anomalia[] }) {
           const Icone = duplicada ? CopyCheck : TriangleAlert
           return (
             <li key={`${a.tipo}-${a.chave}`} className="flex items-start gap-3">
-              <span aria-hidden className="mt-1 grid size-8 shrink-0 place-items-center rounded-xl bg-calor-1 text-saida">
+              <span aria-hidden className="mt-1 grid size-8 shrink-0 place-items-center rounded-xl bg-atencao/12 text-atencao">
                 <Icone className="size-4" />
               </span>
               <span className="flex min-w-0 flex-col gap-1">

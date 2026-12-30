@@ -1,7 +1,8 @@
-import { RefreshCw, TriangleAlert } from 'lucide-react'
+import { Landmark, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { formatarData, formatarMomento } from '../../shared'
 import { atualizarBanco, buscarConexaoDoBanco, type ConexaoDoBanco } from './api'
+import { botaoSecundario } from './botaoSecundario'
 
 const problemas: Record<NonNullable<ConexaoDoBanco['problema']>, string> = {
   AutorizacaoVencida: 'A autorização do banco venceu. Renove no Pluggy Passport; até lá, dá para incluir os arquivos.',
@@ -20,28 +21,54 @@ function avisosDe({ problema, venceEm, faturaQueNaoFechou }: ConexaoDoBanco) {
   return avisos
 }
 
-type Props = {
-  /** Chegou coisa nova: quem mostra a frase recarrega o histórico. */
-  aoAtualizar: (mensagem: string) => void
-  className?: string
-}
-
-/** Quando o banco foi lido pela última vez, e o botão para ler de novo. Só aparece na conta que tem a conexão. */
-export function ConexaoComBanco({ aoAtualizar, className = '' }: Props) {
+/** Nula enquanto não responde, sem resposta ou em conta sem a conexão: aí nada aparece, e o painel funciona igual. */
+function useConexaoDoBanco() {
   const [conexao, setConexao] = useState<ConexaoDoBanco | null>(null)
-  const [ocupado, setOcupado] = useState(false)
-  const [resposta, setResposta] = useState<string | null>(null)
 
   useEffect(() => {
     let ativo = true
-    // Sem resposta, a linha só não aparece: o painel funciona sem ela.
     void buscarConexaoDoBanco().then((r) => ativo && r.ok && setConexao(r.conexao))
     return () => {
       ativo = false
     }
   }, [])
 
-  if (!conexao?.ligada) return null
+  return [conexao?.ligada ? conexao : null, setConexao] as const
+}
+
+function Avisos({ conexao }: { conexao: ConexaoDoBanco }) {
+  return avisosDe(conexao).map((aviso) => (
+    <p key={aviso} className="flex max-w-[60ch] items-start gap-2 text-sm text-texto-suave">
+      <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-atencao" />
+      {aviso}
+    </p>
+  ))
+}
+
+/** Na visão geral, a conexão só aparece quando algo pede atenção. */
+export function AvisosDoBanco() {
+  const [conexao] = useConexaoDoBanco()
+  if (!conexao || avisosDe(conexao).length === 0) return null
+  return (
+    <section aria-label="Avisos da conexão com o banco" className="flex flex-col gap-2">
+      <Avisos conexao={conexao} />
+    </section>
+  )
+}
+
+type Props = {
+  /** Chegou coisa nova: quem mostra a frase recarrega o histórico. */
+  aoAtualizar: (mensagem: string) => void
+  className?: string
+}
+
+/** No perfil: quando o banco foi lido pela última vez, e o botão para ler de novo. */
+export function ConexaoComBanco({ aoAtualizar, className = '' }: Props) {
+  const [conexao, setConexao] = useConexaoDoBanco()
+  const [ocupado, setOcupado] = useState(false)
+  const [resposta, setResposta] = useState<string | null>(null)
+
+  if (!conexao) return null
 
   async function atualizar() {
     setOcupado(true)
@@ -57,26 +84,26 @@ export function ConexaoComBanco({ aoAtualizar, className = '' }: Props) {
   }
 
   return (
-    <section aria-label="Conexão com o banco" className={`flex flex-col gap-2 text-sm text-texto-suave ${className}`}>
-      <div className="flex items-center gap-2">
-        <span>{conexao.bancoLidoEm ? `Banco lido em ${formatarMomento(conexao.bancoLidoEm)}` : 'Banco ainda não lido'}</span>
-        <button
-          type="button"
-          disabled={ocupado}
-          onClick={() => void atualizar()}
-          className="flex items-center gap-2 rounded-full px-2 py-1 font-medium text-texto transition-colors hover:bg-superficie disabled:opacity-50"
-        >
+    <section aria-label="Conexão com o banco" className={className}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <span className="flex items-start gap-3">
+          <Landmark aria-hidden className="mt-0.5 size-5 shrink-0 text-primaria" />
+          <span className="flex flex-col gap-1">
+            <span className="font-semibold">Conexão com o banco</span>
+            <span className="text-texto-suave">{conexao.bancoLidoEm ? `Banco lido em ${formatarMomento(conexao.bancoLidoEm)}` : 'Banco ainda não lido'}</span>
+          </span>
+        </span>
+        <button type="button" disabled={ocupado} onClick={() => void atualizar()} className={botaoSecundario}>
           <RefreshCw aria-hidden className={`size-4 opacity-70 ${ocupado ? 'motion-safe:animate-spin' : ''}`} />
           {ocupado ? 'Atualizando…' : 'Atualizar'}
         </button>
-        {resposta && <span role="status">{resposta}</span>}
       </div>
-      {avisosDe(conexao).map((aviso) => (
-        <p key={aviso} className="flex max-w-[60ch] items-start gap-2">
-          <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 opacity-70" />
-          {aviso}
+      {resposta && (
+        <p role="status" className="text-sm text-texto-suave">
+          {resposta}
         </p>
-      ))}
+      )}
+      <Avisos conexao={conexao} />
     </section>
   )
 }

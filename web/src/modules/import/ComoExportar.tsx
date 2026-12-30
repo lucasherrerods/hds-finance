@@ -44,7 +44,7 @@ export function ComoExportar() {
   }
 
   return (
-    <section aria-label="Como exportar o extrato" className="flex flex-col gap-4 rounded-3xl border border-borda bg-superficie p-4 sm:p-6">
+    <section aria-label="Como exportar o extrato" className="flex flex-col gap-4 rounded-3xl bg-superficie p-4 sm:p-6">
       <div role="group" aria-label="Banco" className="flex justify-between gap-2 sm:justify-start">
         {BANCOS.map(({ banco: b }, i) => (
           <button

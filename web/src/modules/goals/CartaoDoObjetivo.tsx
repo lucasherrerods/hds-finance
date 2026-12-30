@@ -22,7 +22,7 @@ export function CartaoDoObjetivo({ objetivo: o, aoGuardar, aoEditar }: Props) {
   const frase = fraseDoObjetivo(o)
 
   return (
-    <li aria-label={o.nome} className="flex flex-col overflow-hidden rounded-2xl border border-borda bg-superficie">
+    <li aria-label={o.nome} className="flex flex-col overflow-hidden rounded-2xl bg-superficie">
       {o.realizado && (
         <p className="flex items-center gap-2 bg-grafico-2/20 px-4 py-2 text-sm font-medium text-atencao sm:px-6">
           <Trophy aria-hidden className="size-4" />

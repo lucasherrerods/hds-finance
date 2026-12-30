@@ -1,7 +1,7 @@
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
-import { corDoLugar, formatarMes, formatarMoeda, formatarPercentual } from '../../shared'
+import { Dinheiro, corDoLugar, formatarMes, formatarMoeda, formatarPercentual } from '../../shared'
 import type { ResumoMensal } from '../import'
 import { gruposDoMes, type GrupoDoMes } from './gruposDoMes'
 import { IconeDaCategoria } from './IconeDaCategoria'
@@ -35,7 +35,7 @@ export function CategoriasDoMes({ meses, aoEscolher }: Props) {
     <div className="flex flex-col gap-4 sm:gap-6">
       <section aria-label="Total do mês" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 azul faixa faixa-final encosta sm:flex-nowrap sm:gap-6">
         <div className="flex flex-col sm:gap-1">
-          <span className="text-3xl font-bold tracking-[-0.03em] tabular-nums sm:text-6xl">{formatarMoeda(total)}</span>
+          <span className="text-3xl font-bold tracking-[-0.03em] tabular-nums sm:text-6xl"><Dinheiro>{formatarMoeda(total)}</Dinheiro></span>
           <span className="text-texto-suave">gasto em {nome}</span>
           {Math.round(variacao) !== 0 && (
             <span className={`text-sm ${variacao > 0 ? 'text-saida' : 'text-entrada'}`}>
@@ -60,7 +60,7 @@ export function CategoriasDoMes({ meses, aoEscolher }: Props) {
           className={grupos.length > 0 ? 'grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-8' : undefined}
         >
           <MosaicoDoMes grupos={grupos} />
-          <section aria-label="Gastos por grupo" className="flex min-w-0 flex-col rounded-2xl border border-borda bg-superficie">
+          <section aria-label="Gastos por grupo" className="flex min-w-0 flex-col rounded-2xl bg-superficie">
           <h2 className="titulo-do-cartao border-b border-borda p-4 sm:p-6">Categorias</h2>
           {grupos.length === 0 ? (
             <p className="p-4 text-texto-suave sm:p-6">Nenhum gasto neste mês.</p>

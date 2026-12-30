@@ -1,6 +1,6 @@
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import { lazy, Suspense } from 'react'
-import { formatarMoeda, formatarPercentual, Revelar, useTelaPequena } from '../../shared'
+import { Dinheiro, Etiqueta, formatarMoeda, formatarPercentual, Revelar, useTelaPequena } from '../../shared'
 import type { Painel } from '../import'
 import { Cartao } from './Cartao'
 import { MapaDeCalor } from './MapaDeCalor'
@@ -61,17 +61,14 @@ function Ritmo({ painel }: Props) {
       {comparacao ? (
         <div className="flex flex-col gap-2">
           <span className="text-2xl font-bold sm:text-3xl tracking-tight tabular-nums">
-            {formatarMoeda(Math.abs(comparacao.diferenca))}{' '}
+            <Dinheiro>{formatarMoeda(Math.abs(comparacao.diferenca))}</Dinheiro>{' '}
             <span className="text-lg font-normal text-texto-suave">{acima ? 'acima' : 'abaixo'}</span>
           </span>
           <span className="flex flex-wrap items-center gap-2 text-sm text-texto-suave">
             {comparacao.percentual !== null && (
-              <span
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium ${acima ? 'bg-calor-1 text-saida' : 'bg-fundo text-entrada'}`}
-              >
-                {acima ? <TrendingUp aria-hidden className="size-4" /> : <TrendingDown aria-hidden className="size-4" />}
+              <Etiqueta tom={acima ? 'ruim' : 'bom'} icone={acima ? TrendingUp : TrendingDown}>
                 {formatarPercentual(comparacao.percentual)}
-              </span>
+              </Etiqueta>
             )}
             do que até o dia {comparacao.dia} do mês anterior
           </span>

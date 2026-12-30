@@ -18,6 +18,11 @@ public sealed record HistoricoConsultado(
     /// <summary>Do mês mais recente, só dos grupos com limite.</summary>
     public IReadOnlyList<OrcamentoDoGrupo> Orcamento { get; init; } = [];
 
+    public OrcamentoDoGrupo? OrcamentoTotal { get; init; }
+
+    /// <summary>O gasto no cartão no mês mais recente contra o limite que a pessoa definiu.</summary>
+    public OrcamentoDoGrupo? LimiteDoCartao { get; init; }
+
     /// <summary>Situação de cada recorrente no mês mais recente.</summary>
     public IReadOnlyList<Recorrente> Recorrentes { get; init; } = [];
 
@@ -55,6 +60,7 @@ public sealed class ConsultarHistorico(
         var definidas = definicoes is null ? [] : await definicoes.ListarAsync(cancelamento);
         var recorrentes = Recorrentes.Detectar(todas, regras, maisRecente, definidas);
         var limites = await orcamentos.ListarAsync(cancelamento);
+        var orcamento = Orcamento.Acompanhar(limites, todas, regras, maisRecente);
         return new HistoricoConsultado(
             meses,
             PainelDoMes.Montar(todas, regras),
@@ -63,7 +69,9 @@ public sealed class ConsultarHistorico(
             FaturaDoHistorico.Listar(guardadas, regras))
         {
             Saldos = await SaldosAsync(todas, cancelamento),
-            Orcamento = Orcamento.Acompanhar(limites, todas, regras, maisRecente),
+            Orcamento = orcamento,
+            OrcamentoTotal = Orcamento.Somar(orcamento),
+            LimiteDoCartao = Orcamento.DoCartao(limites, meses[^1].SaidasPorMeio),
             Recorrentes = recorrentes,
             Projecao = maisRecente.Contem(hoje) ? ProjecaoDoMes.Calcular(todas, recorrentes, hoje) : null,
             Ritmo = maisRecente.Contem(hoje) ? RitmoDosGastos.Calcular(todas, hoje) : null,

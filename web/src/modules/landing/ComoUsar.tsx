@@ -12,7 +12,7 @@ export function ComoUsar() {
     <Secao id="como-usar" titulo="Como funciona" descricao="Três passos, um minuto.">
       <ol className="grid gap-4 md:grid-cols-3">
         {passos.map((passo, indice) => (
-          <li key={passo.titulo} className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-6">
+          <li key={passo.titulo} className="flex flex-col gap-4 rounded-2xl bg-superficie p-6">
             <span className="flex items-center justify-between">
               <span className="grid size-10 place-items-center rounded-xl bg-primaria-suave text-primaria">
                 <passo.icone aria-hidden className="size-5" />

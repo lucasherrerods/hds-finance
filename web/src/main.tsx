@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { Abertura } from './app/Abertura'
 import { App } from './app/App'
 import { aplicarTema, temaInicial } from './shared'
-import '@fontsource-variable/inter'
+import '@fontsource-variable/geist'
 import './shared/styles/tokens.css'
 
 aplicarTema(temaInicial(window.matchMedia('(prefers-color-scheme: dark)').matches))

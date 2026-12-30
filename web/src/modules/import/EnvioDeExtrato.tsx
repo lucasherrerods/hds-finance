@@ -69,7 +69,7 @@ export function EnvioDeExtrato({ aoResumir }: Props) {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, height: 0 }}
-            className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:flex-row sm:items-center"
+            className="flex flex-col gap-4 rounded-2xl bg-superficie p-4 sm:flex-row sm:items-center"
           >
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primaria-suave text-primaria">
               <History aria-hidden className="size-5" />

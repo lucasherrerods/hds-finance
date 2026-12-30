@@ -12,7 +12,7 @@ const abas = [
   { chave: 'guardados', rotulo: 'Guardados' },
 ]
 
-const cartao = 'flex min-w-0 flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6'
+const cartao = 'flex min-w-0 flex-col gap-4 rounded-2xl bg-superficie p-4 sm:p-6'
 
 const porcento = (valor: number) => `${valor.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
 

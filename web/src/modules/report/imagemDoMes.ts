@@ -93,7 +93,7 @@ export async function desenharImagem(conteudo: ConteudoDaImagem): Promise<Blob |
   const direita = LARGURA - MARGEM
 
   function escrever(texto: string, x: number, y: number, tamanho: number, tom: string, peso = 400, alinhar: CanvasTextAlign = 'left', largura?: number) {
-    c!.font = `${peso} ${tamanho}px 'Inter Variable', system-ui, sans-serif`
+    c!.font = `${peso} ${tamanho}px 'Geist Variable', system-ui, sans-serif`
     c!.fillStyle = cor(tom)
     c!.textAlign = alinhar
     c!.fillText(texto, x, y, largura)

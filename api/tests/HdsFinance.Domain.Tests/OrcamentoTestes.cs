@@ -27,6 +27,29 @@ public class OrcamentoTestes
     }
 
     [Fact]
+    public void Soma_os_grupos_com_limite()
+    {
+        Orcamento.Somar(
+            [
+                new("Lazer", 100m, 150m, 150m, SituacaoDoOrcamento.Estourou),
+                new("Transporte", 300m, 50m, 16.7m, SituacaoDoOrcamento.Tranquilo),
+            ])
+            .Should().Be(new OrcamentoDoGrupo("Total", 400m, 200m, 50m, SituacaoDoOrcamento.Tranquilo));
+        Orcamento.Somar([]).Should().BeNull();
+    }
+
+    [Fact]
+    public void Compara_o_gasto_no_cartao_com_o_limite_dele()
+    {
+        var limites = new Dictionary<string, decimal> { [Orcamento.Cartao] = 1000m };
+
+        Orcamento.DoCartao(limites, new SaidasPorMeio(700m, 850m, 90m))
+            .Should().Be(new OrcamentoDoGrupo("Cartão", 1000m, 850m, 85m, SituacaoDoOrcamento.Atencao));
+        Orcamento.DoCartao(new Dictionary<string, decimal>(), new SaidasPorMeio(0m, 850m, 0m)).Should().BeNull();
+        Orcamento.Acompanhar(limites, [], Categorizador.Padrao, Novembro).Should().BeEmpty("o limite do cartão não é de um grupo");
+    }
+
+    [Fact]
     public void Aponta_so_os_grupos_que_pioraram()
     {
         static OrcamentoDoGrupo Grupo(string nome, SituacaoDoOrcamento situacao) => new(nome, 100m, 0m, 0m, situacao);

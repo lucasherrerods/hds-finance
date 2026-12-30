@@ -36,7 +36,7 @@ export function PlanosGuardados() {
       {lidos && lidos.planos.length > 0 && (
         <ul className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-6 lg:grid-cols-2">
           {lidos.planos.map((p) => (
-            <li key={p.id} aria-label={`Plano de ${formatarData(p.data)}`} className="flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
+            <li key={p.id} aria-label={`Plano de ${formatarData(p.data)}`} className="flex flex-col gap-4 rounded-2xl bg-superficie p-4 sm:p-6">
               <div className="flex items-center gap-4">
                 <h3 className="flex-1 font-semibold">{formatarData(p.data)}</h3>
                 <span className="font-semibold tabular-nums">{formatarMoeda(p.aporte)}</span>

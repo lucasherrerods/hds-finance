@@ -14,6 +14,9 @@ export type Historico = {
   grupos?: GrupoDeCategoria[]
   /** Só os grupos com limite, no mês mais recente. */
   orcamento?: Orcamento[]
+  /** A soma dos grupos com limite. */
+  orcamentoTotal?: Orcamento | null
+  limiteDoCartao?: Orcamento | null
   recorrentes?: Recorrente[]
   /** Só quando o mês mais recente é o de hoje. */
   projecao?: Projecao | null

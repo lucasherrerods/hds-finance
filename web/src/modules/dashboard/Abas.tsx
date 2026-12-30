@@ -40,7 +40,7 @@ export function Abas({ rotulo, abas, selecionada, aoSelecionar, idDoPainel }: Pr
   }
 
   return (
-    <div role="tablist" aria-label={rotulo} className="relative flex w-full overflow-x-auto rounded-full border border-borda bg-superficie p-1 [scrollbar-width:none] sm:w-fit sm:max-w-full">
+    <div role="tablist" aria-label={rotulo} className="relative flex w-full overflow-x-auto rounded-full bg-superficie p-1 [scrollbar-width:none] sm:w-fit sm:max-w-full">
       {abas.map((aba, indice) => {
         const ativa = aba.chave === selecionada
         return (

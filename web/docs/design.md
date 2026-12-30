@@ -55,15 +55,17 @@ Nenhuma regra é obrigatória: quebre qualquer uma quando houver um bom motivo. 
 
 | Assunto | Decisão | Onde fica |
 |---|---|---|
-| Cores (1, 2, 3) | Neutros frios, tingidos de azul, saturação HSB perto de 5%. A cor principal é azul (#1d4593 no claro, #5585e0 no escuro); verde e vermelho ficam para entrada e saída. Nunca uma cor solta no componente. | `src/shared/styles/tokens.css` |
+| Cores (1, 2, 3) | Neutros frios, tingidos de azul, saturação HSB perto de 5%. A cor principal é azul (#1d4593 no claro, #5585e0 no escuro); verde e vermelho ficam para entrada, saída e as etiquetas de situação; barras, ritmo e mapa de calor usam a cor principal. Nunca uma cor solta no componente. | `src/shared/styles/tokens.css` |
 | Gráficos (4) | Cinco cores com pelo menos 5 pontos de brilho HSB entre elas, em cada tema. | `--color-grafico-*` |
-| Profundidade (6, 7, 10, 11, 12) | Uma técnica só: superfície mais clara que o fundo, mais uma borda. Sem sombra em nenhum tema, nem brilho em volta de botão. | `bg-superficie` + `border-borda` |
+| Profundidade (6, 7, 10, 11, 12) | Uma técnica só: superfície mais clara que o fundo, sem borda e sem sombra, nos dois temas. Borda fica para botão, campo e o que abre por cima da tela (menu, lista, aviso, diálogo). | `bg-superficie` |
 | Cartão (14, 21) | `rounded-2xl` com `p-6`. Blocos dentro dele usam `rounded-xl` ou menos e `p-4`. | `Cartao`, `CartaoDeNumero` |
 | Espaço (18) | Escala de 4/8: `gap-2`, `gap-4`, `gap-6`, `gap-8`, `gap-12`. | classes do Tailwind |
 | Botão (28) | `px-6 py-3` no principal, `px-4 py-2` no pequeno. Um só botão preenchido por tela. | |
 | Ícone com texto (8) | `opacity-70` e menor que a linha (`size-4`). | |
 | Texto (24, 25, 26) | Corpo de 16px, até 60ch. Título com `tracking` negativo, rótulo em caixa alta com `tracking-wider`. | |
-| Fonte (27) | Só a Inter, hospedada no próprio site. | `@fontsource-variable/inter` |
+| Fonte (27) | Só a Geist, hospedada no próprio site. | `@fontsource-variable/geist` |
+| Dinheiro em destaque | Nos números grandes, os centavos são menores e mais claros. Em lista, tabela e frase, o valor vai inteiro e igual. | `Dinheiro` |
+| Situação | Etiqueta com fundo suave da mesma cor e o texto dizendo tudo: "Paga", "Aberta", "Vence sexta", "Estourou". | `Etiqueta` |
 | Peso visual (22) | Na linha: ícone e nome à esquerda, valor em negrito à direita. | listas e tabelas |
 | Conteúdo que importa (5) | Nome de categoria e valor em dinheiro nunca são cortados: o nome quebra a linha. Só a descrição longa pode ter reticências, com o texto inteiro no `title`. | `PrincipaisCategorias`, `ListaNoCelular` |
 | Diálogo | Um componente só, sobre o `dialog` nativo. | `Dialogo` |
@@ -104,9 +106,13 @@ O topo azul traz o total guardado e as abas; cada objetivo é um cartão com bar
 
 ## Investimentos e aporte
 
-"Onde está o dinheiro" é uma lista compacta: a classe com porcentagem e total, e embaixo os ativos em duas colunas no computador, do maior para o menor, 2 por classe, para não passar da altura da rosca. A rosca tem uma fatia por ativo, em tons da cor da classe, com um respiro entre elas; o ponto ao lado do ativo repete o tom, e passar por uma linha ou fatia mostra aquele ativo no meio. "Ver todos" abre a tela cheia, como o assistente: a rosca de um lado, todos os ativos do outro, com quanto custou e o lápis para corrigir. O rendimento vem sempre com sinal, reais e porcentagem (`Ganho`); quando a soma não cobre todos, a tela diz quantos. O código do ativo abre a página dele no Investidor10. Apagar a posição é só o ícone de lixeira, com nome para o leitor de tela.
+"Onde está o dinheiro" é uma lista compacta: a classe com porcentagem e total, e embaixo os ativos em duas colunas no computador, do maior para o menor, 2 por classe, para não passar da altura da rosca. A rosca tem uma fatia por ativo, em tons da cor da classe, com um respiro entre elas; o ponto ao lado do ativo repete o tom, e passar por uma linha ou fatia mostra aquele ativo no meio. "Ver todos" abre a tela cheia, como o assistente: a rosca de um lado, todos os ativos do outro, com quanto custou e o lápis para corrigir, que só aparece com o mouse na linha ou no foco do teclado (`aparece-no-hover`; em tela de toque, sem hover, ele fica à vista). O rendimento vem sempre com sinal, reais e porcentagem (`Ganho`); quando a soma não cobre todos, a tela diz quantos. O código do ativo abre a página dele no Investidor10. Apagar a posição é só o ícone de lixeira, com nome para o leitor de tela.
 
 "Planejar aporte" abre em tela cheia, como o assistente. Cada ativo tem a compra à direita e os campos embaixo; o campo que a pessoa prendeu ganha a borda primária e um "Soltar" escrito. O único botão preenchido é "Guardar plano". A explicação da IA fica ao lado no computador e no fim no celular.
+
+## Cartões
+
+Cada banco é um cartão desenhado, grafite nos dois temas (`grafite`, que troca os tokens como o `azul`), nas proporções de um cartão de verdade, com a logo e a última fatura. Nunca mostra número nem nome, porque o site não guarda nenhum dos dois. Ao lado fica o gasto do mês contra o limite que a pessoa escolheu; sem limite, o convite para definir um.
 
 ## Seletor e botão de apagar
 
@@ -122,7 +128,7 @@ A `Abertura` é a intro do site: a mesma animação, uma vez por aba, em qualque
 
 ## Grupos e cores
 
-Cada grupo de gasto tem a mesma cor no gráfico e na lista ao lado: os cinco maiores usam `corDoLugar`, e do sexto em diante é um neutro ("Demais"), para nenhuma cor se repetir. Texto em cima da cor usa `textoSobreOLugar`. Na tela Categorias, a linha do grupo é a própria barra, com um fundo de 20% da cor dele. No orçamento, verde é dentro do limite, amarelo é atenção e vermelho é estourado, sempre com a situação escrita.
+Cada grupo de gasto tem a mesma cor no gráfico e na lista ao lado: os cinco maiores usam `corDoLugar`, e do sexto em diante é um neutro ("Demais"), para nenhuma cor se repetir. Texto em cima da cor usa `textoSobreOLugar`. Na tela Categorias, a linha do grupo é a própria barra, com um fundo de 20% da cor dele. No orçamento, azul é dentro do limite, amarelo é atenção e vermelho é estourado, sempre com a situação escrita. Um meio arco (`Medidor`) soma os grupos com limite.
 
 ## No celular
 
@@ -155,7 +161,7 @@ Abaixo de 640px, o painel mostra o mesmo com menos peso:
 - [ ] Espaçamentos e tamanhos em uma escala (4/8)
 - [ ] Corpo ≥ 16px, linhas com ~70ch, no máximo 2 fontes
 - [ ] Botões com padding `y : x = 1 : 2`
-- [ ] Uma única técnica de profundidade: brilho e borda, sem sombras
+- [ ] Uma única técnica de profundidade: brilho, sem borda nem sombra em cartão
 - [ ] Nomes de categoria e valores aparecem inteiros no celular e no computador
 - [ ] Container vs. fundo: Δ de brilho ≤ 7% (claro) / ≤ 12% (escuro)
 - [ ] Raios aninhados: `interno = externo − gap`

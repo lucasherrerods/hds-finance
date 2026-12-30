@@ -18,7 +18,7 @@ export function EtapasDaImportacao() {
   }, [])
 
   return (
-    <ol aria-label="Andamento" aria-live="polite" className="flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
+    <ol aria-label="Andamento" aria-live="polite" className="flex flex-col gap-3 rounded-2xl bg-superficie p-4 sm:p-6">
       {etapas.map((etapa, i) => {
         const feita = i < atual
         const agora = i === atual

@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowUpRight, Clock, CreditCard, Equal, Eye, EyeOff, Hash, Search, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Fragment, useId, useState, type MouseEvent, type ReactNode } from 'react'
-import { BotaoDeApagar, Seletor, Dialogo, formatarData, formatarDiaEMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco, Interruptor, nomeDoBanco, useTelaPequena } from '../../shared'
+import { Dinheiro, BotaoDeApagar, Seletor, Dialogo, formatarData, formatarDiaEMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco, Interruptor, nomeDoBanco, useTelaPequena } from '../../shared'
 import type { GrupoDeCategoria, TransacaoCategorizada } from '../import'
 import { totaisFiltrados, type Totais } from './intervalo'
 import { IconeDaCategoria } from './IconeDaCategoria'
@@ -172,7 +172,7 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
       {!filtrada && nota}
 
       {/* No celular a lista fica direto no fundo, como no app do banco, e os nomes ganham a largura do card. */}
-      <section aria-label="Lista de transações" className="flex flex-col gap-2 sm:gap-4 sm:rounded-2xl sm:border sm:border-borda sm:bg-superficie sm:p-6">
+      <section aria-label="Lista de transações" className="flex flex-col gap-2 sm:gap-4 sm:rounded-2xl sm:bg-superficie sm:p-6">
         <label htmlFor={idDaBusca} className="relative w-full sm:max-w-80">
           <span className="sr-only">Buscar transações</span>
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 opacity-60" />
@@ -342,7 +342,7 @@ function Indicador({ rotulo, sufixo, soNoComputador = false, principal = false, 
         </span>
         <span className={`${principal ? 'text-4xl font-bold sm:text-5xl' : 'font-semibold sm:text-lg'} tracking-tight tabular-nums ${cor}`}>
           <motion.span key={String(children)} {...surgir} className="inline-block">
-            {children}
+            {principal ? <Dinheiro>{String(children)}</Dinheiro> : children}
           </motion.span>
         </span>
       </span>

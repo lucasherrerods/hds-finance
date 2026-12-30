@@ -31,7 +31,7 @@ export function OndeEstaODinheiro({ carteira, aoApagarPosicao, aoInformarCusto }
   const cabeTudo = classes.every((c) => ativos.filter((a) => a.classe === c.classe).length <= ATIVOS_POR_CLASSE)
 
   return (
-    <section aria-label="Onde está o dinheiro" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
+    <section aria-label="Onde está o dinheiro" className="flex min-w-0 flex-col gap-4 rounded-2xl bg-superficie p-4 sm:p-6">
       <div className="flex items-center justify-between gap-4">
         <h2 className="titulo-do-cartao">Onde está o dinheiro</h2>
         {valor && aoApagarPosicao && <BotaoDeApagar compacto rotulo="Apagar posição" aoClicar={aoApagarPosicao} />}
@@ -173,7 +173,7 @@ function LinhaDoAtivo({ ativo: a, total, comPosicao, completa, aoFocar, aoInform
       title={a.codigo ? a.nome : undefined}
       onPointerEnter={() => aoFocar(a.id)}
       onPointerLeave={() => aoFocar(null)}
-      className="flex flex-col gap-3 border-t border-borda py-2"
+      className="group flex flex-col gap-3 border-t border-borda py-2"
     >
       <div className="flex items-center justify-between gap-4">
         <span className="flex min-w-0 items-baseline gap-2">
@@ -214,7 +214,7 @@ function LinhaDoAtivo({ ativo: a, total, comPosicao, completa, aoFocar, aoInform
               title={`Corrigir ${oQueInformar}`}
               aria-expanded={editando}
               onClick={() => setEditando(!editando)}
-              className="grid size-10 shrink-0 place-items-center rounded-full text-texto-suave transition-colors hover:bg-superficie hover:text-texto"
+              className="grid size-10 shrink-0 place-items-center rounded-full text-texto-suave transition hover:bg-superficie hover:text-texto aparece-no-hover"
             >
               <Pencil aria-hidden className="size-4" />
             </button>

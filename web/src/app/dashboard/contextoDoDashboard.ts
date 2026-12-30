@@ -15,6 +15,8 @@ export type DadosDoDashboard = {
   saldos?: Saldo[]
   faturas?: Fatura[]
   orcamento?: Orcamento[]
+  orcamentoTotal?: Orcamento | null
+  limiteDoCartao?: Orcamento | null
   recorrentes?: Recorrente[]
   projecao?: Projecao | null
   grupos?: { nome: string }[]

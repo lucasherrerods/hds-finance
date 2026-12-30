@@ -75,7 +75,7 @@ export function PainelCarregando({ rotulo }: { rotulo: string }) {
 
 function CartaoVazio({ className }: { className: string }) {
   return (
-    <div className={`flex flex-col gap-4 overflow-hidden rounded-2xl border border-borda bg-superficie p-4 sm:p-6 ${className}`}>
+    <div className={`flex flex-col gap-4 overflow-hidden rounded-2xl bg-superficie p-4 sm:p-6 ${className}`}>
       <Esqueleto className="h-4 w-32 shrink-0" />
       <Esqueleto className="h-8 w-48 shrink-0" />
       <Esqueleto className="min-h-0 flex-1" />

@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ChartPie, Crown, Download, ShieldCheck, ArrowUpRight, Check, ChevronRight, Sparkles, Equal, HandCoins, Lightbulb, Sigma, Smartphone, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { ConexaoComBanco, apagarPosicao, informarCusto, AtalhoDoIphone, AvisosNoAparelho, ContasAPagar, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugerirAoImportar, SugestoesDeCategoria } from '../../modules/admin'
+import { AvisosDoBanco, ConexaoComBanco, LimiteDoCartao, apagarPosicao, informarCusto, AtalhoDoIphone, AvisosNoAparelho, ContasAPagar, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugerirAoImportar, SugestoesDeCategoria } from '../../modules/admin'
 import {
   Abas,
   AnaliseDoPeriodo,
@@ -26,7 +26,7 @@ import {
 import { PlanejarAporte } from '../../modules/contribution'
 import type { ResumoMensal } from '../../modules/import'
 import { BaixarRelatorio, CompartilharMes, CompartilharRetrospectiva } from '../../modules/report'
-import { BotaoDeApagar, formatarMes, formatarMesCurto, formatarMoeda, formatarMoedaComSinal, Revelar, Seletor, useTelaPequena } from '../../shared'
+import { BotaoDeApagar, Etiqueta, formatarMes, formatarMesCurto, formatarMoeda, formatarMoedaComSinal, Revelar, Seletor, useTelaPequena } from '../../shared'
 import { useDashboard } from './contextoDoDashboard'
 import { Avatar, CabecalhoDaSecao, CartaoDeNumero, GrupoDeNumeros, SemDados } from './partes'
 import { TopoDaVisaoGeral } from './TopoDaVisaoGeral'
@@ -39,7 +39,7 @@ export function VisaoGeral() {
   const { arquivos, dados, aoHistoricoMudar } = useDashboard()
   const ultimo = resumo.meses.at(-1)!
   const indicadores = indicadoresDoMes(resumo.meses)
-  const recorrentes = !arquivos && <RecorrentesDoMes recorrentes={dados.recorrentes ?? []} aoMudar={(mensagem) => aoHistoricoMudar?.(mensagem)} />
+  const recorrentes = !arquivos && <RecorrentesDoMes recorrentes={dados.recorrentes ?? []} mesCorrente={!!dados.projecao} aoMudar={(mensagem) => aoHistoricoMudar?.(mensagem)} />
   const saldo = resumo.saldos?.length ? <SaldoDaConta saldos={resumo.saldos} /> : resumo.saldo && <SaldoDaConta saldos={[resumo.saldo]} />
   const painel = resumo.painel && <PainelDoMes painel={resumo.painel} />
   const avisos = (
@@ -57,6 +57,7 @@ export function VisaoGeral() {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 lg:grid-cols-2">
           <OrcamentoDoMes
             orcamento={dados.orcamento ?? []}
+            total={dados.orcamentoTotal}
             grupos={(dados.grupos ?? []).map((g) => g.nome)}
             aoSalvar={(mensagem) => aoHistoricoMudar?.(mensagem)}
           />
@@ -79,7 +80,7 @@ export function VisaoGeral() {
         {saldo}
         {dados.projecao && <ContasAPagar recorrentes={dados.recorrentes ?? []} />}
       </Revelar>
-      {!arquivos && <ConexaoComBanco aoAtualizar={(mensagem) => aoHistoricoMudar?.(mensagem)} />}
+      {!arquivos && <AvisosDoBanco />}
       {painel}
       {avisos}
     </>
@@ -189,7 +190,7 @@ function TabelaDosMeses({ meses, edicao }: { meses: ResumoMensal[]; edicao?: Edi
   if (telaPequena) return <MesesNoCelular meses={meses} destaque={destaque} edicao={edicao} />
 
   return (
-    <section aria-label="Resumo por mês" className="overflow-x-auto rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
+    <section aria-label="Resumo por mês" className="overflow-x-auto rounded-2xl bg-superficie p-4 sm:p-6">
       <table className="w-full min-w-[40rem] text-left tabular-nums">
         <thead className="text-sm text-texto-suave">
           <tr>
@@ -282,11 +283,7 @@ function MesesNoCelular({ meses, destaque, edicao }: { meses: ResumoMensal[]; de
 
 function Selo({ tipo }: { tipo: 'melhor' | 'pior' }) {
   const melhor = tipo === 'melhor'
-  return (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${melhor ? 'bg-entrada/15 text-entrada' : 'bg-saida/15 text-saida'}`}>
-      {melhor ? '▲ melhor mês' : '▼ pior mês'}
-    </span>
-  )
+  return <Etiqueta tom={melhor ? 'bom' : 'ruim'}>{melhor ? '▲ melhor mês' : '▼ pior mês'}</Etiqueta>
 }
 
 /** Lê `?categoria=`, `?grupo=` e `?mes=AAAA-MM` da URL, que a aba Categorias manda ao clicar. */
@@ -419,7 +416,9 @@ export function Categorias() {
 
 /** Só na área admin: a demonstração não lê fatura. */
 export function CartaoDeCredito() {
-  const { faturas = [] } = useResumo()
+  const { dados, aoHistoricoMudar } = useDashboard()
+  const { faturas = [] } = dados
+  const mes = dados.meses.at(-1)!
 
   return (
     <>
@@ -432,7 +431,16 @@ export function CartaoDeCredito() {
       {faturas.length === 0 ? (
         <SemDados>Nenhuma fatura incluída. Use "Incluir extrato" e escolha o PDF da fatura do Inter, prints da fatura aberta ou o CSV da fatura do Nubank.</SemDados>
       ) : (
-        <FaturasDoCartao faturas={faturas} />
+        <FaturasDoCartao
+          faturas={faturas}
+          limite={
+            <LimiteDoCartao
+              limite={dados.limiteDoCartao}
+              mes={formatarMes(mes.ano, mes.mes).toLowerCase()}
+              aoSalvar={(mensagem) => aoHistoricoMudar?.(mensagem)}
+            />
+          }
+        />
       )}
     </>
   )
@@ -446,7 +454,7 @@ const itensDoPdf = [
   'Posição dos investimentos',
 ]
 
-const cartao = 'flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6'
+const cartao = 'flex flex-col gap-4 rounded-2xl bg-superficie p-4 sm:p-6'
 
 export function Relatorio() {
   const { dados, arquivos, ajustes, envioPorEmail } = useDashboard()
@@ -556,7 +564,7 @@ const ingresso = (desde: string) => {
 
 /** Só na conta: quem entrou, o que está guardado e o que a pessoa faz com os próprios dados. */
 export function Perfil() {
-  const { conta, dados } = useDashboard()
+  const { conta, dados, aoHistoricoMudar } = useDashboard()
   if (!conta) return null
 
   return (
@@ -568,10 +576,9 @@ export function Perfil() {
           <span className="flex items-center gap-2 text-2xl max-sm:justify-center font-semibold tracking-tight">
             {conta.nome}
             {conta.dono && (
-              <span className="flex items-center gap-1 rounded-full bg-primaria-suave px-2 py-0.5 text-xs font-medium text-primaria">
-                <Crown aria-hidden className="size-3" />
+              <Etiqueta tom="destaque" icone={Crown}>
                 Dono
-              </span>
+              </Etiqueta>
             )}
           </span>
           <span className="truncate text-texto-suave">{conta.email}</span>
@@ -585,7 +592,7 @@ export function Perfil() {
         <Link
           to="../retrospectiva"
           relative="path"
-          className="flex items-center gap-4 rounded-2xl border border-borda bg-superficie p-4 transition-colors hover:border-primaria/40 sm:p-6"
+          className="flex items-center gap-4 rounded-2xl bg-superficie p-4 transition-colors hover:bg-primaria-suave sm:p-6"
         >
           <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primaria-suave text-primaria">
             <Sparkles className="size-6" />
@@ -597,6 +604,8 @@ export function Perfil() {
           <ChevronRight aria-hidden className="size-5 shrink-0 opacity-60" />
         </Link>
       )}
+
+      <ConexaoComBanco className={cartao} aoAtualizar={(mensagem) => aoHistoricoMudar?.(mensagem)} />
 
       <AvisosNoAparelho className={cartao} />
 

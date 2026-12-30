@@ -42,7 +42,12 @@ builder.Logging.SetMinimumLevel(LogLevel.Warning);
 builder.Services.AdicionarNucleo(builder.Configuration);
 builder.Services.AdicionarAdmin(builder.Configuration);
 using var host = builder.Build();
-await host.Services.PrepararBancoAsync();
+// A conferência promete não gravar nada, e atualizar as tabelas também é gravar.
+if (args is not ["conferir-banco"])
+{
+    await host.Services.PrepararBancoAsync();
+}
+
 await using var escopo = host.Services.CreateAsyncScope();
 var servicos = escopo.ServiceProvider;
 

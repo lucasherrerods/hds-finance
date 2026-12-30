@@ -148,14 +148,6 @@ public sealed class AparelhoDaConta : IDoUsuario
     public DateTimeOffset CriadoEm { get; set; }
 }
 
-/// <summary>Um tipo de notificação que a conta não quer. Sem linha, está ligado.</summary>
-public sealed class AvisoDesligado : IDoUsuario
-{
-    public Guid UsuarioId { get; set; }
-
-    public TipoDeAviso Tipo { get; set; }
-}
-
 /// <summary>O dia do último aviso de cada tipo que já chegou.</summary>
 public sealed class AvisoEnviadoSalvo : IDoUsuario
 {
@@ -332,8 +324,6 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
 
     public DbSet<AparelhoDaConta> Aparelhos => Set<AparelhoDaConta>();
 
-    public DbSet<AvisoDesligado> AvisosDesligados => Set<AvisoDesligado>();
-
     public DbSet<AvisoEnviadoSalvo> AvisosEnviados => Set<AvisoEnviadoSalvo>();
 
     public DbSet<SincronizacaoDoBanco> Sincronizacoes => Set<SincronizacaoDoBanco>();
@@ -366,11 +356,6 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
         modelo.Entity<OrcamentoSalvo>().HasKey(o => new { o.UsuarioId, o.Grupo });
         modelo.Entity<RecorrenteSalvo>().HasKey(r => new { r.UsuarioId, r.Chave });
         modelo.Entity<AparelhoDaConta>().HasKey(a => new { a.UsuarioId, a.Endereco });
-        modelo.Entity<AvisoDesligado>(a =>
-        {
-            a.HasKey(x => new { x.UsuarioId, x.Tipo });
-            a.Property(x => x.Tipo).HasConversion<string>();
-        });
         modelo.Entity<AvisoEnviadoSalvo>(a =>
         {
             a.HasKey(x => new { x.UsuarioId, x.Tipo });
@@ -424,7 +409,6 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
         Filtrar<TokenDoAtalhoSalvo>(modelo);
         Filtrar<RecorrenteSalvo>(modelo);
         Filtrar<AparelhoDaConta>(modelo);
-        Filtrar<AvisoDesligado>(modelo);
         Filtrar<AvisoEnviadoSalvo>(modelo);
         Filtrar<SincronizacaoDoBanco>(modelo);
         Filtrar<ObjetivoSalvo>(modelo);

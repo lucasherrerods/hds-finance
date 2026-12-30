@@ -62,11 +62,9 @@ public class SincronizarBancoTestes
 
     private SincronizarBanco Sincronizar()
     {
-        var desligados = Substitute.For<IRepositorioDeAvisosDesligados>();
-        desligados.ListarAsync(Arg.Any<CancellationToken>()).Returns([]);
         var avisos = new AvisosDaConta(
             new NotificarAparelhos(_aparelhos, _canal, _tempo), _transacoes, Substitute.For<IRepositorioDeOrcamentos>(), Substitute.For<IRepositorioDeRecorrentes>(),
-            desligados, new AvisosEnviadosFalsos(), _registro, Categorizador.Padrao, _tempo);
+            new AvisosEnviadosFalsos(), _registro, Categorizador.Padrao, _tempo);
         return new SincronizarBanco(
             _banco, _banco, _transacoes, _registro, new ImportarFatura(Substitute.For<ILeitorDeFatura>(), _transacoes), _posicoes, new ClassificadorDeTipo(), avisos, _usuario, _tempo);
     }

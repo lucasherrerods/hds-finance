@@ -63,7 +63,6 @@ export function AvisoFlutuante({ aviso, aoFechar }: { aviso: Aviso | null; aoFec
           rotulo={pergunta.titulo}
           aoFechar={() => setPerguntaRespondida(aviso)}
           cabecalho={<h2 className="text-lg font-semibold">{pergunta.titulo}</h2>}
-          className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border"
         >
           <p className="text-texto-suave">{pergunta.texto}</p>
           <div className="flex flex-wrap justify-end gap-3">

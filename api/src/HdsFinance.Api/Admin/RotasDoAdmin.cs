@@ -71,7 +71,7 @@ public sealed record TransacaoExportadaJson(DateOnly Data, string Descricao, dec
 public sealed record DadosDaContaJson(
     UsuarioJson Usuario, IReadOnlyList<TransacaoExportadaJson> Transacoes, IReadOnlyDictionary<string, decimal> Orcamentos,
     IReadOnlyList<RecorrenteDefinida> Recorrentes, IReadOnlyList<CategoriaAprendida> CategoriasAprendidas,
-    IReadOnlyList<AparelhoExportadoJson> Aparelhos, IReadOnlyList<string> AvisosDesligados,
+    IReadOnlyList<AparelhoExportadoJson> Aparelhos,
     IReadOnlyList<ObjetivoJson> Objetivos, PreferenciasDaIa Preferencias, PosicaoExportadaJson? PosicaoNaB3, CustosDaCarteira Custos,
     ConfiguracaoDoAporte Aporte, IReadOnlyList<PlanoDeAporte> PlanosDeAporte);
 
@@ -117,7 +117,7 @@ public sealed record PerguntaDoAporteJson(PedidoDeAporte? Pedido, string? Pergun
 public sealed record AparelhoExportadoJson(string Endereco, DateTimeOffset Desde);
 
 /// <summary>A chave é nula quando o servidor não tem notificações. Os endereços dizem se este navegador já está ativo na conta.</summary>
-public sealed record NotificacoesJson(string? ChavePublica, IReadOnlyList<string> Aparelhos, IReadOnlyList<string> Desligados, bool ComBanco);
+public sealed record NotificacoesJson(string? ChavePublica, IReadOnlyList<string> Aparelhos);
 
 public sealed record TesteDeAvisoJson(bool Recebido);
 
@@ -125,9 +125,6 @@ public sealed record TesteDeAvisoJson(bool Recebido);
 public sealed record BancoJson(bool Ligada, DateTimeOffset? SucessoEm = null, DateTimeOffset? BancoLidoEm = null, DateTimeOffset? VenceEm = null, string? Problema = null, DateOnly? FaturaQueNaoFechou = null);
 
 public sealed record SincronizacaoJson(int Novas, bool MuitoRecente);
-
-/// <summary>Tipo é Limite, Dia, Semana ou Fechamento.</summary>
-public sealed record AvisoLigadoJson(string? Tipo, bool Ligado);
 
 public sealed record AparelhoJson(string? Endereco, string? ChavePublica, string? Segredo);
 
@@ -261,7 +258,6 @@ public static class RotasDoAdmin
         protegidas.MapDelete("/atalho/tokens/{id:int}", RevogarTokenAsync);
         protegidas.MapGet("/notificacoes", NotificacoesAsync);
         protegidas.MapPost("/notificacoes/ativar", AtivarNotificacoesAsync);
-        protegidas.MapPut("/notificacoes/avisos", LigarAvisoAsync);
         protegidas.MapPost("/notificacoes/testar", async (NotificarAparelhos notificar, CancellationToken cancelamento) =>
             Results.Ok(new TesteDeAvisoJson(await notificar.TestarAsync(cancelamento))));
         protegidas.MapGet("/banco", async (SincronizarBanco sincronizar, CancellationToken cancelamento) =>
@@ -428,7 +424,6 @@ public static class RotasDoAdmin
                     .Select(t => new TransacaoExportadaJson(t.Data, t.Descricao, t.Valor, t.Tipo.ToString(), t.Categoria, t.Oculta, t.Banco.ToString())).ToList(), dados.Orcamentos,
                     dados.Recorrentes, dados.CategoriasAprendidas,
                     dados.Aparelhos.Select(a => new AparelhoExportadoJson(a.Aparelho.Endereco, a.CriadoEm)).ToList(),
-                    Nomes(dados.AvisosDesligados),
                     dados.Objetivos.Select(o => ObjetivoJsonDe(o, tempo)).ToList(), dados.Preferencias,
                     dados.PosicaoNaB3 is { } p ? new PosicaoExportadaJson(p.Data, p.Ativos.Select(JsonDoResumo.De).ToList()) : null,
                     dados.Custos, dados.Aporte, dados.PlanosDeAporte),
@@ -536,10 +531,8 @@ public static class RotasDoAdmin
         }
     }
 
-    private static async Task<IResult> NotificacoesAsync(
-        NotificarAparelhos notificar, IRepositorioDeAvisosDesligados desligados, SincronizarBanco sincronizar, CancellationToken cancelamento) =>
-        Results.Ok(new NotificacoesJson(
-            notificar.ChavePublica, await notificar.EnderecosAsync(cancelamento), Nomes(await desligados.ListarAsync(cancelamento)), sincronizar.Ligada));
+    private static async Task<IResult> NotificacoesAsync(NotificarAparelhos notificar, CancellationToken cancelamento) =>
+        Results.Ok(new NotificacoesJson(notificar.ChavePublica, await notificar.EnderecosAsync(cancelamento)));
 
     private static BancoJson BancoDe(bool ligada, EstadoDoBanco? e) =>
         new(ligada, e?.SucessoEm, e?.BancoLidoEm, e?.VenceEm, e?.Problema?.ToString(), e?.FaturaQueNaoFechou);
@@ -568,20 +561,6 @@ public static class RotasDoAdmin
                 statusCode: StatusCodes.Status502BadGateway),
             _ => Results.Problem(title: "Conexão com o banco desligada", statusCode: StatusCodes.Status404NotFound),
         };
-    }
-
-    private static List<string> Nomes(IEnumerable<TipoDeAviso> tipos) => tipos.Select(t => t.ToString()).ToList();
-
-    private static async Task<IResult> LigarAvisoAsync(
-        AvisoLigadoJson pedido, IRepositorioDeAvisosDesligados desligados, CancellationToken cancelamento)
-    {
-        if (!Enum.TryParse<TipoDeAviso>(pedido.Tipo, out var tipo) || tipo.ToString() != pedido.Tipo)
-        {
-            return Results.Problem(title: "Aviso desconhecido", statusCode: StatusCodes.Status400BadRequest);
-        }
-
-        await desligados.DefinirAsync(tipo, pedido.Ligado, cancelamento);
-        return Results.NoContent();
     }
 
     private static async Task<IResult> AtivarNotificacoesAsync(AparelhoJson pedido, NotificarAparelhos notificar, CancellationToken cancelamento) =>

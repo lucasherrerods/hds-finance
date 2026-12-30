@@ -68,7 +68,7 @@ Nenhuma regra é obrigatória: quebre qualquer uma quando houver um bom motivo. 
 | Situação | Etiqueta com fundo suave da mesma cor e o texto dizendo tudo: "Paga", "Aberta", "Vence sexta", "Estourou". | `Etiqueta` |
 | Peso visual (22) | Na linha: ícone e nome à esquerda, valor em negrito à direita. | listas e tabelas |
 | Conteúdo que importa (5) | Nome de categoria e valor em dinheiro nunca são cortados: o nome quebra a linha. Só a descrição longa pode ter reticências, com o texto inteiro no `title`. | `PrincipaisCategorias`, `ListaNoCelular` |
-| Diálogo | Um componente só, sobre o `dialog` nativo. | `Dialogo` |
+| Diálogo | Um componente só, sobre o `dialog` nativo: uma folha presa na borda de baixo, com alça para arrastar, igual no celular e no computador (lá, centrada e com largura máxima). Nada de modal no meio da tela, de lado ou em tela cheia. | `Dialogo` |
 
 As regras 1, 2, 4, 6, 7, 9 e 11 são conferidas por `src/shared/styles/tokens.test.ts`. O PDF usa as mesmas cores, em `CoresDoRelatorio.cs`.
 
@@ -98,7 +98,7 @@ Abas que não cabem no celular ganham um rótulo curto ("12 meses", "Tudo"), par
 
 ## Assistente
 
-Abre em tela cheia (`Dialogo` com `telaCheia`), com o cabeçalho no azul do topo. No computador, "Analisar" e as perguntas frequentes ficam numa coluna ao lado da conversa; no celular, aparecem na tela vazia e depois viram uma fileira em cima do campo. Nada é enviado à IA ao abrir. Lista de valores vem num cartão embaixo do balão, nunca só no texto.
+Abre na folha alta (`Dialogo` com `alta`), como todos os investimentos e o planejador de aporte. No computador, "Analisar" e as perguntas frequentes ficam numa coluna ao lado da conversa; no celular, aparecem na tela vazia e depois viram uma fileira em cima do campo. Nada é enviado à IA ao abrir. Lista de valores vem num cartão embaixo do balão, nunca só no texto.
 
 ## Objetivos
 
@@ -106,9 +106,9 @@ O topo azul traz o total guardado e as abas; cada objetivo é um cartão com bar
 
 ## Investimentos e aporte
 
-"Onde está o dinheiro" é uma lista compacta: a classe com porcentagem e total, e embaixo os ativos em duas colunas no computador, do maior para o menor, 2 por classe, para não passar da altura da rosca. A rosca tem uma fatia por ativo, em tons da cor da classe, com um respiro entre elas; o ponto ao lado do ativo repete o tom, e passar por uma linha ou fatia mostra aquele ativo no meio. "Ver todos" abre a tela cheia, como o assistente: a rosca de um lado, todos os ativos do outro, com quanto custou e o lápis para corrigir, que só aparece com o mouse na linha ou no foco do teclado (`aparece-no-hover`; em tela de toque, sem hover, ele fica à vista). O rendimento vem sempre com sinal, reais e porcentagem (`Ganho`); quando a soma não cobre todos, a tela diz quantos. O código do ativo abre a página dele no Investidor10. Apagar a posição é só o ícone de lixeira, com nome para o leitor de tela.
+"Onde está o dinheiro" é uma lista compacta: a classe com porcentagem e total, e embaixo os ativos em duas colunas no computador, do maior para o menor, 2 por classe, para não passar da altura da rosca. A rosca tem uma fatia por ativo, em tons da cor da classe, com um respiro entre elas; o ponto ao lado do ativo repete o tom, e passar por uma linha ou fatia mostra aquele ativo no meio. "Ver todos" abre a folha alta, como o assistente: a rosca de um lado, todos os ativos do outro, com quanto custou e o lápis para corrigir, que só aparece com o mouse na linha ou no foco do teclado (`aparece-no-hover`; em tela de toque, sem hover, ele fica à vista). O rendimento vem sempre com sinal, reais e porcentagem (`Ganho`); quando a soma não cobre todos, a tela diz quantos. O código do ativo abre a página dele no Investidor10. Apagar a posição é só o ícone de lixeira, com nome para o leitor de tela.
 
-"Planejar aporte" abre em tela cheia, como o assistente. Cada ativo tem a compra à direita e os campos embaixo; o campo que a pessoa prendeu ganha a borda primária e um "Soltar" escrito. O único botão preenchido é "Guardar plano". A explicação da IA fica ao lado no computador e no fim no celular.
+"Planejar aporte" abre na folha alta, como o assistente. Cada ativo tem a compra à direita e os campos embaixo; o campo que a pessoa prendeu ganha a borda primária e um "Soltar" escrito. O único botão preenchido é "Guardar plano". A explicação da IA fica ao lado no computador e no fim no celular.
 
 ## Cartões
 

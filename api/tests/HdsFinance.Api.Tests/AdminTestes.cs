@@ -839,7 +839,7 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         (await ana.PostAsJsonAsync("/admin/notificacoes/ativar", celular with { endereco = "http://interno" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await ana.PostAsJsonAsync("/admin/notificacoes/ativar", celular)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        (await ana.GetStringAsync("/admin/notificacoes")).Should().Be("""{"chavePublica":"chave-publica","aparelhos":["https://push.exemplo/ana"],"desligados":[],"comBanco":false}""");
+        (await ana.GetStringAsync("/admin/notificacoes")).Should().Be("""{"chavePublica":"chave-publica","aparelhos":["https://push.exemplo/ana"]}""");
         (await beto.GetStringAsync("/admin/notificacoes")).Should().Contain("\"aparelhos\":[]");
         (await ana.GetStringAsync("/admin/conta/dados")).Should().Contain("https://push.exemplo/ana").And.NotContain("segredo");
 
@@ -890,10 +890,6 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         (await ClienteDoAtalho(token).PostAsync("/admin/atalho/resumo-diario", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         _push.Enviados.Should().ContainSingle().Which.Endereco.Should().Be("https://push.exemplo/dono");
 
-        (await dono.PutAsJsonAsync("/admin/notificacoes/avisos", new { tipo = "Dia", ligado = false })).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await dono.PutAsJsonAsync("/admin/notificacoes/avisos", new { tipo = "1", ligado = false })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await dono.GetStringAsync("/admin/notificacoes")).Should().Contain("\"desligados\":[\"Dia\"]");
-        (await dono.GetStringAsync("/admin/conta/dados")).Should().Contain("\"avisosDesligados\":[\"Dia\"]");
         await ClienteDoAtalho(token).PostAsync("/admin/atalho/resumo-diario", null);
         _push.Enviados.Should().ContainSingle();
     }

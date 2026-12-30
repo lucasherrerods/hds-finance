@@ -116,19 +116,6 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.ToTable("AtivosNaB3");
                 });
 
-            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.AvisoDesligado", b =>
-                {
-                    b.Property<Guid>("UsuarioId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Tipo")
-                        .HasColumnType("text");
-
-                    b.HasKey("UsuarioId", "Tipo");
-
-                    b.ToTable("AvisosDesligados");
-                });
-
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.AvisoEnviadoSalvo", b =>
                 {
                     b.Property<Guid>("UsuarioId")

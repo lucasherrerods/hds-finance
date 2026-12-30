@@ -1,31 +1,32 @@
 import { X } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion, useDragControls, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+
+const larguras = { lg: 'sm:max-w-lg', xl: 'sm:max-w-xl', '2xl': 'sm:max-w-2xl', '4xl': 'sm:max-w-4xl', '6xl': 'sm:max-w-6xl' }
+
+export type LarguraDoDialogo = keyof typeof larguras
 
 type Props = {
   rotulo: string
   aoFechar: () => void
   cabecalho: ReactNode
   children: ReactNode
-  className: string
-  /** "lado" entra deslizando da direita, como painel; "centro" cresce de leve no meio da tela; "baixo" sobe como folha de celular. */
-  entrada?: 'centro' | 'lado' | 'baixo'
-  /** Ocupa a janela inteira, com o cabeçalho no azul do topo; quem está dentro cuida da própria rolagem. */
-  telaCheia?: boolean
+  /** Do sm em diante; no celular ocupa a largura toda. */
+  largura?: LarguraDoDialogo
+  /** Quase a altura da janela, para conteúdo que muda de tamanho ou tem colunas; quem está dentro cuida da própria rolagem. */
+  alta?: boolean
 }
 
-const movimentos = {
-  centro: { fechado: { opacity: 0, scale: 0.96, y: 12 }, aberto: { opacity: 1, scale: 1, y: 0 } },
-  lado: { fechado: { opacity: 0, x: 48 }, aberto: { opacity: 1, x: 0 } },
-  baixo: { fechado: { opacity: 0, y: 64 }, aberto: { opacity: 1, y: 0 } },
-}
+const fechado = { y: '100%' }
+const ARRASTO_QUE_FECHA = 96
+const VELOCIDADE_QUE_FECHA = 500
 
-/** Abre ao ser montado. O dialog nativo cuida do foco; Esc, o botão e o clique fora fecham com a animação de saída. */
-export function Dialogo({ rotulo, aoFechar, cabecalho, children, className, entrada = 'centro', telaCheia = false }: Props) {
+/** O modal do site: uma folha que sobe presa na borda de baixo, no celular e no computador. Esc, o botão, o clique fora e arrastar a alça fecham. */
+export function Dialogo({ rotulo, aoFechar, cabecalho, children, largura = 'lg', alta = false }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null)
   const [fechando, setFechando] = useState(false)
   const semMovimento = useReducedMotion()
-  const { fechado, aberto } = movimentos[entrada]
+  const arrasto = useDragControls()
 
   useEffect(() => {
     const atual = dialogo.current
@@ -51,25 +52,44 @@ export function Dialogo({ rotulo, aoFechar, cabecalho, children, className, entr
         fechar()
       }}
       onClick={(e) => e.target === e.currentTarget && fechar()}
+      drag="y"
+      dragListener={false}
+      dragControls={arrasto}
+      dragConstraints={{ top: 0, bottom: 0 }}
+      dragElastic={{ top: 0, bottom: 1 }}
+      onDragEnd={(_, { offset, velocity }) => (offset.y > ARRASTO_QUE_FECHA || velocity.y > VELOCIDADE_QUE_FECHA) && fechar()}
       initial={fechado}
-      animate={fechando ? fechado : aberto}
-      transition={{ type: 'spring', duration: fechando ? 0.2 : 0.35, bounce: fechando ? 0 : 0.15 }}
+      animate={fechando ? fechado : { y: 0 }}
+      transition={{ type: 'spring', duration: fechando ? 0.25 : 0.4, bounce: 0 }}
       onAnimationComplete={() => fechando && dialogo.current?.close()}
-      className={`overscroll-contain border-borda text-texto backdrop:bg-fundo/50 ${telaCheia ? 'm-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-fundo' : 'overflow-y-auto bg-superficie'} ${className}`}
+      className={`mx-auto mt-auto mb-0 w-full max-w-none overflow-hidden rounded-t-2xl border-t border-borda text-left text-base text-texto backdrop:bg-fundo/60 sm:border-x ${larguras[largura]} ${alta ? 'h-[92dvh] max-h-none bg-fundo' : 'max-h-[90dvh] bg-superficie'}`}
     >
-      <div className={telaCheia ? 'flex h-full flex-col' : 'flex min-h-full flex-col gap-4 p-4 sm:gap-6 sm:p-6'}>
-        <header className={`flex items-center gap-4 ${telaCheia ? 'azul shrink-0 px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 sm:px-6' : ''}`}>
+      <div className={`flex flex-col ${alta ? 'h-full' : 'max-h-[90dvh]'}`}>
+        <div
+          aria-hidden
+          onPointerDown={(e) => arrasto.start(e)}
+          className="flex shrink-0 cursor-grab touch-none justify-center bg-superficie pt-3 pb-1 active:cursor-grabbing"
+        >
+          <span className="h-1 w-10 rounded-full bg-texto-suave/40" />
+        </div>
+        <header className={`flex shrink-0 items-center gap-4 bg-superficie px-4 pb-3 sm:px-6 ${alta ? 'border-b border-borda' : ''}`}>
           {cabecalho}
           <button
             type="button"
             aria-label="Fechar"
             onClick={fechar}
-            className="ml-auto grid size-10 shrink-0 place-items-center rounded-full text-texto-suave transition-colors hover:bg-fundo hover:text-texto"
+            className="-mr-2 ml-auto grid size-10 shrink-0 place-items-center rounded-full text-texto-suave transition-colors hover:bg-fundo hover:text-texto"
           >
             <X aria-hidden className="size-5" />
           </button>
         </header>
-        {children}
+        {alta ? (
+          children
+        ) : (
+          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-1 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:gap-6 sm:px-6">
+            {children}
+          </div>
+        )}
       </div>
     </motion.dialog>
   )

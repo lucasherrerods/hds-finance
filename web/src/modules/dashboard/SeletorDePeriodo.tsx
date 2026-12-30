@@ -1,7 +1,7 @@
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useRef, useState } from 'react'
-import { formatarData, formatarMes } from '../../shared'
+import { Dialogo, formatarData, formatarMes, useTelaPequena } from '../../shared'
 import { dentroDo, rotuloDoIntervalo, semanasDoMes, type Atalho, type Intervalo } from './intervalo'
 
 export type Escolha = { intervalo: Intervalo; rotulo: string }
@@ -24,6 +24,7 @@ export function SeletorDePeriodo({ escolha, atalhos, aoAplicar }: Props) {
   const [vista, setVista] = useState(() => mesSeguinte(mesDe(escolha.intervalo.fim), -1))
   const caixa = useRef<HTMLDivElement>(null)
   const idDoPainel = useId()
+  const telaPequena = useTelaPequena()
 
   useEffect(() => {
     if (!aberto) return
@@ -64,6 +65,63 @@ export function SeletorDePeriodo({ escolha, atalhos, aoAplicar }: Props) {
     setVista(mesSeguinte(mesDe(atalho.intervalo.fim), -1))
   }
 
+  const conteudo = (
+    <>
+      <div className="flex flex-col md:flex-row">
+        <ul aria-label="Atalhos" className="flex gap-2 overflow-x-auto border-b border-borda p-4 max-sm:pt-0 [scrollbar-width:none] md:w-44 md:shrink-0 md:flex-col md:gap-1 md:border-r md:border-b-0">
+          {atalhos.map((a) => {
+            const ativo = rascunho.rotulo === a.rotulo
+            return (
+              <li key={a.chave} className="shrink-0">
+                <button
+                  type="button"
+                  aria-pressed={ativo}
+                  onClick={() => escolherAtalho(a)}
+                  className={`w-full rounded-lg px-4 py-2 text-left text-sm whitespace-nowrap transition-colors max-md:rounded-full max-md:border max-md:border-borda ${
+                    ativo ? 'bg-fundo font-medium text-texto' : 'text-texto-suave hover:bg-fundo hover:text-texto'
+                  }`}
+                >
+                  {a.rotulo}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
+          <span className="text-sm text-texto-suave">Ou escolha um período no calendário</span>
+          <div className="grid gap-6 sm:grid-cols-2">
+            {[vista, mesSeguinte(vista, 1)].map((m, i) => (
+              <Mes
+                key={`${m.ano}-${m.mes}`}
+                {...m}
+                intervalo={rascunho.intervalo}
+                anterior={() => setVista(mesSeguinte(vista, -1))}
+                seguinte={i === 1 ? () => setVista(mesSeguinte(vista, 1)) : undefined}
+                escondidoNoCelular={i === 0}
+                aoEscolher={escolherDia}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-4 border-t border-borda p-4">
+        <span className="truncate text-sm text-texto-suave">{rascunho.rotulo}</span>
+        <button
+          type="button"
+          disabled={pontaAberta}
+          onClick={() => {
+            aoAplicar(rascunho)
+            setAberto(false)
+          }}
+          className="flex shrink-0 items-center gap-2 rounded-full bg-primaria px-4 py-2 font-semibold text-primaria-texto transition-opacity disabled:opacity-50"
+        >
+          <Check aria-hidden className="size-4" />
+          Aplicar
+        </button>
+      </div>
+    </>
+  )
+
   return (
     <div ref={caixa} className="relative min-w-0">
       <button
@@ -72,7 +130,7 @@ export function SeletorDePeriodo({ escolha, atalhos, aoAplicar }: Props) {
         aria-controls={idDoPainel}
         aria-label={`Período: ${escolha.rotulo}`}
         onClick={abrir}
-        className="flex h-10 w-full items-center gap-2 rounded-full border border-borda bg-fundo pr-4 pl-4 text-texto transition-colors hover:border-primaria/40 lg:w-auto lg:min-w-56"
+        className="flex h-10 w-full items-center gap-2 rounded-full border border-borda bg-fundo px-4 text-texto transition-colors hover:border-primaria/40 max-lg:border-transparent max-lg:bg-topo-claro max-lg:text-sobre-topo lg:w-auto lg:min-w-56"
       >
         <CalendarDays aria-hidden className="size-4 opacity-70" />
         <span className="truncate">{escolha.rotulo}</span>
@@ -80,7 +138,7 @@ export function SeletorDePeriodo({ escolha, atalhos, aoAplicar }: Props) {
       </button>
 
       <AnimatePresence>
-        {aberto && (
+        {aberto && !telaPequena && (
           <motion.div
             id={idDoPainel}
             role="dialog"
@@ -91,61 +149,15 @@ export function SeletorDePeriodo({ escolha, atalhos, aoAplicar }: Props) {
             transition={{ duration: 0.18 }}
             className="absolute top-12 left-0 z-30 flex w-[min(42rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-borda bg-superficie"
           >
-            <div className="flex flex-col md:flex-row">
-              <ul aria-label="Atalhos" className="flex gap-2 overflow-x-auto border-b border-borda p-4 [scrollbar-width:none] md:w-44 md:shrink-0 md:flex-col md:gap-1 md:border-r md:border-b-0">
-                {atalhos.map((a) => {
-                  const ativo = rascunho.rotulo === a.rotulo
-                  return (
-                    <li key={a.chave} className="shrink-0">
-                      <button
-                        type="button"
-                        aria-pressed={ativo}
-                        onClick={() => escolherAtalho(a)}
-                        className={`w-full rounded-lg px-4 py-2 text-left text-sm whitespace-nowrap transition-colors ${
-                          ativo ? 'bg-fundo font-medium text-texto' : 'text-texto-suave hover:bg-fundo hover:text-texto'
-                        }`}
-                      >
-                        {a.rotulo}
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-              <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
-                <span className="text-sm text-texto-suave">Ou escolha um período no calendário</span>
-                <div className="grid gap-6 sm:grid-cols-2">
-                  {[vista, mesSeguinte(vista, 1)].map((m, i) => (
-                    <Mes
-                      key={`${m.ano}-${m.mes}`}
-                      {...m}
-                      intervalo={rascunho.intervalo}
-                      anterior={() => setVista(mesSeguinte(vista, -1))}
-                      seguinte={i === 1 ? () => setVista(mesSeguinte(vista, 1)) : undefined}
-                      escondidoNoCelular={i === 0}
-                      aoEscolher={escolherDia}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center justify-between gap-4 border-t border-borda p-4">
-              <span className="truncate text-sm text-texto-suave">{rascunho.rotulo}</span>
-              <button
-                type="button"
-                disabled={pontaAberta}
-                onClick={() => {
-                  aoAplicar(rascunho)
-                  setAberto(false)
-                }}
-                className="flex shrink-0 items-center gap-2 rounded-full bg-primaria px-4 py-2 font-semibold text-primaria-texto transition-opacity disabled:opacity-50"
-              >
-                <Check aria-hidden className="size-4" />
-                Aplicar
-              </button>
-            </div>
+            {conteudo}
           </motion.div>
         )}
       </AnimatePresence>
+      {aberto && telaPequena && (
+        <Dialogo rotulo="Escolher período" aoFechar={() => setAberto(false)} cabecalho={<h2 className="text-xl font-semibold tracking-tight">Período</h2>}>
+          <div className="-mx-4 -mb-4">{conteudo}</div>
+        </Dialogo>
+      )}
     </div>
   )
 }

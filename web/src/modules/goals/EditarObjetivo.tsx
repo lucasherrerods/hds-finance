@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
-import { BotaoDeApagar, CaixaDeMarcar, Dialogo, folhaNoCelular, formatarData, formatarMoeda, lerValor, valorParaCampo } from '../../shared'
+import { BotaoDeApagar, CaixaDeMarcar, Dialogo, formatarData, formatarMoeda, lerValor, valorParaCampo, type LarguraDoDialogo } from '../../shared'
 import { Abas } from '../dashboard'
 import { apagarObjetivo, buscarVinculos, guardarNoObjetivo, salvarObjetivo, type Objetivo, type TipoDeObjetivo, type Vinculos } from './api'
 import { tiposDeObjetivo } from './CartaoDoObjetivo'
@@ -10,13 +10,12 @@ const principal = 'min-h-11 rounded-full bg-primaria px-6 font-semibold text-pri
 
 type Props = { aoFechar: () => void; /** Já salvou: a tela busca a lista de novo e mostra a frase. */ aoSalvar: (mensagem: string) => void }
 
-function Folha({ titulo, aoFechar, largura = 'sm:max-w-lg', children }: { titulo: string; aoFechar: () => void; largura?: Parameters<typeof folhaNoCelular>[0]; children: ReactNode }) {
+function Folha({ titulo, aoFechar, largura, children }: { titulo: string; aoFechar: () => void; largura?: LarguraDoDialogo; children: ReactNode }) {
   return (
     <Dialogo
       rotulo={titulo}
       aoFechar={aoFechar}
-      entrada="baixo"
-      className={folhaNoCelular(largura)}
+      largura={largura}
       cabecalho={<h2 className="text-lg font-semibold tracking-tight">{titulo}</h2>}
     >
       {children}
@@ -109,7 +108,7 @@ export function EditarObjetivo({ objetivo, aoFechar, aoSalvar }: Props & { objet
   }
 
   return (
-    <Folha titulo={objetivo ? 'Editar objetivo' : 'Novo objetivo'} aoFechar={aoFechar} largura="sm:max-w-2xl">
+    <Folha titulo={objetivo ? 'Editar objetivo' : 'Novo objetivo'} aoFechar={aoFechar} largura="2xl">
       <form onSubmit={(e) => void salvar(e)} className="flex flex-col gap-6">
         <Abas
           rotulo="Partes do objetivo"

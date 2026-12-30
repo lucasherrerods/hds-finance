@@ -617,6 +617,9 @@ export function Perfil() {
           <span className="flex flex-col gap-1">
             <h2 className="text-lg font-semibold">Seus dados</h2>
             <span className="text-texto-suave">Do Google, guardamos só o seu nome, e-mail e foto. O histórico é só seu e sai daqui quando você quiser.</span>
+            <Link to="/privacidade" className="w-fit font-medium text-primaria hover:underline">
+              Política de Privacidade
+            </Link>
           </span>
         </span>
         <div className="flex flex-col gap-3 border-t border-borda pt-4 sm:flex-row sm:items-center sm:justify-between">

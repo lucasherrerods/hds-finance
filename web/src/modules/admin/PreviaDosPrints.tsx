@@ -1,6 +1,6 @@
 import { Images, Pencil, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { CaixaDeMarcar, Dialogo, folhaNoCelular, formatarData, formatarMoeda } from '../../shared'
+import { CaixaDeMarcar, Dialogo, formatarData, formatarMoeda } from '../../shared'
 import { registrarFaturaAberta } from './api'
 import { juntarPrints, lerValor, type CompraLida } from './comprasDosPrints'
 import { lerImagens } from './lerImagem'
@@ -88,8 +88,7 @@ export function PreviaDosPrints({ imagens, aoGuardar, aoFechar }: Props) {
     <Dialogo
       rotulo="Fatura aberta"
       aoFechar={aoFechar}
-      entrada="baixo"
-      className={`text-left text-base ${folhaNoCelular('sm:max-w-2xl')}`}
+      largura="2xl"
       cabecalho={
         <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
           <Images aria-hidden className="size-5 text-primaria" />

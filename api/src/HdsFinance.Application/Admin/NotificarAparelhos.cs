@@ -8,7 +8,6 @@ public sealed record AparelhoSalvo(Aparelho Aparelho, DateTimeOffset CriadoEm);
 /// <summary>O que aparece na tela bloqueada: nunca traz valores. A página é a que abre ao tocar.</summary>
 public sealed record Aviso(string Titulo, string Texto, string Pagina);
 
-/// <summary>Cada tipo pode ser desligado pela conta, e vale para todos os aparelhos dela.</summary>
 public enum TipoDeAviso
 {
     Limite,
@@ -19,6 +18,9 @@ public enum TipoDeAviso
 
     /// <summary>A conexão com o banco parou e só a pessoa resolve.</summary>
     Banco,
+
+    /// <summary>A fatura fechada está para vencer sem pagamento na conta.</summary>
+    Fatura,
 }
 
 /// <summary>O dia a que se refere o último aviso de um tipo que já saiu.</summary>
@@ -30,14 +32,6 @@ public interface IRegistroDeAvisos
     Task<IReadOnlyList<AvisoEnviado>> ListarAsync(CancellationToken cancelamento = default);
 
     Task MarcarAsync(AvisoEnviado aviso, CancellationToken cancelamento = default);
-}
-
-/// <summary>Porta: os avisos que a conta não quer. Começam todos ligados.</summary>
-public interface IRepositorioDeAvisosDesligados
-{
-    Task<IReadOnlyList<TipoDeAviso>> ListarAsync(CancellationToken cancelamento = default);
-
-    Task DefinirAsync(TipoDeAviso tipo, bool ligado, CancellationToken cancelamento = default);
 }
 
 public enum EntregaDoAviso

@@ -3,13 +3,12 @@ using HdsFinance.Domain;
 
 namespace HdsFinance.Application.Admin;
 
-/// <summary>Quando a conta é avisada no celular: um limite perto do fim ou estourado, a manhã, o dia, a semana que passou e o mês fechado.</summary>
+/// <summary>Quando a conta é avisada no celular: um limite perto do fim ou estourado, a manhã, o dia, a fatura para vencer, a semana que passou e o mês fechado.</summary>
 public sealed class AvisosDaConta(
     NotificarAparelhos notificar,
     IRepositorioDeTransacoes transacoes,
     IRepositorioDeOrcamentos orcamentos,
     IRepositorioDeRecorrentes recorrentes,
-    IRepositorioDeAvisosDesligados desligados,
     IRegistroDeAvisos enviados,
     IRegistroDoAdmin registro,
     Categorizador categorizador,
@@ -18,7 +17,7 @@ public sealed class AvisosDaConta(
     /// <summary>Compara o mês sem e com a compra nova: só avisa a compra que fez o grupo passar de 80% ou de 100%.</summary>
     public async Task OrcamentoAsync(IReadOnlyList<Transacao> antes, Transacao nova, CancellationToken cancelamento = default)
     {
-        if (!await QuerAsync(TipoDeAviso.Limite, cancelamento))
+        if (!await notificar.TemAparelhoAsync(cancelamento))
         {
             return;
         }
@@ -36,30 +35,63 @@ public sealed class AvisosDaConta(
 
     private DateOnly Hoje => DateOnly.FromDateTime(tempo.GetLocalNow().DateTime);
 
-    private async Task<bool> QuerAsync(TipoDeAviso tipo, CancellationToken cancelamento) =>
-        await notificar.TemAparelhoAsync(cancelamento) && !(await desligados.ListarAsync(cancelamento)).Contains(tipo);
-
     private const int HoraDaManha = 7;
     private const int HoraDaNoite = 19;
-    private const int DiasSemExtrato = 10;
+    private const int DiasSemExtrato = 3;
+    private const int DiasAntesDaFatura = 3;
 
     /// <summary>
     /// O aviso que cabe na hora em que o agendador chegou, uma vez por dia cada um. O agendador do GitHub atrasa horas,
     /// então a noite vai até a manhã seguinte e, depois da meia-noite, o dia do aviso é o de ontem.
     /// </summary>
-    public Task DaHoraAsync(CancellationToken cancelamento = default) => tempo.GetLocalNow().Hour switch
+    public async Task DaHoraAsync(CancellationToken cancelamento = default)
     {
-        < HoraDaManha => DiaAsync(Hoje.AddDays(-1), cancelamento),
-        < HoraDaNoite => ManhaAsync(cancelamento),
-        _ => DiaAsync(Hoje, cancelamento),
-    };
+        var hora = tempo.GetLocalNow().Hour;
+        if (hora < HoraDaManha)
+        {
+            await DiaAsync(Hoje.AddDays(-1), cancelamento);
+            return;
+        }
+
+        await (hora < HoraDaNoite ? ManhaAsync(cancelamento) : DiaAsync(Hoje, cancelamento));
+        await FaturaAsync(cancelamento);
+    }
+
+    /// <summary>
+    /// Uma vez nos três dias antes e outra no dia do vencimento, enquanto o pagamento não aparece na conta.
+    /// A fatura aberta fica de fora: o vencimento dela é só previsto.
+    /// </summary>
+    private async Task FaturaAsync(CancellationToken cancelamento)
+    {
+        if (!await notificar.TemAparelhoAsync(cancelamento))
+        {
+            return;
+        }
+
+        var ultimo = (await enviados.ListarAsync(cancelamento)).FirstOrDefault(e => e.Tipo == TipoDeAviso.Fatura)?.Dia;
+        if (ultimo >= Hoje)
+        {
+            return;
+        }
+
+        var paraVencer = FaturaDoHistorico.Listar(await transacoes.ListarAsync(cancelamento), categorizador)
+            .Where(f => !f.Aberta && f.Paga == false && f.Vencimento >= Hoje && f.Vencimento <= Hoje.AddDays(DiasAntesDaFatura))
+            .Where(f => f.Vencimento == Hoje || ultimo is null || ultimo < f.Vencimento.AddDays(-DiasAntesDaFatura));
+        foreach (var fatura in paraVencer)
+        {
+            if (await notificar.EnviarAsync(TextoDosAvisos.Fatura(fatura.Banco, fatura.Vencimento.DayNumber - Hoje.DayNumber), cancelamento))
+            {
+                await enviados.MarcarAsync(new AvisoEnviado(TipoDeAviso.Fatura, Hoje), cancelamento);
+            }
+        }
+    }
 
     private Task ManhaAsync(CancellationToken cancelamento) => UmaVezAsync(
         TipoDeAviso.Manha,
         Hoje,
         async (guardadas, definidas) => TextoDosAvisos.Manha(
             ComecoDoDia.Calcular(guardadas, categorizador, definidas, Hoje),
-            Hoje.DayOfWeek == DayOfWeek.Monday ? await DiasSemExtratoAsync(cancelamento) : null),
+            await DiasSemExtratoAsync(cancelamento)),
         cancelamento);
 
     private Task DiaAsync(DateOnly dia, CancellationToken cancelamento) => UmaVezAsync(
@@ -73,7 +105,7 @@ public sealed class AvisosDaConta(
     private async Task UmaVezAsync(
         TipoDeAviso tipo, DateOnly dia, Func<IReadOnlyList<Transacao>, IReadOnlyList<RecorrenteDefinida>, Task<Aviso>> montar, CancellationToken cancelamento)
     {
-        if (!await QuerAsync(tipo, cancelamento)
+        if (!await notificar.TemAparelhoAsync(cancelamento)
             || (await enviados.ListarAsync(cancelamento)).Any(e => e.Tipo == tipo && e.Dia >= dia))
         {
             return;
@@ -88,14 +120,14 @@ public sealed class AvisosDaConta(
     }
 
     private async Task<int?> DiasSemExtratoAsync(CancellationToken cancelamento) =>
-        (await registro.CoberturaAsync(cancelamento: cancelamento)).CobertoAte is { } ate && Hoje.DayNumber - ate.DayNumber is var dias and > DiasSemExtrato
+        (await registro.CoberturaAsync(cancelamento: cancelamento)).CobertoAte is { } ate && Hoje.DayNumber - ate.DayNumber is var dias and >= DiasSemExtrato
             ? dias
             : null;
 
     /// <summary>A conexão com o banco parou de um jeito que só a pessoa resolve.</summary>
     public async Task BancoAsync(CancellationToken cancelamento = default)
     {
-        if (await QuerAsync(TipoDeAviso.Banco, cancelamento))
+        if (await notificar.TemAparelhoAsync(cancelamento))
         {
             await notificar.EnviarAsync(TextoDosAvisos.Banco, cancelamento);
         }
@@ -103,7 +135,7 @@ public sealed class AvisosDaConta(
 
     public async Task SemanaAsync(CancellationToken cancelamento = default)
     {
-        if (!await QuerAsync(TipoDeAviso.Semana, cancelamento))
+        if (!await notificar.TemAparelhoAsync(cancelamento))
         {
             return;
         }
@@ -121,7 +153,7 @@ public sealed class AvisosDaConta(
     /// </summary>
     public async Task FechamentoAsync(ResultadoDoFechamento? fechamento, bool recebeEmail, CancellationToken cancelamento = default)
     {
-        if (!await QuerAsync(TipoDeAviso.Fechamento, cancelamento))
+        if (!await notificar.TemAparelhoAsync(cancelamento))
         {
             return;
         }
@@ -155,6 +187,16 @@ public static class TextoDosAvisos
     private const int ContasPeloNome = 2;
 
     public static readonly Aviso Banco = new("Conexão com o banco parou", "Seus dados não estão mais chegando sozinhos. Toque para ver o que fazer.", "/painel");
+
+    public static Aviso Fatura(Banco banco, int dias) => new(
+        dias switch
+        {
+            0 => "Fatura vence hoje",
+            1 => "Fatura vence amanhã",
+            _ => $"Fatura vence em {dias} dias",
+        },
+        $"O pagamento da fatura do {banco} ainda não apareceu na conta.",
+        "/painel/cartao");
 
     /// <summary>Os dias sem extrato só vêm quando já passou da hora de incluir um.</summary>
     public static Aviso Manha(ComecoDoDia dia, int? diasSemExtrato = null)

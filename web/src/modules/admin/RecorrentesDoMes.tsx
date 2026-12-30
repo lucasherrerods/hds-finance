@@ -1,6 +1,6 @@
 import { Check, Clock, Pencil, Plus, Repeat, TrendingUp, X } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
-import { Dinheiro, Etiqueta, BotaoDeApagar, Dialogo, folhaNoCelular, formatarMoeda, lerValor, valorParaCampo } from '../../shared'
+import { Dinheiro, Etiqueta, BotaoDeApagar, Dialogo, formatarMoeda, lerValor, valorParaCampo } from '../../shared'
 import { IconeDaCategoria, tomDaCategoria } from '../dashboard'
 import { definirRecorrente, removerRecorrente, type DefinicaoDeRecorrente, type Recorrente } from './api'
 import { textoDoVencimentoDaConta } from './vencimento'
@@ -166,8 +166,7 @@ function EditarRecorrente({ edicao, aoFechar, aoSalvar }: { edicao: Edicao; aoFe
     <Dialogo
       rotulo={titulo}
       aoFechar={aoFechar}
-      entrada="baixo"
-      className={folhaNoCelular('sm:max-w-lg')}
+      largura="lg"
       cabecalho={<h2 className="text-lg font-semibold tracking-tight">{titulo}</h2>}
     >
       <form onSubmit={salvar} className="flex flex-col gap-4">

@@ -1,7 +1,6 @@
 import { BellOff, BellRing, Send } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Interruptor } from '../../shared'
-import { ligarAviso, testarNotificacao, type TipoDeAviso } from './api'
+import { testarNotificacao } from './api'
 import { botaoSecundario } from './botaoSecundario'
 import { ativarNotificacoes, desativarNotificacoes, lerNotificacoes, type EstadoDasNotificacoes, type SituacaoDasNotificacoes } from './notificacoes'
 
@@ -12,15 +11,6 @@ const explicacao: Record<Exclude<SituacaoDasNotificacoes, 'desligada'>, string> 
   inativa: 'Este aparelho ainda não recebe avisos.',
   ativa: 'Este aparelho recebe os avisos da sua conta.',
 }
-
-const avisos: { tipo: TipoDeAviso; nome: string; texto: string }[] = [
-  { tipo: 'Limite', nome: 'Limite do mês', texto: 'Quando uma compra do atalho passa de 80% ou chega ao limite de um grupo.' },
-  { tipo: 'Manha', nome: 'Bom dia', texto: 'De manhã: quanto do mês você já usou, o que costuma cair hoje e, na segunda, se está na hora de incluir um extrato.' },
-  { tipo: 'Dia', nome: 'Seu dia', texto: 'À noite: as compras de hoje e a conta confirmada que costuma cair amanhã.' },
-  { tipo: 'Semana', nome: 'Resumo da semana', texto: 'Na segunda, comparando com a semana anterior.' },
-  { tipo: 'Fechamento', nome: 'Fechamento do mês', texto: 'Quando um extrato completa o mês.' },
-  { tipo: 'Banco', nome: 'Conexão com o banco', texto: 'Quando ela para e precisa de você.' },
-]
 
 /** Liga e desliga os avisos neste aparelho. Some quando o servidor não tem notificações configuradas. */
 export function AvisosNoAparelho({ className }: { className?: string }) {
@@ -36,9 +26,6 @@ export function AvisosNoAparelho({ className }: { className?: string }) {
   if (!erro && (!estado || estado.situacao === 'desligada')) return null
 
   const mudar = (parte: Partial<EstadoDasNotificacoes>) => setEstado((atual) => atual && { ...atual, ...parte })
-
-  const marcar = (tipo: TipoDeAviso, ligado: boolean) =>
-    setEstado((atual) => atual && { ...atual, desligados: ligado ? atual.desligados.filter((t) => t !== tipo) : [...atual.desligados, tipo] })
 
   async function ativar(chave: string) {
     setOcupado(true)
@@ -63,14 +50,6 @@ export function AvisosNoAparelho({ className }: { className?: string }) {
     setOcupado(false)
     setErro(r.ok ? null : r.mensagem)
     if (r.ok) setTeste(r.recebido ? 'Teste enviado. Ele deve aparecer em alguns segundos.' : 'Nenhum aparelho recebeu. Desative e ative de novo.')
-  }
-
-  // Muda na hora e volta atrás se o servidor recusar.
-  async function ligar(tipo: TipoDeAviso, ligado: boolean) {
-    marcar(tipo, ligado)
-    const r = await ligarAviso(tipo, ligado)
-    setErro(r.ok ? null : r.mensagem)
-    if (!r.ok) marcar(tipo, !ligado)
   }
 
   const { situacao, chave } = estado ?? {}
@@ -119,19 +98,6 @@ export function AvisosNoAparelho({ className }: { className?: string }) {
         <p role="status" className="text-sm text-texto-suave">
           {teste}
         </p>
-      )}
-      {situacao === 'ativa' && (
-        <ul className="flex flex-col gap-4 border-t border-borda pt-4">
-          {avisos.filter(({ tipo }) => tipo !== 'Banco' || estado?.comBanco).map(({ tipo, nome, texto }) => (
-            <li key={tipo} className="flex items-center justify-between gap-4">
-              <span className="flex flex-col">
-                <span className="font-medium">{nome}</span>
-                <span className="max-w-[60ch] text-sm text-texto-suave">{texto}</span>
-              </span>
-              <Interruptor rotulo={nome} ligado={!estado?.desligados.includes(tipo)} aoMudar={(ligado) => void ligar(tipo, ligado)} />
-            </li>
-          ))}
-        </ul>
       )}
       {erro && (
         <p role="alert" className="text-saida">

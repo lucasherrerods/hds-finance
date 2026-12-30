@@ -163,7 +163,6 @@ public static class Composicao
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
             .RemoveAllLoggers();
         services.AddScoped<IRepositorioDeAparelhos, AparelhosPostgres>();
-        services.AddScoped<IRepositorioDeAvisosDesligados, AvisosDesligadosPostgres>();
         services.AddScoped<IRegistroDeAvisos, AvisosEnviadosPostgres>();
         services.AddScoped<NotificarAparelhos>();
         services.AddScoped<AvisosDaConta>();

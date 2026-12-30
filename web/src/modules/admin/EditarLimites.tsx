@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Dialogo, folhaNoCelular, lerValor, valorParaCampo } from '../../shared'
+import { Dialogo, lerValor, valorParaCampo } from '../../shared'
 import { definirOrcamento, type Orcamento } from './api'
 
 type Props = {
@@ -42,8 +42,7 @@ export function EditarLimites({ titulo, explicacao, orcamento, grupos, aoFechar,
     <Dialogo
       rotulo={titulo}
       aoFechar={aoFechar}
-      entrada="baixo"
-      className={folhaNoCelular('sm:max-w-lg')}
+      largura="lg"
       cabecalho={<h2 className="text-lg font-semibold tracking-tight">{titulo}</h2>}
     >
       <p className="text-texto-suave">{explicacao}</p>

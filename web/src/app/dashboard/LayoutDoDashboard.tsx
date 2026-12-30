@@ -75,7 +75,6 @@ import {
   SeletorDeTema,
   MarcaDoRodape,
   Dialogo,
-  folhaNoCelular,
   formatarMesCurto,
   Marca,
   useTelaPequena,
@@ -760,9 +759,8 @@ function MenuDoTopo({ sair, pessoa, base }: MenuDoTopoProps) {
       {aberto && telaPequena && (
         <Dialogo
           rotulo={titulo}
-          entrada="baixo"
           aoFechar={() => setAberto(false)}
-          className={folhaNoCelular("sm:max-w-lg")}
+          largura="lg"
           cabecalho={
             <h2 className="text-xl font-semibold tracking-tight">{titulo}</h2>
           }
@@ -926,7 +924,7 @@ function Moldura({
                 <Outlet />
               </motion.div>
             </AnimatePresence>
-            <footer className="mt-4 flex flex-col gap-6 border-t border-borda pt-6 text-sm text-texto-suave sm:mt-0">
+            <footer className={`mt-4 flex-col gap-6 border-t border-borda pt-6 text-sm text-texto-suave sm:mt-0 ${base === "/painel" ? "hidden lg:flex" : "flex"}`}>
               {avisoDoRodape && (
                 <p className="flex items-start gap-2">
                   <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 opacity-70" />
@@ -1045,9 +1043,8 @@ function BarraDoCelular({
       {aberto && (
         <Dialogo
           rotulo="Mais"
-          entrada="baixo"
           aoFechar={() => setAberto(false)}
-          className={folhaNoCelular("sm:max-w-lg")}
+          largura="lg"
           cabecalho={
             <h2 className="text-xl font-semibold tracking-tight">Mais</h2>
           }

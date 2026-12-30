@@ -35,8 +35,6 @@ type Props = {
   /** O seletor de período, que entra na mesma linha dos filtros. */
   periodo?: ReactNode
   edicao?: EdicaoDoHistorico
-  /** Uma linha sobre o período, embaixo dos números; some quando a lista está filtrada. */
-  nota?: ReactNode
   /** Onde procurar as transações semelhantes nos detalhes; sem ele, só no período. */
   historico?: TransacaoCategorizada[]
 }
@@ -64,7 +62,7 @@ const celula = 'md:border-b md:border-borda md:py-3 md:pr-4 md:group-last:border
 const suave = [0.22, 1, 0.36, 1] as const
 const surgir = { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.3, ease: suave } }
 
-export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo: sufixoDoPeriodo = 'do mês', periodo, edicao, filtroInicial, nota, historico = transacoes }: Props) {
+export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo: sufixoDoPeriodo = 'do mês', periodo, edicao, filtroInicial, historico = transacoes }: Props) {
   const [aberta, setAberta] = useState<TransacaoCategorizada | null>(null)
   const [filtros, setFiltros] = useState<Filtros>({ busca: '', categoria: '', ordem: 'recentes', banco: '', tipo: '', comOcultas: false, ...filtroInicial })
   const mudar = (parte: Partial<Filtros>) => setFiltros({ ...filtros, ...parte })
@@ -87,26 +85,34 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
   const controles = (
     <>
         {bancos.length > 1 && (
+          <Campo rotulo="Banco">
           <Seletor
             rotulo="Banco"
             valor={filtros.banco ?? ''}
             aoMudar={(banco) => mudar({ banco })}
             opcoes={[{ valor: '', rotulo: 'Todas as contas' }, ...bancos.map((b) => ({ valor: b, rotulo: nomeDoBanco(b) }))]}
           />
+          </Campo>
         )}
+        <Campo rotulo="Tipo">
         <Seletor
           rotulo="Tipo"
           valor={filtros.tipo ?? ''}
           aoMudar={(tipo) => mudar({ tipo: tipo as TipoDeFiltro })}
           opcoes={tipos.filter((t) => t.valor !== 'cartao' || temCartao)}
         />
-        <Seletor rotulo="Ordenar por" valor={filtros.ordem} aoMudar={(ordem) => mudar({ ordem: ordem as Ordem })} opcoes={ordens} />
+        </Campo>
+        <Campo rotulo="Ordenar por">
+          <Seletor rotulo="Ordenar por" valor={filtros.ordem} aoMudar={(ordem) => mudar({ ordem: ordem as Ordem })} opcoes={ordens} />
+        </Campo>
+        <Campo rotulo="Categoria">
         <Seletor
           rotulo="Categoria"
           valor={filtros.categoria}
           aoMudar={(categoria) => mudar({ categoria })}
           opcoes={[{ valor: '', rotulo: 'Todas as categorias' }, ...categoriasDe(transacoes).map((c) => ({ valor: c, rotulo: c }))]}
         />
+        </Campo>
         {filtros.grupo && (
           <button
             type="button"
@@ -134,7 +140,7 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
         <button
           type="button"
           onClick={() => setFiltrando(true)}
-          className="flex h-10 items-center justify-center gap-2 rounded-full border border-borda bg-superficie px-4 text-sm lg:hidden"
+          className="flex h-10 items-center justify-center gap-2 rounded-full bg-topo-claro px-4 text-sobre-topo lg:hidden"
         >
           <SlidersHorizontal aria-hidden className="size-4 opacity-70" />
           Filtros{ativos > 0 && ` (${ativos})`}
@@ -144,12 +150,10 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
       {filtrando && (
         <Dialogo
           rotulo="Filtros"
-          entrada="baixo"
           aoFechar={() => setFiltrando(false)}
-          className="mx-0 mt-auto mb-0 max-h-[85dvh] w-full max-w-none rounded-t-2xl border-t pb-[env(safe-area-inset-bottom)]"
           cabecalho={<h2 className="text-xl font-semibold tracking-tight">Filtros</h2>}
         >
-          <div className="grid grid-cols-1 gap-3">{controles}</div>
+          <div className="grid grid-cols-1 gap-4">{controles}</div>
         </Dialogo>
       )}
 
@@ -168,8 +172,6 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
           {visiveis.length}
         </Indicador>
       </div>
-
-      {!filtrada && nota}
 
       {/* No celular a lista fica direto no fundo, como no app do banco, e os nomes ganham a largura do card. */}
       <section aria-label="Lista de transações" className="flex flex-col gap-2 sm:gap-4 sm:rounded-2xl sm:bg-superficie sm:p-6">
@@ -230,6 +232,16 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
     </>
   )
 }
+
+/** Na folha do celular cada filtro leva o nome em cima; na linha do computador, o valor escolhido já diz qual é. */
+const Campo = ({ rotulo, children }: { rotulo: string; children: ReactNode }) => (
+  <div className="flex flex-col gap-2 lg:contents">
+    <span aria-hidden className="text-sm text-texto-suave lg:hidden">
+      {rotulo}
+    </span>
+    {children}
+  </div>
+)
 
 function Coluna({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (

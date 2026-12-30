@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BotaoDeApagar, CaixaDeMarcar, Dialogo, folhaNoCelular, formatarData, formatarMoeda } from '../../shared'
+import { BotaoDeApagar, CaixaDeMarcar, Dialogo, formatarData, formatarMoeda } from '../../shared'
 import { apagarTransacao, type DadosDaTransacao } from './api'
 
 type Props = {
@@ -44,8 +44,7 @@ export function SobrasDosPrints({ sobras, aoApagar, aoFechar }: Props) {
     <Dialogo
       rotulo="Compras que a fatura não confirmou"
       aoFechar={aoFechar}
-      entrada="baixo"
-      className={`text-left text-base ${folhaNoCelular('sm:max-w-xl')}`}
+      largura="xl"
       cabecalho={<h2 className="text-xl font-semibold tracking-tight">A fatura não confirmou estas compras</h2>}
     >
       <p className="max-w-[60ch] text-texto-suave">

@@ -17,7 +17,7 @@
 - **Também:** em 18/12/2026, na suíte inteira, falhou em duas de duas rodadas com a retrospectiva, as anomalias e o simulador, e na `main` sem mudanças falhou junto com o perfil e "a demonstração oferece salvar na conta"; o arquivo sozinho passou (35 de 35) duas vezes.
 - **Também:** em 22/12/2026, na suíte inteira, falharam "trocar a categoria vale só para a transação", "sair, no menu da conta" e "a sidebar leva a cada seção", com os leitores de outros bancos; sozinho, falhou uma vez no perfil ("Ver perfil" não apareceu) e passou inteiro (35 de 35) nas duas rodadas seguintes.
 - **Também:** em 29/12/2026, na suíte inteira, com a posição da B3, falharam o perfil ("Ver perfil" não apareceu) e, em `SugestoesDeCategoria.test.tsx`, "antes de chamar a IA, mostra os meses com gasto sem categoria" (`buscarPreferenciasDaIa` sem resposta simulada); os dois arquivos juntos passaram logo depois (45 de 45).
-- **Também:** em 29/12/2026, com o rendimento dos investimentos, falharam uma vez "a demonstração oferece salvar na conta" (`App.test.tsx`, suíte inteira) e "sugere o valor, diz de onde veio" (`contribution.test.tsx`, chamada simulada sem resposta); os dois passaram ao repetir.
+- **Também:** em 29/12/2026, com o rendimento dos investimentos, falhou uma vez "a demonstração oferece salvar na conta" (`App.test.tsx`, suíte inteira); passou ao repetir.
 - **Suspeita:** a mesma do teste do painel da conta: máquina carregada e o `findByRole` sem folga para a seção carregar.
 - **Próximo passo:** tratar junto com o `testTimeout` do item acima.
 

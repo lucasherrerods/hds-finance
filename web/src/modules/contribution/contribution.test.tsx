@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Simulacao } from './api'
 import { PlanejarAporte } from './PlanejarAporte'
@@ -24,7 +24,11 @@ beforeEach(() => {
   vi.mocked(api.simularAporte).mockResolvedValue({ ok: true, dados: simulacao })
   vi.mocked(admin.buscarPreferenciasDaIa).mockResolvedValue({ ok: true, sugerirAoImportar: false, explicarAporte: false })
 })
-afterEach(() => vi.resetAllMocks())
+// Desmonta antes de apagar as respostas simuladas: um efeito ainda na fila chamaria a api sem resposta.
+afterEach(() => {
+  cleanup()
+  vi.resetAllMocks()
+})
 
 const digitar = (rotulo: string, valor: string) => {
   const campo = screen.getByLabelText(rotulo)

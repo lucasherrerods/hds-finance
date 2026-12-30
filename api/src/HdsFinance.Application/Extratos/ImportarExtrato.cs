@@ -40,7 +40,11 @@ public sealed class ImportarExtrato(
         var unicasDoArquivo = lidas.DistinctBy(t => t.ChaveDeDeduplicacao).ToList();
         var existentes = await repositorio.ChavesExistentesAsync(
             unicasDoArquivo.Select(t => t.ChaveDeDeduplicacao), cancelamento);
-        var novas = unicasDoArquivo.Where(t => !existentes.Contains(t.ChaveDeDeduplicacao)).ToList();
+        IReadOnlyList<Transacao> novas = unicasDoArquivo.Where(t => !existentes.Contains(t.ChaveDeDeduplicacao)).ToList();
+        if (novas.Count > 0)
+        {
+            novas = LancamentoDoBanco.SemRepetir(await repositorio.ListarAsync(cancelamento) ?? [], novas);
+        }
 
         if (novas.Count > 0)
         {

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { escolherNoSeletor } from '../../testes.seletor'
 import { SugestoesDeCategoria } from './SugestoesDeCategoria'
 
 vi.mock('./api', () => ({ buscarSugestoes: vi.fn(), buscarMesesSemCategoria: vi.fn(), corrigirCategoria: vi.fn(), buscarPreferenciasDaIa: vi.fn(), definirPreferenciasDaIa: vi.fn() }))
@@ -50,6 +51,8 @@ describe('SugestoesDeCategoria', () => {
     expect(await screen.findByRole('button', { name: /todos os meses.*3/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /novembro de 2026.*2/i })).toBeInTheDocument()
     expect(api.buscarSugestoes).not.toHaveBeenCalled()
+    // A chave lê a preferência depois de aparecer: sem esperar, o fim do teste limparia o fake antes.
+    await vi.waitFor(() => expect(api.buscarPreferenciasDaIa).toHaveBeenCalled())
   })
 
   it('com um mês escolhido, a IA recebe só ele, e dá para voltar e trocar', async () => {
@@ -85,7 +88,8 @@ describe('SugestoesDeCategoria', () => {
     abrir()
     await escolher(/todos os meses/i)
 
-    fireEvent.change(await screen.findByLabelText('Categoria para Pagamento XPTO'), { target: { value: 'Lojas' } })
+    await screen.findByRole('combobox', { name: 'Categoria para Pagamento XPTO' })
+    escolherNoSeletor('Categoria para Pagamento XPTO', 'Lojas')
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar para Pagamento XPTO' }))
 
     await vi.waitFor(() => expect(api.corrigirCategoria).toHaveBeenCalledWith('Pagamento XPTO', 'Lojas'))
@@ -102,7 +106,7 @@ describe('SugestoesDeCategoria', () => {
 
     const aplicar = await screen.findByRole('button', { name: 'Aplicar para Pagamento XPTO' })
     expect(aplicar).toBeDisabled()
-    fireEvent.change(screen.getByLabelText('Categoria para Pagamento XPTO'), { target: { value: 'Lojas' } })
+    escolherNoSeletor('Categoria para Pagamento XPTO', 'Lojas')
     fireEvent.click(aplicar)
 
     await vi.waitFor(() => expect(api.corrigirCategoria).toHaveBeenCalledWith('Pagamento XPTO', 'Lojas'))

@@ -839,7 +839,7 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         (await ana.PostAsJsonAsync("/admin/notificacoes/ativar", celular with { endereco = "http://interno" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await ana.PostAsJsonAsync("/admin/notificacoes/ativar", celular)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        (await ana.GetStringAsync("/admin/notificacoes")).Should().Be("""{"chavePublica":"chave-publica","aparelhos":["https://push.exemplo/ana"],"desligados":[]}""");
+        (await ana.GetStringAsync("/admin/notificacoes")).Should().Be("""{"chavePublica":"chave-publica","aparelhos":["https://push.exemplo/ana"],"desligados":[],"comBanco":false}""");
         (await beto.GetStringAsync("/admin/notificacoes")).Should().Contain("\"aparelhos\":[]");
         (await ana.GetStringAsync("/admin/conta/dados")).Should().Contain("https://push.exemplo/ana").And.NotContain("segredo");
 
@@ -876,7 +876,7 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
     }
 
     [Fact]
-    public async Task O_resumo_diario_avisa_so_quem_teve_compra_e_nao_desligou_o_aviso()
+    public async Task O_resumo_diario_avisa_uma_vez_so_quem_tem_transacao()
     {
         var dono = await ClienteLogadoAsync();
         var token = await CriarTokenAsync(dono);
@@ -888,7 +888,7 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
 
         (await ClienteDoAtalho(null).PostAsync("/admin/atalho/resumo-diario", null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await ClienteDoAtalho(token).PostAsync("/admin/atalho/resumo-diario", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        _push.Enviados.Should().ContainSingle().Which.Aviso.Texto.Should().Be("1 compra no Apple Pay hoje.");
+        _push.Enviados.Should().ContainSingle().Which.Endereco.Should().Be("https://push.exemplo/dono");
 
         (await dono.PutAsJsonAsync("/admin/notificacoes/avisos", new { tipo = "Dia", ligado = false })).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await dono.PutAsJsonAsync("/admin/notificacoes/avisos", new { tipo = "1", ligado = false })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -896,6 +896,30 @@ public sealed class AdminTestes(WebApplicationFactory<Program> fabrica) : IClass
         (await dono.GetStringAsync("/admin/conta/dados")).Should().Contain("\"avisosDesligados\":[\"Dia\"]");
         await ClienteDoAtalho(token).PostAsync("/admin/atalho/resumo-diario", null);
         _push.Enviados.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task O_teste_de_aviso_diz_se_chegou()
+    {
+        var ana = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        (await (await ana.PostAsync("/admin/notificacoes/testar", null)).Content.ReadAsStringAsync()).Should().Be("""{"recebido":false}""");
+
+        await ana.PostAsJsonAsync("/admin/notificacoes/ativar", new { endereco = "https://push.exemplo/ana", chavePublica = "c", segredo = "s" });
+        (await (await ana.PostAsync("/admin/notificacoes/testar", null)).Content.ReadAsStringAsync()).Should().Be("""{"recebido":true}""");
+    }
+
+    [Fact]
+    public async Task A_conexao_com_o_banco_e_so_do_dono_e_so_com_as_chaves()
+    {
+        var dono = await ClienteLogadoAsync();
+        var token = await CriarTokenAsync(dono);
+        (await dono.GetStringAsync("/admin/banco")).Should().Contain("\"ligada\":false");
+        (await dono.PostAsync("/admin/banco", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ClienteDoAtalho(token).PostAsync("/admin/atalho/banco", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ClienteDoAtalho(null).PostAsync("/admin/atalho/banco", null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var ana = await ClienteLogadoAsync(email: "ana@exemplo.com");
+        (await ana.PostAsync("/admin/banco", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]

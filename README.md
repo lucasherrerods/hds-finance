@@ -80,6 +80,17 @@ O site avisa quando uma compra do atalho faz um grupo passar de 80% ou chegar ao
 
 Para ligar no servidor, gere o par de chaves uma vez com `dotnet run --project src/HdsFinance.Cli -- chaves-de-notificacao` e defina as duas variáveis que ele mostra. Trocar as chaves depois obriga cada aparelho a ativar de novo.
 
+Os avisos da manhã e da noite dependem do agendamento em `.github/workflows/avisos.yml`, que pede os segredos `HDS_URL_DA_API` e `HDS_TOKEN_DO_ATALHO` no repositório.
+
+## Conexão com o banco (só a conta do dono)
+
+No lugar de exportar arquivos, o dono pode ler a própria conta pelo Open Finance, com o [Pluggy Passport](https://www.pluggy.ai/passport), gratuito para uso pessoal e só leitura:
+
+1. Crie a conta no Passport, conecte o banco e ligue **Acesso via API**.
+2. Em `api/src/HdsFinance.Cli`, defina `Pluggy:ClientId`, `Pluggy:ClientSecret` e `Pluggy:ItemId` com `dotnet user-secrets`.
+3. Confira a leitura, sem gravar nada: `dotnet run --project src/HdsFinance.Cli -- conferir-banco`.
+4. Se bater com os seus extratos, defina `Pluggy__ClientId`, `Pluggy__ClientSecret` e `Pluggy__ItemId` no servidor.
+
 ## Fatura aberta do cartão (conta)
 
 A fatura em PDF só sai no fechamento. Para ver os gastos antes disso, tire prints da fatura aberta no app do Inter, rolando a lista e deixando uma compra inteira repetida entre um print e o seguinte, e escolha todos em **Incluir extrato**. O navegador lê as imagens no próprio aparelho, sem enviá-las, e mostra as compras para conferir. O que você confirmar entra como "a confirmar", sem duplicar o que o atalho já avisou, e dá lugar à versão oficial quando você incluir a fatura fechada.

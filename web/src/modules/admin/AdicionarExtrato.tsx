@@ -1,5 +1,7 @@
 import { FilePlus2, type LucideIcon } from 'lucide-react'
 import { useId, useState, type ChangeEvent, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
+import { Carregando } from '../../shared'
 import type { DadosDaTransacao } from './api'
 import { ehImagem, incluirArquivos, type ArquivoIncluido } from './lote'
 import { PreviaDosPrints } from './PreviaDosPrints'
@@ -28,7 +30,8 @@ function frase({ arquivo, resultado }: ArquivoIncluido, sozinho: boolean) {
 export function AdicionarExtrato({ aoImportar, className = '', rotulo, icone: Icone = FilePlus2 }: Props) {
   const id = useId()
   const idDaSenha = useId()
-  const [importando, setImportando] = useState(false)
+  const [incluindo, setIncluindo] = useState(0)
+  const importando = incluindo > 0
   const [erros, setErros] = useState<string[]>([])
   const [esperandoSenha, setEsperandoSenha] = useState<File[]>([])
   const [feitos, setFeitos] = useState<ArquivoIncluido[]>([])
@@ -39,10 +42,10 @@ export function AdicionarExtrato({ aoImportar, className = '', rotulo, icone: Ic
   const [sobras, setSobras] = useState<DadosDaTransacao[]>([])
 
   async function incluir(arquivos: File[], anteriores: ArquivoIncluido[], senhaUsada: string) {
-    setImportando(true)
+    setIncluindo(arquivos.length)
     setErros([])
     const lote = await incluirArquivos(arquivos, senhaUsada)
-    setImportando(false)
+    setIncluindo(0)
     setSenha('')
 
     const todos = [...anteriores, ...lote.incluidos]
@@ -84,9 +87,12 @@ export function AdicionarExtrato({ aoImportar, className = '', rotulo, icone: Ic
       <label htmlFor={id} aria-busy={importando} className={`flex cursor-pointer items-center gap-2 transition-colors ${className}`}>
         <Icone aria-hidden className="size-4 shrink-0" />
         {/* No cabeçalho do celular só cabe o ícone; com rótulo próprio, o texto fica. */}
-        <span className={rotulo ? undefined : 'sr-only sm:not-sr-only'}>{importando ? 'Importando…' : (rotulo ?? 'Incluir extrato')}</span>
+        <span className={rotulo ? undefined : 'sr-only sm:not-sr-only'}>{rotulo ?? 'Incluir extrato'}</span>
         <input id={id} type="file" multiple accept=".ofx,.csv,.pdf,.xlsx,image/*" onChange={escolher} disabled={importando} className="sr-only" />
       </label>
+
+      {/* No body: o desfoque do cabeçalho prenderia a tela de espera dentro dele. */}
+      {importando && createPortal(<Carregando telaCheia rotulo={incluindo === 1 ? 'Incluindo o arquivo…' : `Incluindo ${incluindo} arquivos…`} />, document.body)}
 
       {/* Primeiro os arquivos: a fatura fechada pode já trazer o que está nos prints. */}
       {prints.length > 0 && !importando && esperandoSenha.length === 0 && (

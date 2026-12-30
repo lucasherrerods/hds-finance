@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AvisosNoAparelho } from './AvisosNoAparelho'
 import { desativarNotificacoes } from './notificacoes'
 
-vi.mock('./api', () => ({ buscarNotificacoes: vi.fn(), ligarAviso: vi.fn(), ativarAparelho: vi.fn(), desativarAparelho: vi.fn() }))
+vi.mock('./api', () => ({ buscarNotificacoes: vi.fn(), ligarAviso: vi.fn(), testarNotificacao: vi.fn(), ativarAparelho: vi.fn(), desativarAparelho: vi.fn() }))
 const api = await import('./api')
 
 const ENDERECO = 'https://push.exemplo/novo'
@@ -147,5 +147,17 @@ describe('AvisosNoAparelho', () => {
     await desativarNotificacoes()
 
     expect(api.desativarAparelho).not.toHaveBeenCalled()
+  })
+
+  it('o teste diz quando nenhum aparelho recebeu', async () => {
+    comPush({ permissao: 'granted', inscricao: criarInscricao(ENDERECO) })
+    servidor('chave-do-servidor', [ENDERECO])
+    vi.mocked(api.testarNotificacao).mockResolvedValue({ ok: true, recebido: false })
+    render(<AvisosNoAparelho />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Enviar um teste' }))
+
+    expect(await screen.findByText(/nenhum aparelho recebeu/i)).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Conexão com o banco' })).not.toBeInTheDocument()
   })
 })

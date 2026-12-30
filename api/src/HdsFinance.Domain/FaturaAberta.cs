@@ -4,7 +4,7 @@ namespace HdsFinance.Domain;
 public sealed record ComprasDosPrints(IReadOnlyList<Transacao> Novas, IReadOnlyDictionary<string, Transacao> DoAtalho);
 
 /// <summary>
-/// Compras lidas dos prints da fatura que ainda não fechou. Entram como provisórias, como o aviso do atalho,
+/// Compras da fatura que ainda não fechou, lidas dos prints ou da conexão com o banco. Entram como provisórias, como o aviso do atalho,
 /// e somem quando a fatura em PDF traz as mesmas compras.
 /// </summary>
 public static class FaturaAberta
@@ -19,7 +19,7 @@ public static class FaturaAberta
     public static ComprasDosPrints Comparar(IEnumerable<Transacao> guardadas, IEnumerable<LinhaDaFatura> lidas, Func<string> novoId)
     {
         var compras = lidas.Where(l => !l.EhPagamento).Select(l => new Transacao(
-            Fatura.MesDaCobranca(l.Data, l.Descricao), l.Valor, l.Descricao, TipoDeTransacao.CompraNoCartao, PrefixoDaChave + novoId())).ToList();
+            l.DataDaCobranca, l.Valor, l.Descricao, TipoDeTransacao.CompraNoCartao, l.IdNoBanco is { } id ? ChaveDoBanco(id) : PrefixoDaChave + novoId())).ToList();
         // O aviso do atalho já confirmado pelo banco sai antes, para não valer por outra compra.
         var conhecidas = LancamentoRapido.Conciliar(guardadas)
             .Where(t => t.Tipo == TipoDeTransacao.CompraNoCartao && t.Banco == Banco.Inter)
@@ -63,6 +63,8 @@ public static class FaturaAberta
             ? []
             : LancamentoRapido.Conciliar(guardadas).Where(t => VeioDoPrint(t) && t.Data <= compras.Max()).OrderBy(t => t.Data).ToArray();
     }
+
+    public static string ChaveDoBanco(string id) => $"{PrefixoDaChave}banco:{id}";
 
     internal static bool VeioDoPrint(Transacao t) => t.IdExterno?.StartsWith(PrefixoDaChave, StringComparison.Ordinal) == true;
 

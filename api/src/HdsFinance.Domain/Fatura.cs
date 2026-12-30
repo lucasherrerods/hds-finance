@@ -8,6 +8,12 @@ public sealed record LinhaDaFatura(DateOnly Data, string Descricao, decimal Valo
 {
     public bool EhPagamento => Valor > 0
         && TextoNormalizado.ContemAlgum(Descricao, ["PAGTO", "PAGAMENTO"]);
+
+    /// <summary>O id que o banco dá à compra, quando ela veio da conexão com ele.</summary>
+    public string? IdNoBanco { get; init; }
+
+    /// <summary>A parcela 3 de uma compra de julho é cobrada em setembro.</summary>
+    public DateOnly DataDaCobranca => Fatura.MesDaCobranca(Data, Descricao);
 }
 
 public sealed record CartaoDaFatura(decimal TotalDasCompras, IReadOnlyList<LinhaDaFatura> Linhas);
@@ -30,6 +36,16 @@ public sealed partial record Fatura(
         return new Fatura(vencimento, compras, Juros: 0m, Antecipado: 0m, compras - estornos, [new CartaoDaFatura(compras, linhas)]) { Banco = Banco.Nubank };
     }
 
+    /// <summary>
+    /// Da conexão com o banco vêm só as linhas e o total. O que falta para fechar tem que ser um pagamento ou estorno do ciclo:
+    /// se nenhum explica a diferença, faltou linha e a fatura não confere.
+    /// </summary>
+    public static Fatura DoBanco(DateOnly vencimento, decimal total, IReadOnlyList<LinhaDaFatura> linhas)
+    {
+        var compras = -linhas.Where(l => l.Valor < 0).Sum(l => l.Valor);
+        return new Fatura(vencimento, compras, Juros: 0m, Antecipado: compras - total, total, [new CartaoDaFatura(compras, linhas)]);
+    }
+
     /// <summary>Compras somam o total de cada cartão, os cartões somam as despesas, e o total da fatura fecha.</summary>
     public bool Confere() => Banco == Banco.Nubank || OsTotaisFecham();
 
@@ -40,6 +56,22 @@ public sealed partial record Fatura(
         && InicioDosAntecipados(Creditos()) is not null;
 
     private bool JurosForaDasDespesas => Juros > 0 && Total == Despesas + Juros - Antecipado;
+
+    public const int FolgaDoVencimento = 5;
+
+    public bool JaIncluidaComOutroVencimento(IEnumerable<Transacao> guardadas) => guardadas.Any(t =>
+        t.Banco == Banco && LerChave(t.IdExterno)?.Vencimento is { } outro
+        && outro != Vencimento && Math.Abs(outro.DayNumber - Vencimento.DayNumber) <= FolgaDoVencimento);
+
+    /// <summary>A última fatura fechada de um banco no histórico e o dia da última compra dela.</summary>
+    public static (DateOnly Vencimento, DateOnly UltimaCompra)? UltimaIncluida(IEnumerable<Transacao> guardadas, Banco banco = Banco.Inter) =>
+        guardadas.Where(t => t.Tipo == TipoDeTransacao.CompraNoCartao && t.Banco == banco)
+            .Select(t => (LerChave(t.IdExterno)?.Vencimento, t.Data))
+            .Where(t => t.Vencimento is not null && t.Data < t.Vencimento)
+            .GroupBy(t => t.Vencimento!.Value)
+            .OrderByDescending(g => g.Key)
+            .Select(g => ((DateOnly, DateOnly)?)(g.Key, g.Max(t => t.Data)))
+            .FirstOrDefault();
 
     /// <summary>
     /// As compras e, junto delas, as marcas de pagamento que a <see cref="ConciliacaoDaFatura"/> usa

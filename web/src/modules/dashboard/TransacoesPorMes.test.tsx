@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { escolherNoSeletor } from '../../testes.seletor'
 import type { ResumoMensal, TransacaoCategorizada } from '../import'
 import { ListaDeTransacoes } from './ListaDeTransacoes'
 import { TransacoesPorMes } from './TransacoesPorMes'
@@ -96,14 +97,14 @@ describe('ListaDeTransacoes', () => {
     expect(within(screen.getByRole('table', { name: 'Transações' })).getAllByRole('row')).toHaveLength(2)
     expect(screen.getByRole('group', { name: 'Total' })).toHaveTextContent('1')
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Categoria' }), { target: { value: 'Entrada' } })
+    escolherNoSeletor('Categoria', 'Entrada')
     expect(screen.getByText('Nenhuma transação encontrada.')).toBeInTheDocument()
   })
 
   it('ordena pelo maior valor', () => {
     render(<ListaDeTransacoes transacoes={doMes} totais={janeiro} />)
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Ordenar por' }), { target: { value: 'maior' } })
+    escolherNoSeletor('Ordenar por', 'Maior valor')
 
     const linhas = within(screen.getByRole('table', { name: 'Transações' })).getAllByRole('row')
     expect(linhas[1]).toHaveTextContent('Pix recebido')

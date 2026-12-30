@@ -108,7 +108,13 @@ O topo azul traz o total guardado e as abas; cada objetivo é um cartão com bar
 
 "Planejar aporte" abre em tela cheia, como o assistente. Cada ativo tem a compra à direita e os campos embaixo; o campo que a pessoa prendeu ganha a borda primária e um "Soltar" escrito. O único botão preenchido é "Guardar plano". A explicação da IA fica ao lado no computador e no fim no celular.
 
+## Seletor e botão de apagar
+
+Todo campo de escolha usa o `Seletor` de `shared`: o botão mostra o valor e a lista abre por cima, com a mesma cara em todo navegador. Setas, Enter, Esc e digitar o começo do nome funcionam. Apagar é sempre o `BotaoDeApagar`: lixeira e a palavra "Apagar", com o nome completo para o leitor de tela; onde a linha é apertada, a versão compacta.
+
 ## Carregando
+
+Incluir arquivo cobre a tela com `Carregando` até o último arquivo do lote terminar.
 
 O painel carrega com a própria tela em esqueleto (`PainelCarregando`): topo azul no lugar, a linha de gastos se desenhando e cartões vazios na folha. Os números entram sem trocar de tela, então as medidas dele acompanham as do topo. Onde não há painel atrás (ida para o Google, leitura do extrato), `Carregando` mostra a logo parada e um cartão que sai de trás dela, gira e volta. Nada de logo girando.
 

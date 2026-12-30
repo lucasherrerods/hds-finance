@@ -129,6 +129,22 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.ToTable("AvisosDesligados");
                 });
 
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.AvisoEnviadoSalvo", b =>
+                {
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Tipo")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("Dia")
+                        .HasColumnType("date");
+
+                    b.HasKey("UsuarioId", "Tipo");
+
+                    b.ToTable("AvisosEnviados");
+                });
+
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.CategoriaAprendidaSalva", b =>
                 {
                     b.Property<Guid>("UsuarioId")
@@ -391,6 +407,41 @@ namespace HdsFinance.Infrastructure.Repositorios.Migracoes
                     b.HasKey("UsuarioId", "Chave");
 
                     b.ToTable("Recorrentes");
+                });
+
+            modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.SincronizacaoDoBanco", b =>
+                {
+                    b.Property<Guid>("UsuarioId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("Ate")
+                        .HasColumnType("date");
+
+                    b.Property<long?>("BancoLidoEm")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateOnly?>("FaturaQueNaoFechou")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("Inicio")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Problema")
+                        .HasColumnType("text");
+
+                    b.Property<long?>("SucessoEm")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("TentativaEm")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("VenceEm")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("UsuarioId");
+
+                    b.ToTable("Sincronizacoes");
                 });
 
             modelBuilder.Entity("HdsFinance.Infrastructure.Repositorios.TokenDoAtalhoSalvo", b =>

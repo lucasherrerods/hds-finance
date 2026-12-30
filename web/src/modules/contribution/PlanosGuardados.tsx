@@ -1,6 +1,5 @@
-import { Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Esqueleto, formatarData, formatarMoeda, formatarPercentual } from '../../shared'
+import { BotaoDeApagar, Esqueleto, formatarData, formatarMoeda, formatarPercentual } from '../../shared'
 import { apagarPlano, buscarPlanos, type ItemDoPlano, type PlanosAcompanhados } from './api'
 
 /** O que a pessoa decidiu em cada mês, com o preço do dia e o de hoje lado a lado. */
@@ -41,14 +40,7 @@ export function PlanosGuardados() {
               <div className="flex items-center gap-4">
                 <h3 className="flex-1 font-semibold">{formatarData(p.data)}</h3>
                 <span className="font-semibold tabular-nums">{formatarMoeda(p.aporte)}</span>
-                <button
-                  type="button"
-                  aria-label={`Apagar o plano de ${formatarData(p.data)}`}
-                  onClick={() => void apagar(p.id, p.data)}
-                  className="grid size-10 place-items-center rounded-full text-texto-suave transition-colors hover:text-saida"
-                >
-                  <Trash2 aria-hidden className="size-4" />
-                </button>
+                <BotaoDeApagar compacto rotulo={`Apagar o plano de ${formatarData(p.data)}`} aoClicar={() => void apagar(p.id, p.data)} />
               </div>
               {p.motivo && <p className="max-w-[60ch] break-words whitespace-pre-line text-texto-suave">{p.motivo}</p>}
               <ul className="flex flex-col">

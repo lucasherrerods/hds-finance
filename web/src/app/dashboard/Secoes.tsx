@@ -1,7 +1,7 @@
-import { ArrowDownLeft, ChartPie, Crown, Download, ShieldCheck, ArrowUpRight, Check, ChevronRight, Sparkles, Equal, HandCoins, Lightbulb, Sigma, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ChartPie, Crown, Download, ShieldCheck, ArrowUpRight, Check, ChevronRight, Sparkles, Equal, HandCoins, Lightbulb, Sigma, Smartphone, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { apagarPosicao, informarCusto, AtalhoDoIphone, AvisosNoAparelho, ContasAPagar, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugerirAoImportar, SugestoesDeCategoria } from '../../modules/admin'
+import { ConexaoComBanco, apagarPosicao, informarCusto, AtalhoDoIphone, AvisosNoAparelho, ContasAPagar, EnviarFechamento, OrcamentoDoMes, ProjecaoDoMes, RecorrentesDoMes, SugerirAoImportar, SugestoesDeCategoria } from '../../modules/admin'
 import {
   Abas,
   AnaliseDoPeriodo,
@@ -18,7 +18,6 @@ import {
   recortesDaEvolucao,
   RetrospectivaDoAno,
   SaldoDaConta,
-  Seletor,
   seriesDoPeriodo,
   totaisDoPeriodo,
   TransacoesPorMes,
@@ -27,7 +26,7 @@ import {
 import { PlanejarAporte } from '../../modules/contribution'
 import type { ResumoMensal } from '../../modules/import'
 import { BaixarRelatorio, CompartilharMes, CompartilharRetrospectiva } from '../../modules/report'
-import { formatarMes, formatarMesCurto, formatarMoeda, formatarMoedaComSinal, Revelar, useTelaPequena } from '../../shared'
+import { BotaoDeApagar, formatarMes, formatarMesCurto, formatarMoeda, formatarMoedaComSinal, Revelar, Seletor, useTelaPequena } from '../../shared'
 import { useDashboard } from './contextoDoDashboard'
 import { Avatar, CabecalhoDaSecao, CartaoDeNumero, GrupoDeNumeros, SemDados } from './partes'
 import { TopoDaVisaoGeral } from './TopoDaVisaoGeral'
@@ -42,7 +41,6 @@ export function VisaoGeral() {
   const indicadores = indicadoresDoMes(resumo.meses)
   const recorrentes = !arquivos && <RecorrentesDoMes recorrentes={dados.recorrentes ?? []} aoMudar={(mensagem) => aoHistoricoMudar?.(mensagem)} />
   const saldo = resumo.saldos?.length ? <SaldoDaConta saldos={resumo.saldos} /> : resumo.saldo && <SaldoDaConta saldos={[resumo.saldo]} />
-  const divisao = <DivisaoDasSaidas porMeio={ultimo.saidasPorMeio} faturaPaga={ultimo.faturaPaga} />
   const painel = resumo.painel && <PainelDoMes painel={resumo.painel} />
   const avisos = (
     <>
@@ -53,7 +51,7 @@ export function VisaoGeral() {
           {formatarMoeda(ultimo.emprestimos)} de empréstimo entraram na conta e não contam como receita.
         </p>
       ) : null}
-      {dados.projecao && <ProjecaoDoMes projecao={dados.projecao} semLivre />}
+      {dados.projecao && <ProjecaoDoMes projecao={dados.projecao} />}
       {/* minmax(0,1fr): sem ele, um valor longo estica a coluna para fora da tela no celular. */}
       {!arquivos && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 lg:grid-cols-2">
@@ -81,8 +79,8 @@ export function VisaoGeral() {
         {saldo}
         {dados.projecao && <ContasAPagar recorrentes={dados.recorrentes ?? []} />}
       </Revelar>
+      {!arquivos && <ConexaoComBanco aoAtualizar={(mensagem) => aoHistoricoMudar?.(mensagem)} />}
       {painel}
-      {divisao}
       {avisos}
     </>
   )
@@ -227,14 +225,7 @@ function TabelaDosMeses({ meses, edicao }: { meses: ResumoMensal[]; edicao?: Edi
               </td>
               {edicao?.aoApagarMes && (
                 <td className="py-3 pl-3 text-right">
-                  <button
-                    type="button"
-                    aria-label={`Apagar ${formatarMesCurto(m.ano, m.mes)}`}
-                    onClick={() => edicao.aoApagarMes?.({ ano: m.ano, mes: m.mes })}
-                    className="inline-grid size-8 place-items-center rounded-full text-texto-suave transition-colors hover:bg-fundo hover:text-saida"
-                  >
-                    <Trash2 aria-hidden className="size-4" />
-                  </button>
+                  <BotaoDeApagar compacto rotulo={`Apagar ${formatarMesCurto(m.ano, m.mes)}`} aoClicar={() => edicao.aoApagarMes?.({ ano: m.ano, mes: m.mes })} />
                 </td>
               )}
             </tr>
@@ -275,17 +266,12 @@ function MesesNoCelular({ meses, destaque, edicao }: { meses: ResumoMensal[]; de
               <span className="flex shrink-0 flex-col items-end">
                 <span className="text-sm text-texto-suave">{m.resultado < 0 ? 'Faltou' : 'Sobrou'}</span>
                 <span className={`font-semibold tabular-nums ${m.resultado < 0 ? 'text-saida' : 'text-entrada'}`}>{formatarMoeda(Math.abs(m.resultado))}</span>
+                {edicao?.aoApagarMes && (
+                  <span className="mt-2">
+                    <BotaoDeApagar compacto rotulo={`Apagar ${formatarMesCurto(m.ano, m.mes)}`} aoClicar={() => edicao.aoApagarMes?.({ ano: m.ano, mes: m.mes })} />
+                  </span>
+                )}
               </span>
-              {edicao?.aoApagarMes && (
-                <button
-                  type="button"
-                  aria-label={`Apagar ${formatarMesCurto(m.ano, m.mes)}`}
-                  onClick={() => edicao.aoApagarMes?.({ ano: m.ano, mes: m.mes })}
-                  className="grid size-10 shrink-0 place-items-center rounded-full text-texto-suave"
-                >
-                  <Trash2 aria-hidden className="size-4" />
-                </button>
-              )}
             </li>
           )
         })}
@@ -466,7 +452,6 @@ export function Relatorio() {
   const { dados, arquivos, ajustes, envioPorEmail } = useDashboard()
   const [escolhido, setEscolhido] = useState(dados.meses.length - 1)
   const mes = dados.meses[Math.min(escolhido, dados.meses.length - 1)]
-  const idSeletor = useId()
   const admin = !arquivos
   const comEmail = admin && envioPorEmail
 
@@ -482,16 +467,16 @@ export function Relatorio() {
         <div className="flex flex-col gap-6">
           {dados.meses.length > 1 ? (
             <span className="flex flex-col items-start gap-2">
-              <label htmlFor={idSeletor} className="titulo-do-cartao">
+              <span aria-hidden className="titulo-do-cartao">
                 Mês do relatório
-              </label>
-              <Seletor id={idSeletor} value={escolhido} onChange={(e) => setEscolhido(Number(e.target.value))} className="w-full sm:w-64">
-                {dados.meses.map((m, i) => (
-                  <option key={`${m.ano}-${m.mes}`} value={i}>
-                    {formatarMes(m.ano, m.mes)}
-                  </option>
-                ))}
-              </Seletor>
+              </span>
+              <Seletor
+                rotulo="Mês do relatório"
+                valor={String(escolhido)}
+                aoMudar={(i) => setEscolhido(Number(i))}
+                opcoes={dados.meses.map((m, i) => ({ valor: String(i), rotulo: formatarMes(m.ano, m.mes) }))}
+                className="w-full sm:w-64"
+              />
             </span>
           ) : (
             <h2 className="text-2xl font-semibold tracking-tight">{formatarMes(mes.ano, mes.mes)}</h2>
@@ -647,14 +632,7 @@ export function Perfil() {
             <span className="font-medium text-saida">Apagar minha conta</span>
             <span className="text-sm text-texto-suave">Apaga a conta e todo o histórico na hora. Não dá para desfazer.</span>
           </span>
-          <button
-            type="button"
-            onClick={conta.apagarConta}
-            className="flex w-fit items-center gap-2 rounded-full bg-saida px-4 py-2 font-medium text-fundo transition-opacity hover:opacity-90"
-          >
-            <Trash2 aria-hidden className="size-4" />
-            Apagar minha conta
-          </button>
+          <BotaoDeApagar rotulo="Apagar minha conta" aoClicar={conta.apagarConta} />
         </div>
       </section>
     </>

@@ -47,7 +47,7 @@ public sealed class ImportarFatura(ILeitorDeFatura leitor, IRepositorioDeTransac
         switch (leitor.Ler(conteudo, nomeDoArquivo, senha))
         {
             case ResultadoDaLeituraDeFatura.Lida { Fatura: var fatura }:
-                return fatura.Confere() ? await GuardarAsync(fatura, cancelamento) : new ResultadoDaFatura.Invalida(NaoConfere);
+                return await GuardarAsync(fatura, cancelamento);
             case ResultadoDaLeituraDeFatura.Invalida invalida:
                 return new ResultadoDaFatura.Invalida(invalida.Motivo);
             case ResultadoDaLeituraDeFatura.ExtratoDaConta:
@@ -57,9 +57,20 @@ public sealed class ImportarFatura(ILeitorDeFatura leitor, IRepositorioDeTransac
         }
     }
 
-    private async Task<ResultadoDaFatura> GuardarAsync(Fatura fatura, CancellationToken cancelamento)
+    public async Task<ResultadoDaFatura> GuardarAsync(Fatura fatura, CancellationToken cancelamento = default)
     {
+        if (!fatura.Confere())
+        {
+            return new ResultadoDaFatura.Invalida(NaoConfere);
+        }
+
         var transacoes = fatura.ParaTransacoes();
+        // O PDF e a conexão com o banco podem dar vencimentos a poucos dias um do outro para a mesma fatura.
+        if (fatura.JaIncluidaComOutroVencimento(await repositorio.ListarAsync(cancelamento) ?? []))
+        {
+            return new ResultadoDaFatura.Importada(0, transacoes.Count(t => t.Tipo == TipoDeTransacao.CompraNoCartao));
+        }
+
         var existentes = await repositorio.ChavesExistentesAsync(transacoes.Select(t => t.ChaveDeDeduplicacao), cancelamento);
         var novas = transacoes.Where(t => !existentes.Contains(t.ChaveDeDeduplicacao)).ToList();
         if (novas.Count > 0)

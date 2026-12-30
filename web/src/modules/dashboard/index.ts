@@ -13,7 +13,6 @@ export { indicadoresDoMes, periodoDosMeses, totaisDoPeriodo, type Indicador } fr
 export type { EdicaoDoHistorico } from './ListaDeTransacoes'
 export { CategoriasDoMes } from './CategoriasDoMes'
 export { InvestimentosDoPeriodo } from './InvestimentosDoPeriodo'
-export { Seletor } from './Seletor'
 export { AnaliseDoPeriodo } from './AnaliseDoPeriodo'
 export { seriesDoPeriodo } from './evolucao'
 export { RetrospectivaDoAno } from './RetrospectivaDoAno'

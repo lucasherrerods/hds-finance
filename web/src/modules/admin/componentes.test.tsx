@@ -34,6 +34,18 @@ describe('AdicionarExtrato', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Data inválida. (linha 4)')
   })
+
+  it('cobre a tela enquanto inclui e libera no fim', async () => {
+    let responder = (_: Awaited<ReturnType<typeof api.adicionarExtrato>>) => {}
+    vi.mocked(api.adicionarExtrato).mockReturnValue(new Promise((r) => (responder = r)))
+    render(<AdicionarExtrato aoImportar={vi.fn()} />)
+
+    fireEvent.change(screen.getByLabelText(/incluir extrato/i), { target: { files: [new File(['x'], 'a.ofx')] } })
+    expect(await screen.findByRole('status')).toHaveTextContent('Incluindo o arquivo…')
+
+    responder({ ok: true, transacoesNovas: 1, duplicadas: 0, fechamento: '' })
+    await vi.waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
+  })
 })
 
 describe('AdicionarExtrato em lote', () => {

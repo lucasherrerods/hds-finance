@@ -108,7 +108,7 @@ describe('RecorrentesDoMes', () => {
     render(<RecorrentesDoMes recorrentes={[{ ...sugerido, sugerido: false }]} aoMudar={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar EBN SPOTIFY' }))
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Editar recorrente' })).getByRole('button', { name: /remover/i }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Editar recorrente' })).getByRole('button', { name: /apagar/i }))
 
     await vi.waitFor(() => expect(api.removerRecorrente).toHaveBeenCalledWith('EBN SPOTIFY'))
   })
@@ -123,6 +123,7 @@ describe('ProjecaoDoMes', () => {
     gastoAteAgora: 1131.6,
     gastoProjetado: 3092.69,
     recorrentesPendentes: 103.21,
+    gastoDosProximosDias: 1857.88,
     entradasPrevistas: 4703.06,
     investidoNoMes: 2501.75,
     sobraProjetada: 1610.37,
@@ -131,34 +132,26 @@ describe('ProjecaoDoMes', () => {
     saldoProjetado: -891.38,
   }
 
-  it('destaca quanto ainda está livre até o fim do mês e quanto dá por dia', () => {
+  const linha = (nome: string) => screen.getByRole('group', { name: nome })
+
+  it('mostra a conta inteira, da renda até o que deve faltar', () => {
     render(<ProjecaoDoMes projecao={projecao} />)
 
-    const secao = screen.getByRole('region', { name: /projeção do mês/i })
-    expect(within(secao).getByRole('group', { name: 'Livre até o fim do mês' })).toHaveTextContent('R$ 966,50')
-    expect(secao).toHaveTextContent(/R\$ 42,02 por dia nos 23 dias que faltam/)
+    expect(linha('Renda do mês')).toHaveTextContent('+ R$ 4.703,06')
+    expect(linha('Investido')).toHaveTextContent('− R$ 2.501,75')
+    expect(linha('Já gasto')).toHaveTextContent('− R$ 1.131,60')
+    expect(linha('Contas que ainda vão chegar')).toHaveTextContent('− R$ 103,21')
+    expect(linha('Resto do mês')).toHaveTextContent('− R$ 1.857,88')
+    expect(linha('Deve faltar')).toHaveTextContent('R$ 891,38')
+    expect(screen.getByRole('region')).toHaveTextContent('Para não faltar, gaste até R$ 42,02 por dia nos 23 dias que faltam.')
   })
 
-  it('avisa quando o ritmo de costume passa do livre', () => {
-    render(<ProjecaoDoMes projecao={projecao} />)
+  it('diz quanto sobra, sem linhas zeradas e com o resgate entrando', () => {
+    render(<ProjecaoDoMes projecao={{ ...projecao, saldoProjetado: 300, recorrentesPendentes: 0, investidoNoMes: -200 }} />)
 
-    expect(screen.getByRole('region', { name: /projeção do mês/i })).toHaveTextContent(
-      /no seu ritmo de costume, você gasta R\$ 3\.092,69 no mês e passa R\$ 891,38 do livre/i,
-    )
-  })
-
-  it('diz quanto sobra quando o ritmo cabe no livre', () => {
-    render(<ProjecaoDoMes projecao={{ ...projecao, saldoProjetado: 300 }} />)
-
-    expect(screen.getByRole('region', { name: /projeção do mês/i })).toHaveTextContent(/no seu ritmo de costume, sobram R\$ 300,00/i)
-  })
-
-  it('mostra só o gasto até agora e o resultado previsto, sem os cartões de entrada e de investido', () => {
-    render(<ProjecaoDoMes projecao={projecao} />)
-
-    expect(screen.getByRole('group', { name: 'Resultado previsto' })).toHaveTextContent('R$ 1.610,37')
-    expect(screen.getByRole('group', { name: 'Gasto até agora' })).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Investido no mês' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Entrada prevista' })).not.toBeInTheDocument()
+    expect(linha('Deve sobrar')).toHaveTextContent('R$ 300,00')
+    expect(linha('Resgatado dos investimentos')).toHaveTextContent('+ R$ 200,00')
+    expect(screen.queryByRole('group', { name: 'Contas que ainda vão chegar' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/para não faltar/i)).not.toBeInTheDocument()
   })
 })

@@ -1,6 +1,6 @@
-import { ExternalLink, Pencil, Trash2 } from 'lucide-react'
+import { ExternalLink, Pencil } from 'lucide-react'
 import { lazy, Suspense, useId, useState } from 'react'
-import { Dialogo, formatarData, formatarMoeda, formatarMoedaComSinal, lerValor, valorParaCampo } from '../../shared'
+import { BotaoDeApagar, Dialogo, formatarData, formatarMoeda, formatarMoedaComSinal, lerValor, valorParaCampo } from '../../shared'
 import type { Carteira } from '../import'
 import { Ganho } from './Ganho'
 import { ativosComCor, classes, paginaDoAtivo, valoresDaCarteira, type AtivoComCor } from './investimentos'
@@ -34,17 +34,7 @@ export function OndeEstaODinheiro({ carteira, aoApagarPosicao, aoInformarCusto }
     <section aria-label="Onde está o dinheiro" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-borda bg-superficie p-4 sm:p-6">
       <div className="flex items-center justify-between gap-4">
         <h2 className="titulo-do-cartao">Onde está o dinheiro</h2>
-        {valor && aoApagarPosicao && (
-          <button
-            type="button"
-            aria-label="Apagar posição"
-            title="Apagar posição"
-            onClick={aoApagarPosicao}
-            className="-my-2 -mr-2 grid size-10 shrink-0 place-items-center rounded-full text-texto-suave transition-colors hover:bg-fundo hover:text-texto"
-          >
-            <Trash2 aria-hidden className="size-4" />
-          </button>
-        )}
+        {valor && aoApagarPosicao && <BotaoDeApagar compacto rotulo="Apagar posição" aoClicar={aoApagarPosicao} />}
       </div>
       {ativos.length === 0 ? (
         <p className="text-texto-suave">Nenhum investimento reconhecido neste extrato.</p>
@@ -282,11 +272,7 @@ function FormularioDoCusto({ rotulo, inicial, aoGuardar, aoCancelar, podeApagar 
       <button type="button" onClick={aoCancelar} className={secundario}>
         Cancelar
       </button>
-      {podeApagar && (
-        <button type="button" onClick={() => aoGuardar(null)} className={secundario}>
-          Apagar o que informei
-        </button>
-      )}
+      {podeApagar && <BotaoDeApagar rotulo="Apagar o que informei" aoClicar={() => aoGuardar(null)} />}
     </form>
   )
 }

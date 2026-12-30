@@ -1,6 +1,5 @@
-import { Trash2 } from 'lucide-react'
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
-import { CaixaDeMarcar, Dialogo, folhaNoCelular, formatarData, formatarMoeda, lerValor, valorParaCampo } from '../../shared'
+import { BotaoDeApagar, CaixaDeMarcar, Dialogo, folhaNoCelular, formatarData, formatarMoeda, lerValor, valorParaCampo } from '../../shared'
 import { Abas } from '../dashboard'
 import { apagarObjetivo, buscarVinculos, guardarNoObjetivo, salvarObjetivo, type Objetivo, type TipoDeObjetivo, type Vinculos } from './api'
 import { tiposDeObjetivo } from './CartaoDoObjetivo'
@@ -222,16 +221,7 @@ export function EditarObjetivo({ objetivo, aoFechar, aoSalvar }: Props & { objet
         {erro && <Erro>{erro}</Erro>}
         <div className="flex flex-wrap items-center justify-between gap-2">
           {objetivo ? (
-            <button
-              type="button"
-              aria-label="Apagar objetivo"
-              title="Apagar objetivo"
-              disabled={ocupado}
-              onClick={() => void apagar()}
-              className="grid size-11 place-items-center rounded-full text-saida transition-colors hover:bg-saida/10 disabled:opacity-50"
-            >
-              <Trash2 aria-hidden className="size-5" />
-            </button>
+            <BotaoDeApagar rotulo="Apagar objetivo" desativado={ocupado} aoClicar={() => void apagar()} />
           ) : (
             <span />
           )}

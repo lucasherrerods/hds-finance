@@ -1,11 +1,14 @@
 name: Avisos
 
-# Todo dia às 20h e toda segunda às 8h, de Brasília. A api no Render dorme depois de 15 minutos parada e não tem relógio próprio,
-# então é este agendador que pede os resumos. Sem os segredos configurados, o job só avisa e termina.
+# De manhã, à noite e na segunda. O agendador do GitHub atrasa horas e às vezes pula uma vez, então ele tenta várias:
+# a api decide pelo relógio de Brasília qual aviso cabe e manda cada um uma vez só por dia. A api no Render dorme e não tem
+# relógio próprio. Antes de avisar, pede para ler o banco, que só acontece na conta com a conexão configurada.
 on:
   schedule:
-    - cron: "0 11 * * 1"
-    - cron: "0 23 * * *"
+    - cron: "23 10,11,12,14 * * *"
+    - cron: "23 22,23 * * *"
+    - cron: "23 0,2,4 * * *"
+    - cron: "41 11 * * 1"
   workflow_dispatch:
     inputs:
       resumo:
@@ -17,9 +20,9 @@ jobs:
   enviar:
     runs-on: ubuntu-latest
     steps:
-      - name: Pede o resumo
+      - name: Lê o banco e pede o resumo
         env:
-          RESUMO: ${{ inputs.resumo || (github.event.schedule == '0 11 * * 1' && 'resumo-semanal' || 'resumo-diario') }}
+          RESUMO: ${{ inputs.resumo || (github.event.schedule == '41 11 * * 1' && 'resumo-semanal' || 'resumo-diario') }}
           URL_DA_API: ${{ secrets.HDS_URL_DA_API }}
           TOKEN_DO_ATALHO: ${{ secrets.HDS_TOKEN_DO_ATALHO }}
         run: |
@@ -29,7 +32,12 @@ jobs:
           fi
           # A primeira requisição acorda a api, que pode levar até um minuto.
           curl -sf -o /dev/null --retry 5 --retry-delay 20 --retry-all-errors --max-time 90 "$URL_DA_API/health"
-          curl -sf -o /dev/null -w "%{http_code}\n" --max-time 90 -X POST \
-            -H "Authorization: Bearer $TOKEN_DO_ATALHO" \
-            -H "X-Hds-Admin: 1" \
-            "$URL_DA_API/admin/atalho/$RESUMO"
+          pedir() {
+            curl -sf -o /dev/null -w "$1 %{http_code}\n" --max-time 180 -X POST \
+              -H "Authorization: Bearer $TOKEN_DO_ATALHO" \
+              -H "X-Hds-Admin: 1" \
+              "$URL_DA_API/admin/atalho/$1"
+          }
+          # O banco fora do ar não pode segurar o aviso.
+          pedir banco || true
+          pedir "$RESUMO"

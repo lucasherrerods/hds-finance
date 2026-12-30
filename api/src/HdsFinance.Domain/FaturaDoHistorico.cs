@@ -21,7 +21,7 @@ public sealed record FaturaDoHistorico(
     {
         var todas = transacoes.ToList();
         var marcasPagas = ConciliacaoDaFatura.Conciliar(todas).MarcasPagas;
-        var marcasDeTodos = todas.Where(t => t.Tipo == TipoDeTransacao.PagamentoDeFatura).ToList();
+        var marcasDeTodos = todas.Where(ConciliacaoDaFatura.EhMarca).ToList();
 
         var fechadas = todas
             .Where(t => t.Tipo == TipoDeTransacao.CompraNoCartao)

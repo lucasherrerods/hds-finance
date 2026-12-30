@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { escolherNoSeletor } from '../../testes.seletor'
 import type { Painel } from '../import'
 import { ListaDeTransacoes } from './ListaDeTransacoes'
 import { PainelDoMes } from './PainelDoMes'
@@ -22,7 +23,7 @@ describe('no celular', () => {
     expect(screen.queryByText(/09 out · Supermercado/)).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /filtros/i }))
-    fireEvent.change(screen.getByRole('combobox', { name: 'Ordenar por' }), { target: { value: 'maior' } })
+    escolherNoSeletor('Ordenar por', 'Maior valor')
 
     expect(screen.queryAllByRole('rowheader')).toHaveLength(0)
     expect(screen.getAllByText(/09 out · Supermercado/)).toHaveLength(2)

@@ -156,6 +156,38 @@ public sealed class AvisoDesligado : IDoUsuario
     public TipoDeAviso Tipo { get; set; }
 }
 
+/// <summary>O dia do último aviso de cada tipo que já chegou.</summary>
+public sealed class AvisoEnviadoSalvo : IDoUsuario
+{
+    public Guid UsuarioId { get; set; }
+
+    public TipoDeAviso Tipo { get; set; }
+
+    public DateOnly Dia { get; set; }
+}
+
+/// <summary>Em que pé está a conexão com o banco. Uma linha por conta, sem chave nem senha nenhuma.</summary>
+public sealed class SincronizacaoDoBanco : IDoUsuario
+{
+    public Guid UsuarioId { get; set; }
+
+    public DateOnly Inicio { get; set; }
+
+    public DateTimeOffset? TentativaEm { get; set; }
+
+    public DateTimeOffset? SucessoEm { get; set; }
+
+    public DateOnly? Ate { get; set; }
+
+    public DateTimeOffset? BancoLidoEm { get; set; }
+
+    public DateTimeOffset? VenceEm { get; set; }
+
+    public FalhaDoBanco? Problema { get; set; }
+
+    public DateOnly? FaturaQueNaoFechou { get; set; }
+}
+
 /// <summary>Uma meta de dinheiro que a pessoa criou.</summary>
 public sealed class ObjetivoSalvo : IDoUsuario
 {
@@ -302,6 +334,10 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
 
     public DbSet<AvisoDesligado> AvisosDesligados => Set<AvisoDesligado>();
 
+    public DbSet<AvisoEnviadoSalvo> AvisosEnviados => Set<AvisoEnviadoSalvo>();
+
+    public DbSet<SincronizacaoDoBanco> Sincronizacoes => Set<SincronizacaoDoBanco>();
+
     public DbSet<ObjetivoSalvo> Objetivos => Set<ObjetivoSalvo>();
 
     public DbSet<AtivoNaB3Salvo> AtivosNaB3 => Set<AtivoNaB3Salvo>();
@@ -334,6 +370,16 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
         {
             a.HasKey(x => new { x.UsuarioId, x.Tipo });
             a.Property(x => x.Tipo).HasConversion<string>();
+        });
+        modelo.Entity<AvisoEnviadoSalvo>(a =>
+        {
+            a.HasKey(x => new { x.UsuarioId, x.Tipo });
+            a.Property(x => x.Tipo).HasConversion<string>();
+        });
+        modelo.Entity<SincronizacaoDoBanco>(s =>
+        {
+            s.HasKey(x => x.UsuarioId);
+            s.Property(x => x.Problema).HasConversion<string>();
         });
         modelo.Entity<TokenDoAtalhoSalvo>().HasIndex(t => t.Resumo).IsUnique();
         modelo.Entity<ObjetivoSalvo>(o =>
@@ -379,6 +425,8 @@ public sealed class BancoDoAdmin(DbContextOptions<BancoDoAdmin> opcoes, UsuarioA
         Filtrar<RecorrenteSalvo>(modelo);
         Filtrar<AparelhoDaConta>(modelo);
         Filtrar<AvisoDesligado>(modelo);
+        Filtrar<AvisoEnviadoSalvo>(modelo);
+        Filtrar<SincronizacaoDoBanco>(modelo);
         Filtrar<ObjetivoSalvo>(modelo);
         Filtrar<AtivoNaB3Salvo>(modelo);
         Filtrar<NegociacaoSalva>(modelo);

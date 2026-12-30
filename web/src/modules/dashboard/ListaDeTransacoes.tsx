@@ -1,12 +1,11 @@
-import { ArrowDownLeft, ArrowUpRight, Clock, CreditCard, Equal, Eye, EyeOff, Hash, Search, SlidersHorizontal, Trash2, X, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Clock, CreditCard, Equal, Eye, EyeOff, Hash, Search, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Fragment, useId, useState, type MouseEvent, type ReactNode } from 'react'
-import { Dialogo, formatarData, formatarDiaEMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco, Interruptor, nomeDoBanco, useTelaPequena } from '../../shared'
+import { BotaoDeApagar, Seletor, Dialogo, formatarData, formatarDiaEMes, formatarMoeda, formatarMoedaComSinal, IconeDoBanco, Interruptor, nomeDoBanco, useTelaPequena } from '../../shared'
 import type { GrupoDeCategoria, TransacaoCategorizada } from '../import'
 import { totaisFiltrados, type Totais } from './intervalo'
 import { IconeDaCategoria } from './IconeDaCategoria'
 import { tomDaCategoria } from './iconesDeCategoria'
-import { Seletor } from './Seletor'
 import { Etiqueta } from './CategoriaDaTransacao'
 import { DetalheDaTransacao } from './DetalheDaTransacao'
 import { agruparPorDia } from './painel'
@@ -36,6 +35,8 @@ type Props = {
   /** O seletor de período, que entra na mesma linha dos filtros. */
   periodo?: ReactNode
   edicao?: EdicaoDoHistorico
+  /** Uma linha sobre o período, embaixo dos números; some quando a lista está filtrada. */
+  nota?: ReactNode
   /** Onde procurar as transações semelhantes nos detalhes; sem ele, só no período. */
   historico?: TransacaoCategorizada[]
 }
@@ -63,7 +64,7 @@ const celula = 'md:border-b md:border-borda md:py-3 md:pr-4 md:group-last:border
 const suave = [0.22, 1, 0.36, 1] as const
 const surgir = { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.3, ease: suave } }
 
-export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo: sufixoDoPeriodo = 'do mês', periodo, edicao, filtroInicial, historico = transacoes }: Props) {
+export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo: sufixoDoPeriodo = 'do mês', periodo, edicao, filtroInicial, nota, historico = transacoes }: Props) {
   const [aberta, setAberta] = useState<TransacaoCategorizada | null>(null)
   const [filtros, setFiltros] = useState<Filtros>({ busca: '', categoria: '', ordem: 'recentes', banco: '', tipo: '', comOcultas: false, ...filtroInicial })
   const mudar = (parte: Partial<Filtros>) => setFiltros({ ...filtros, ...parte })
@@ -86,37 +87,26 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
   const controles = (
     <>
         {bancos.length > 1 && (
-          <Filtro rotulo="Banco" valor={filtros.banco ?? ''} aoMudar={(banco) => mudar({ banco })}>
-            <option value="">Todas as contas</option>
-            {bancos.map((b) => (
-              <option key={b} value={b}>
-                {nomeDoBanco(b)}
-              </option>
-            ))}
-          </Filtro>
+          <Seletor
+            rotulo="Banco"
+            valor={filtros.banco ?? ''}
+            aoMudar={(banco) => mudar({ banco })}
+            opcoes={[{ valor: '', rotulo: 'Todas as contas' }, ...bancos.map((b) => ({ valor: b, rotulo: nomeDoBanco(b) }))]}
+          />
         )}
-        <Filtro rotulo="Tipo" valor={filtros.tipo ?? ''} aoMudar={(tipo) => mudar({ tipo: tipo as TipoDeFiltro })}>
-          {tipos
-            .filter((t) => t.valor !== 'cartao' || temCartao)
-            .map((t) => (
-              <option key={t.valor} value={t.valor}>
-                {t.rotulo}
-              </option>
-            ))}
-        </Filtro>
-        <Filtro rotulo="Ordenar por" valor={filtros.ordem} aoMudar={(ordem) => mudar({ ordem: ordem as Ordem })}>
-          {ordens.map((o) => (
-            <option key={o.valor} value={o.valor}>
-              {o.rotulo}
-            </option>
-          ))}
-        </Filtro>
-        <Filtro rotulo="Categoria" valor={filtros.categoria} aoMudar={(categoria) => mudar({ categoria })}>
-          <option value="">Todas as categorias</option>
-          {categoriasDe(transacoes).map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </Filtro>
+        <Seletor
+          rotulo="Tipo"
+          valor={filtros.tipo ?? ''}
+          aoMudar={(tipo) => mudar({ tipo: tipo as TipoDeFiltro })}
+          opcoes={tipos.filter((t) => t.valor !== 'cartao' || temCartao)}
+        />
+        <Seletor rotulo="Ordenar por" valor={filtros.ordem} aoMudar={(ordem) => mudar({ ordem: ordem as Ordem })} opcoes={ordens} />
+        <Seletor
+          rotulo="Categoria"
+          valor={filtros.categoria}
+          aoMudar={(categoria) => mudar({ categoria })}
+          opcoes={[{ valor: '', rotulo: 'Todas as categorias' }, ...categoriasDe(transacoes).map((c) => ({ valor: c, rotulo: c }))]}
+        />
         {filtros.grupo && (
           <button
             type="button"
@@ -159,7 +149,7 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
           className="mx-0 mt-auto mb-0 max-h-[85dvh] w-full max-w-none rounded-t-2xl border-t pb-[env(safe-area-inset-bottom)]"
           cabecalho={<h2 className="text-xl font-semibold tracking-tight">Filtros</h2>}
         >
-          <div className="grid grid-cols-1 gap-3 [&_select]:w-full">{controles}</div>
+          <div className="grid grid-cols-1 gap-3">{controles}</div>
         </Dialogo>
       )}
 
@@ -178,6 +168,8 @@ export function ListaDeTransacoes({ transacoes, totais: totaisDoPeriodo, sufixo:
           {visiveis.length}
         </Indicador>
       </div>
+
+      {!filtrada && nota}
 
       {/* No celular a lista fica direto no fundo, como no app do banco, e os nomes ganham a largura do card. */}
       <section aria-label="Lista de transações" className="flex flex-col gap-2 sm:gap-4 sm:rounded-2xl sm:border sm:border-borda sm:bg-superficie sm:p-6">
@@ -317,7 +309,7 @@ function Linha({ transacao: t, edicao, semData, aoAbrir }: LinhaProps) {
       </td>
       {edicao && (
         <td role="cell" className={`hidden ${celula} md:table-cell md:pr-0`}>
-          <span className="flex">
+          <span className="flex items-center justify-end gap-1">
             <button
               type="button"
               aria-label={`${t.oculta ? 'Mostrar' : 'Ocultar'} ${t.descricao}`}
@@ -328,30 +320,12 @@ function Linha({ transacao: t, edicao, semData, aoAbrir }: LinhaProps) {
               {t.oculta ? <Eye aria-hidden className="size-4" /> : <EyeOff aria-hidden className="size-4" />}
             </button>
             {edicao.aoApagar && (
-              <button
-                type="button"
-                aria-label={`Apagar ${t.descricao}`}
-                title="Apagar"
-                onClick={() => edicao.aoApagar?.(t)}
-                className="grid size-8 place-items-center rounded-full text-texto-suave transition-colors hover:bg-fundo hover:text-saida"
-              >
-                <Trash2 aria-hidden className="size-4" />
-              </button>
+              <BotaoDeApagar compacto rotulo={`Apagar ${t.descricao}`} aoClicar={() => edicao.aoApagar?.(t)} />
             )}
           </span>
         </td>
       )}
     </tr>
-  )
-}
-
-type FiltroProps = { rotulo: string; valor: string; aoMudar: (valor: string) => void; children: ReactNode }
-
-function Filtro({ rotulo, valor, aoMudar, children }: FiltroProps) {
-  return (
-    <Seletor aria-label={rotulo} value={valor} onChange={(e) => aoMudar(e.target.value)}>
-      {children}
-    </Seletor>
   )
 }
 

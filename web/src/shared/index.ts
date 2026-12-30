@@ -4,12 +4,16 @@ export {
   formatarDiaEMes,
   formatarMes,
   formatarMesCurto,
+  formatarMomento,
   formatarMoeda,
   formatarMoedaCompacta,
   formatarMoedaComSinal,
   formatarPercentual,
 } from './format/formatar'
 export { aplicarTema, salvarTema, temaAtual, temaInicial, type Tema } from './tema/tema'
+export { BotaoDeApagar } from './ui/BotaoDeApagar'
+export { Seletor, type OpcaoDoSeletor } from './ui/Seletor'
+export { temPopover, useListaFlutuante } from './ui/useListaFlutuante'
 export { Dialogo } from './ui/Dialogo'
 export { folhaNoCelular } from './ui/folhaNoCelular'
 export { IconeDoBanco, nomeDoBanco, nomesDosBancos, type NomeDoBanco } from './ui/IconeDoBanco'
@@ -35,3 +39,4 @@ export { Carregando } from './ui/Carregando'
 export { MarcaDoRodape } from './ui/MarcaDoRodape'
 export { LogoComCartao } from './ui/LogoComCartao'
 export { LinhaDesenhando } from './ui/LinhaDesenhando'
+export { semAcento } from './format/semAcento'

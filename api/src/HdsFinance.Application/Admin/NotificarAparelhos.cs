@@ -15,6 +15,21 @@ public enum TipoDeAviso
     Dia,
     Semana,
     Fechamento,
+    Manha,
+
+    /// <summary>A conexão com o banco parou e só a pessoa resolve.</summary>
+    Banco,
+}
+
+/// <summary>O dia a que se refere o último aviso de um tipo que já saiu.</summary>
+public sealed record AvisoEnviado(TipoDeAviso Tipo, DateOnly Dia);
+
+/// <summary>Porta: o que já foi avisado, para o agendador poder tentar várias vezes sem repetir.</summary>
+public interface IRegistroDeAvisos
+{
+    Task<IReadOnlyList<AvisoEnviado>> ListarAsync(CancellationToken cancelamento = default);
+
+    Task MarcarAsync(AvisoEnviado aviso, CancellationToken cancelamento = default);
 }
 
 /// <summary>Porta: os avisos que a conta não quer. Começam todos ligados.</summary>
@@ -65,6 +80,8 @@ public sealed class NotificarAparelhos(IRepositorioDeAparelhos aparelhos, ICanal
 
     private static readonly Aviso Confirmacao = new("Notificações ativadas", "Os avisos da sua conta chegam aqui.", "/painel");
 
+    private static readonly Aviso Teste = new("Teste", "Se você está vendo isto, os avisos chegam neste aparelho.", "/painel/perfil");
+
     public string? ChavePublica => canal.ChavePublica;
 
     public async Task<IReadOnlyList<string>> EnderecosAsync(CancellationToken cancelamento = default) =>
@@ -88,6 +105,9 @@ public sealed class NotificarAparelhos(IRepositorioDeAparelhos aparelhos, ICanal
         await canal.EnviarAsync(aparelho, Confirmacao, cancelamento);
         return true;
     }
+
+    /// <summary>Falso quando nenhum aparelho recebeu.</summary>
+    public Task<bool> TestarAsync(CancellationToken cancelamento = default) => EnviarAsync(Teste, cancelamento);
 
     public Task DesativarAsync(string endereco, CancellationToken cancelamento = default) => aparelhos.RemoverAsync(endereco, cancelamento);
 

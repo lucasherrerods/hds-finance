@@ -1,9 +1,8 @@
 import { Check, ChevronsUpDown, Search, Sparkles, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { useTelaPequena } from '../../shared'
+import { useCallback, useId, useState, type KeyboardEvent } from 'react'
+import { semAcento, temPopover, useListaFlutuante, useTelaPequena } from '../../shared'
 import { IconeDaCategoria } from './IconeDaCategoria'
-import { semAcento } from './periodos'
 
 export type GrupoDoSeletor = { nome: string; categorias: string[] }
 
@@ -18,70 +17,17 @@ type Props = {
 }
 
 const SUAS = 'Suas categorias'
-const temPopover = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype
 const LARGURA = 288
 const ALTURA = 340
-const FOLGA = 8
-
-/** Abaixo do botão, alinhada à direita; sobe quando não cabe embaixo. */
-function posicaoDa(botao: DOMRect): CSSProperties {
-  const left = Math.max(FOLGA, Math.min(botao.right - LARGURA, window.innerWidth - LARGURA - FOLGA))
-  const cabeEmbaixo = botao.bottom + FOLGA + ALTURA <= window.innerHeight
-  return cabeEmbaixo ? { top: botao.bottom + FOLGA, left } : { bottom: window.innerHeight - botao.top + FOLGA, left }
-}
-
-/**
- * No celular, a lista ocupa a área visível acima do teclado: o iPhone não encolhe a janela quando o teclado abre,
- * só a parte visível (`visualViewport`), e uma lista presa à janela ficava escondida atrás dele.
- */
-export function areaVisivel(janela: { innerHeight: number }, visivel?: { height: number; offsetTop: number } | null): CSSProperties {
-  return visivel
-    ? { position: 'fixed', inset: 'auto', left: 0, top: visivel.offsetTop, width: '100%', height: visivel.height }
-    : { position: 'fixed', inset: 'auto', left: 0, top: 0, width: '100%', height: janela.innerHeight }
-}
 
 /** Lista com busca e grupos. Neutra: a cor das categorias fica só na aba Categorias. */
 export function SeletorDeCategoria({ rotulo, valor, grupoDoValor, soltas, grupos, aoEscolher }: Props) {
   const [aberto, setAberto] = useState(false)
   const [busca, setBusca] = useState('')
-  const caixa = useRef<HTMLDivElement>(null)
-  const botao = useRef<HTMLButtonElement>(null)
-  const painel = useRef<HTMLDivElement>(null)
-  const [posicao, setPosicao] = useState<CSSProperties>({})
   const idDaLista = useId()
   const pequena = useTelaPequena()
-
-  // A lista vai para a camada do topo (popover), por cima do diálogo e fora da rolagem dele.
-  useLayoutEffect(() => {
-    if (!aberto) return
-    const posicionar = () => {
-      if (pequena) setPosicao(areaVisivel(window, window.visualViewport))
-      else if (botao.current) setPosicao(posicaoDa(botao.current.getBoundingClientRect()))
-    }
-    posicionar()
-    const atual = painel.current
-    // Sem a API de popover (navegador antigo), a lista fica fixa no lugar, por baixo do diálogo.
-    if (temPopover && atual && !atual.matches(':popover-open')) atual.showPopover()
-    window.addEventListener('resize', posicionar)
-    window.addEventListener('scroll', posicionar, true)
-    window.visualViewport?.addEventListener('resize', posicionar)
-    window.visualViewport?.addEventListener('scroll', posicionar)
-    return () => {
-      window.removeEventListener('resize', posicionar)
-      window.removeEventListener('scroll', posicionar, true)
-      window.visualViewport?.removeEventListener('resize', posicionar)
-      window.visualViewport?.removeEventListener('scroll', posicionar)
-    }
-  }, [aberto, pequena])
-
-  useEffect(() => {
-    if (!aberto) return
-    const fora = (e: PointerEvent) => {
-      if (!caixa.current?.contains(e.target as Node)) setAberto(false)
-    }
-    document.addEventListener('pointerdown', fora)
-    return () => document.removeEventListener('pointerdown', fora)
-  }, [aberto])
+  const fechar = useCallback(() => setAberto(false), [])
+  const { caixa, botao, painel, posicao } = useListaFlutuante({ aberto, aoFechar: fechar, altura: ALTURA, largura: LARGURA, alinhar: 'direita', cobreATela: pequena })
 
   const termo = semAcento(busca.trim())
   const todos = [...(soltas.length > 0 ? [{ nome: SUAS, categorias: soltas }] : []), ...grupos]
@@ -125,7 +71,7 @@ export function SeletorDeCategoria({ rotulo, valor, grupoDoValor, soltas, grupos
           <motion.div
             ref={painel}
             popover={temPopover ? 'manual' : undefined}
-            style={pequena ? posicao : { position: 'fixed', inset: 'auto', ...posicao, width: LARGURA, maxHeight: ALTURA }}
+            style={posicao}
             initial={pequena ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
             animate={pequena ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
             exit={pequena ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}

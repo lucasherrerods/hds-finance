@@ -18,7 +18,43 @@ public sealed record AtivoNaB3(string Nome, string? Codigo, ClasseDeInvestimento
 }
 
 /// <summary>Quanto valia cada ativo no dia em que a pessoa exportou o arquivo da B3.</summary>
-public sealed record PosicaoNaB3(DateOnly Data, IReadOnlyList<AtivoNaB3> Ativos);
+public sealed record PosicaoNaB3(DateOnly Data, IReadOnlyList<AtivoNaB3> Ativos)
+{
+    /// <summary>
+    /// Os mesmos ativos com o valor que o banco informa. Nulo quando os dois lados não têm exatamente os mesmos ativos:
+    /// misturar datas ou perder um deles daria um total errado, e aí só o arquivo da B3 resolve.
+    /// </summary>
+    public PosicaoNaB3? AtualizadaCom(DateOnly data, IReadOnlyList<AtivoNaB3> doBanco)
+    {
+        if (data <= Data || doBanco.Count != Ativos.Count)
+        {
+            return null;
+        }
+
+        var restantes = doBanco.ToList();
+        var atualizados = new List<AtivoNaB3>();
+        foreach (var ativo in Ativos)
+        {
+            // Dois títulos com as mesmas datas não dá para saber qual é qual.
+            var iguais = restantes.Where(a => MesmoAtivo(ativo, a)).ToList();
+            if (iguais.Count != 1 || iguais[0].Valor <= 0)
+            {
+                return null;
+            }
+
+            restantes.Remove(iguais[0]);
+            atualizados.Add(ativo with { Quantidade = iguais[0].Quantidade > 0 ? iguais[0].Quantidade : ativo.Quantidade, Valor = iguais[0].Valor });
+        }
+
+        return new PosicaoNaB3(data, atualizados);
+    }
+
+    private static bool MesmoAtivo(AtivoNaB3 daB3, AtivoNaB3 doBanco) => daB3.Codigo is not null
+        ? daB3.Codigo == doBanco.Codigo
+        : daB3.Titulo is not null && daB3.Titulo == doBanco.Titulo
+            || (doBanco.Codigo is null && daB3.Classe == doBanco.Classe && daB3.Vencimento is not null
+                && daB3.Vencimento == doBanco.Vencimento && daB3.Emissao == doBanco.Emissao);
+}
 
 /// <summary>
 /// Os ativos da B3 mais os produtos que só o extrato conhece, estes pelo que foi aplicado.

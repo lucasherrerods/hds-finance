@@ -3,13 +3,14 @@ using HdsFinance.Domain;
 
 namespace HdsFinance.Application.Admin;
 
-/// <summary>Quando a conta é avisada no celular: um limite perto do fim ou estourado, o dia, a semana que passou e o mês fechado.</summary>
+/// <summary>Quando a conta é avisada no celular: um limite perto do fim ou estourado, a manhã, o dia, a semana que passou e o mês fechado.</summary>
 public sealed class AvisosDaConta(
     NotificarAparelhos notificar,
     IRepositorioDeTransacoes transacoes,
     IRepositorioDeOrcamentos orcamentos,
     IRepositorioDeRecorrentes recorrentes,
     IRepositorioDeAvisosDesligados desligados,
+    IRegistroDeAvisos enviados,
     IRegistroDoAdmin registro,
     Categorizador categorizador,
     TimeProvider tempo)
@@ -38,19 +39,65 @@ public sealed class AvisosDaConta(
     private async Task<bool> QuerAsync(TipoDeAviso tipo, CancellationToken cancelamento) =>
         await notificar.TemAparelhoAsync(cancelamento) && !(await desligados.ListarAsync(cancelamento)).Contains(tipo);
 
-    /// <summary>Só quando há o que dizer: compra no dia ou conta confirmada para amanhã.</summary>
-    public async Task DiaAsync(CancellationToken cancelamento = default)
+    private const int HoraDaManha = 7;
+    private const int HoraDaNoite = 19;
+    private const int DiasSemExtrato = 10;
+
+    /// <summary>
+    /// O aviso que cabe na hora em que o agendador chegou, uma vez por dia cada um. O agendador do GitHub atrasa horas,
+    /// então a noite vai até a manhã seguinte e, depois da meia-noite, o dia do aviso é o de ontem.
+    /// </summary>
+    public Task DaHoraAsync(CancellationToken cancelamento = default) => tempo.GetLocalNow().Hour switch
     {
-        if (!await QuerAsync(TipoDeAviso.Dia, cancelamento))
+        < HoraDaManha => DiaAsync(Hoje.AddDays(-1), cancelamento),
+        < HoraDaNoite => ManhaAsync(cancelamento),
+        _ => DiaAsync(Hoje, cancelamento),
+    };
+
+    private Task ManhaAsync(CancellationToken cancelamento) => UmaVezAsync(
+        TipoDeAviso.Manha,
+        Hoje,
+        async (guardadas, definidas) => TextoDosAvisos.Manha(
+            ComecoDoDia.Calcular(guardadas, categorizador, definidas, Hoje),
+            Hoje.DayOfWeek == DayOfWeek.Monday ? await DiasSemExtratoAsync(cancelamento) : null),
+        cancelamento);
+
+    private Task DiaAsync(DateOnly dia, CancellationToken cancelamento) => UmaVezAsync(
+        TipoDeAviso.Dia,
+        dia,
+        (guardadas, definidas) => Task.FromResult(
+            TextoDosAvisos.Dia(ResumoDoDia.Calcular(guardadas, categorizador, definidas, dia), foiOntem: dia != Hoje)),
+        cancelamento);
+
+    /// <summary>Conta sem nenhuma transação não tem o que contar. Só marca o que chegou, para tentar de novo na próxima.</summary>
+    private async Task UmaVezAsync(
+        TipoDeAviso tipo, DateOnly dia, Func<IReadOnlyList<Transacao>, IReadOnlyList<RecorrenteDefinida>, Task<Aviso>> montar, CancellationToken cancelamento)
+    {
+        if (!await QuerAsync(tipo, cancelamento)
+            || (await enviados.ListarAsync(cancelamento)).Any(e => e.Tipo == tipo && e.Dia >= dia))
         {
             return;
         }
 
         var guardadas = FecharMes.Preparar(await transacoes.ListarAsync(cancelamento));
-        var definidas = await recorrentes.ListarAsync(cancelamento);
-        if (TextoDosAvisos.Dia(ResumoDoDia.Calcular(guardadas, categorizador, definidas, Hoje)) is { } aviso)
+        if (guardadas.Count > 0
+            && await notificar.EnviarAsync(await montar(guardadas, await recorrentes.ListarAsync(cancelamento)), cancelamento))
         {
-            await notificar.EnviarAsync(aviso, cancelamento);
+            await enviados.MarcarAsync(new AvisoEnviado(tipo, dia), cancelamento);
+        }
+    }
+
+    private async Task<int?> DiasSemExtratoAsync(CancellationToken cancelamento) =>
+        (await registro.CoberturaAsync(cancelamento: cancelamento)).CobertoAte is { } ate && Hoje.DayNumber - ate.DayNumber is var dias and > DiasSemExtrato
+            ? dias
+            : null;
+
+    /// <summary>A conexão com o banco parou de um jeito que só a pessoa resolve.</summary>
+    public async Task BancoAsync(CancellationToken cancelamento = default)
+    {
+        if (await QuerAsync(TipoDeAviso.Banco, cancelamento))
+        {
+            await notificar.EnviarAsync(TextoDosAvisos.Banco, cancelamento);
         }
     }
 
@@ -107,21 +154,57 @@ public static class TextoDosAvisos
 
     private const int ContasPeloNome = 2;
 
-    /// <summary>Nulo num dia sem compra e sem conta para amanhã.</summary>
-    public static Aviso? Dia(ResumoDoDia dia)
+    public static readonly Aviso Banco = new("Conexão com o banco parou", "Seus dados não estão mais chegando sozinhos. Toque para ver o que fazer.", "/painel");
+
+    /// <summary>Os dias sem extrato só vêm quando já passou da hora de incluir um.</summary>
+    public static Aviso Manha(ComecoDoDia dia, int? diasSemExtrato = null)
     {
-        var frases = new List<string>();
-        if (dia.Compras > 0)
+        var frases = new List<string> { DoMes(dia) };
+        if (dia.ContasDeHoje.Count > 0)
         {
-            frases.Add($"{Compras(dia.Compras)} {(dia.SoDoAtalho ? "no Apple Pay " : string.Empty)}hoje{DoLimite(dia.PercentualDoLimite)}.");
+            frases.Add($"Hoje costuma cair: {Nomes(dia.ContasDeHoje)}.");
         }
 
+        if (diasSemExtrato is { } dias)
+        {
+            frases.Add($"Seu último extrato tem {dias} dias: inclua um novo para os números ficarem certos.");
+        }
+
+        return new Aviso("Bom dia", string.Join(' ', frases), "/painel");
+    }
+
+    private static string DoMes(ComecoDoDia dia)
+    {
+        var mes = Formato.Mes(dia.Mes).Split(' ')[0];
+        var faltam = dia.DiasQueFaltam switch
+        {
+            0 => "hoje é o último dia",
+            1 => "falta 1 dia",
+            _ => $"faltam {dia.DiasQueFaltam} dias",
+        };
+        return dia.PercentualUsado switch
+        {
+            null => $"Nenhum movimento em {mes} ainda.",
+            >= 100 => $"Você já usou tudo o que {mes} deixava gastar, e {faltam}.",
+            _ => $"Você usou {dia.PercentualUsado}% do que {mes} deixa gastar, e {faltam}.",
+        };
+    }
+
+    public static Aviso Dia(ResumoDoDia dia, bool foiOntem = false)
+    {
+        var (quando, seguinte) = foiOntem ? ("ontem", "Hoje") : ("hoje", "Amanhã");
+        var frases = new List<string>
+        {
+            dia.Compras > 0
+                ? $"{Compras(dia.Compras)} {(dia.SoDoAtalho ? "no Apple Pay " : string.Empty)}{quando}{DoLimite(dia.PercentualDoLimite)}."
+                : $"Nenhum gasto anotado {quando}.",
+        };
         if (dia.ContasDeAmanha.Count > 0)
         {
-            frases.Add($"Amanhã costuma cair: {Nomes(dia.ContasDeAmanha)}.");
+            frases.Add($"{seguinte} costuma cair: {Nomes(dia.ContasDeAmanha)}.");
         }
 
-        return frases.Count == 0 ? null : new Aviso(dia.Compras > 0 ? "Seu dia" : "Conta chegando", string.Join(' ', frases), "/painel");
+        return new Aviso("Seu dia", string.Join(' ', frases), "/painel");
     }
 
     private static string DoLimite(int? percentual) => percentual switch

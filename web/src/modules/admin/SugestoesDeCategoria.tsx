@@ -1,6 +1,6 @@
 import { ArrowLeft, CalendarRange, Check, ChevronRight, Lightbulb } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Dialogo, folhaNoCelular, formatarMes, formatarMoeda } from '../../shared'
+import { Seletor, Dialogo, folhaNoCelular, formatarMes, formatarMoeda } from '../../shared'
 import type { GrupoDeCategoria } from '../import'
 import { buscarMesesSemCategoria, buscarSugestoes, corrigirCategoria, type MesSemCategoria, type SugestaoDeCategoria } from './api'
 import { SugerirAoImportar } from './SugerirAoImportar'
@@ -173,27 +173,17 @@ export function SugestoesDeCategoria({ categorias, grupos, aoAceitar, aoFechar, 
                   {s.quantidade > 1 ? ` em ${s.quantidade} lançamentos` : ''}
                 </span>
               </span>
-              <select
-                aria-label={`Categoria para ${s.descricao}`}
-                value={escolhaDe(s) ?? ''}
-                onChange={(e) => setEscolhas({ ...escolhas, [s.descricao]: e.target.value })}
-                className="h-10 max-w-full rounded-full border border-borda bg-fundo px-3 text-sm"
-              >
-                {!s.categoria && (
-                  <option value="" disabled>
-                    Escolha a categoria
-                  </option>
-                )}
-                {agrupadas && agrupadas.length > 0
-                  ? agrupadas.map((g) => (
-                      <optgroup key={g.nome} label={g.nome}>
-                        {g.categorias.map((c) => (
-                          <option key={c}>{c}</option>
-                        ))}
-                      </optgroup>
-                    ))
-                  : escolhiveis.map((c) => <option key={c}>{c}</option>)}
-              </select>
+              <Seletor
+                rotulo={`Categoria para ${s.descricao}`}
+                dica="Escolha a categoria"
+                valor={escolhaDe(s) ?? ''}
+                aoMudar={(categoria) => setEscolhas({ ...escolhas, [s.descricao]: categoria })}
+                opcoes={
+                  agrupadas && agrupadas.length > 0
+                    ? agrupadas.flatMap((g) => g.categorias.map((c) => ({ valor: c, rotulo: c, grupo: g.nome })))
+                    : escolhiveis.map((c) => ({ valor: c, rotulo: c }))
+                }
+              />
               <button type="button" onClick={() => void aplicar(s)} disabled={aplicando || !escolhaDe(s)} className={botao} aria-label={`Aplicar para ${s.descricao}`}>
                 <Check aria-hidden className="size-4" />
                 Aplicar

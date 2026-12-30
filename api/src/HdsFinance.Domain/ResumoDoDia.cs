@@ -10,18 +10,22 @@ public sealed record ResumoDoDia(int Compras, bool SoDoAtalho, int? PercentualDo
         IReadOnlyList<Transacao> transacoes, Categorizador categorizador, IReadOnlyCollection<RecorrenteDefinida> definidas, DateOnly hoje)
     {
         var deHoje = transacoes.Where(t => t.EhGasto && t.Valor < 0 && t.Data == hoje).ToList();
-        IReadOnlyList<Recorrente> Recorrente(DateOnly dia) => Recorrentes.Detectar(transacoes, categorizador, MesDeReferencia.De(dia), definidas);
+        var projecao = deHoje.Count == 0 ? null : Projetar(transacoes, categorizador, definidas, hoje);
+        return new ResumoDoDia(deHoje.Count, deHoje.Count > 0 && deHoje.All(LancamentoRapido.VeioDoAtalho), Percentual(projecao),
+            ContasQueCaem(transacoes, categorizador, definidas, hoje.AddDays(1)));
+    }
 
-        // Sugestão sem resposta pode estar errada: só vira lembrete o que a pessoa confirmou.
-        var amanha = hoje.AddDays(1);
-        var contas = Recorrente(amanha)
-            .Where(r => r.Origem == OrigemDaRecorrente.Confirmada && r.Situacao == SituacaoDaRecorrente.Pendente && CaiEm(r.Dia, amanha))
+    /// <summary>As contas confirmadas que costumam cair no dia e ainda não foram pagas. Sugestão sem resposta pode estar errada, então não entra.</summary>
+    internal static IReadOnlyList<string> ContasQueCaem(
+        IReadOnlyList<Transacao> transacoes, Categorizador categorizador, IReadOnlyCollection<RecorrenteDefinida> definidas, DateOnly dia) =>
+        Recorrentes.Detectar(transacoes, categorizador, MesDeReferencia.De(dia), definidas)
+            .Where(r => r.Origem == OrigemDaRecorrente.Confirmada && r.Situacao == SituacaoDaRecorrente.Pendente && CaiEm(r.Dia, dia))
             .Select(r => r.Descricao)
             .ToList();
 
-        var projecao = deHoje.Count == 0 ? null : ProjecaoDoMes.Calcular(transacoes, Recorrente(hoje), hoje);
-        return new ResumoDoDia(deHoje.Count, deHoje.Count > 0 && deHoje.All(LancamentoRapido.VeioDoAtalho), Percentual(projecao), contas);
-    }
+    internal static ProjecaoDoMes? Projetar(
+        IReadOnlyList<Transacao> transacoes, Categorizador categorizador, IReadOnlyCollection<RecorrenteDefinida> definidas, DateOnly hoje) =>
+        ProjecaoDoMes.Calcular(transacoes, Recorrentes.Detectar(transacoes, categorizador, MesDeReferencia.De(hoje), definidas), hoje);
 
     private static int? Percentual(ProjecaoDoMes? projecao) => projecao switch
     {

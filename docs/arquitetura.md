@@ -27,6 +27,12 @@ Toda linha do banco tem `UsuarioId`. Um middleware (`UsarContas`) lê a sessão,
 
 Os dados gravados antes das contas ficam com `UsuarioId` vazio e passam para o dono (`Admin:Email`) na primeira vez que ele entra com o Google. O Telegram é um chat só, o do dono: para as outras contas, `MensageiroDoDono` fica mudo.
 
+## Conexão com o banco
+
+Só na conta do dono. `SincronizarBanco` lê a porta `IConexaoComBanco` (`ConexaoPluggy`, Open Finance, só leitura) e grava pelos caminhos que os arquivos já usam: a conta como transações, o cartão como fatura aberta e depois como fatura. O mesmo lançamento vindo de um arquivo e da conexão é reconhecido pelo valor e pela data, em `LancamentoDoBanco`. Sem as chaves, nada muda, e os arquivos continuam funcionando com ela ligada ou não.
+
+A api no plano gratuito dorme e não tem relógio próprio: o GitHub Actions (`avisos.yml`) chama a sincronização e os avisos várias vezes ao dia, e a api decide o que ainda falta.
+
 ## Front
 
 O `web/` mostra o que a API devolve e não calcula o fechamento. Cada funcionalidade é um módulo em `src/modules/<nome>` com API pública em `index.ts`.

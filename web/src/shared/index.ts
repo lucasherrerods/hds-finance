@@ -14,7 +14,7 @@ export { aplicarTema, salvarTema, temaAtual, temaInicial, type Tema } from './te
 export { BotaoDeApagar } from './ui/BotaoDeApagar'
 export { Seletor, type OpcaoDoSeletor } from './ui/Seletor'
 export { temPopover, useListaFlutuante } from './ui/useListaFlutuante'
-export { Dialogo, type LarguraDoDialogo } from './ui/Dialogo'
+export { Dialogo } from './ui/Dialogo'
 export { IconeDoBanco, nomeDoBanco, nomesDosBancos, type NomeDoBanco } from './ui/IconeDoBanco'
 export { IconeGithub, IconeLinkedin } from './ui/IconesDeMarca'
 export { Interruptor } from './ui/Interruptor'

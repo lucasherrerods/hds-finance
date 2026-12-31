@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
-import { BotaoDeApagar, CaixaDeMarcar, Dialogo, formatarData, formatarMoeda, lerValor, valorParaCampo, type LarguraDoDialogo } from '../../shared'
+import { BotaoDeApagar, CaixaDeMarcar, Dialogo, formatarData, formatarMoeda, lerValor, valorParaCampo } from '../../shared'
 import { Abas } from '../dashboard'
 import { apagarObjetivo, buscarVinculos, guardarNoObjetivo, salvarObjetivo, type Objetivo, type TipoDeObjetivo, type Vinculos } from './api'
 import { tiposDeObjetivo } from './CartaoDoObjetivo'
@@ -10,15 +10,21 @@ const principal = 'min-h-11 rounded-full bg-primaria px-6 font-semibold text-pri
 
 type Props = { aoFechar: () => void; /** Já salvou: a tela busca a lista de novo e mostra a frase. */ aoSalvar: (mensagem: string) => void }
 
-function Folha({ titulo, aoFechar, largura, children }: { titulo: string; aoFechar: () => void; largura?: LarguraDoDialogo; children: ReactNode }) {
+function Folha({ titulo, aoFechar, alta, children }: { titulo: string; aoFechar: () => void; /** Criar e editar ocupam a largura toda, como o assistente e os investimentos. */ alta?: boolean; children: ReactNode }) {
   return (
     <Dialogo
       rotulo={titulo}
       aoFechar={aoFechar}
-      largura={largura}
+      alta={alta}
       cabecalho={<h2 className="text-lg font-semibold tracking-tight">{titulo}</h2>}
     >
-      {children}
+      {alta ? (
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-6">
+          <div className="mx-auto max-w-4xl rounded-2xl bg-superficie p-4 sm:p-6">{children}</div>
+        </div>
+      ) : (
+        children
+      )}
     </Dialogo>
   )
 }
@@ -108,7 +114,7 @@ export function EditarObjetivo({ objetivo, aoFechar, aoSalvar }: Props & { objet
   }
 
   return (
-    <Folha titulo={objetivo ? 'Editar objetivo' : 'Novo objetivo'} aoFechar={aoFechar} largura="2xl">
+    <Folha titulo={objetivo ? 'Editar objetivo' : 'Novo objetivo'} aoFechar={aoFechar} alta>
       <form onSubmit={(e) => void salvar(e)} className="flex flex-col gap-6">
         <Abas
           rotulo="Partes do objetivo"

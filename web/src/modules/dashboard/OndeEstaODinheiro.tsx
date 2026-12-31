@@ -69,7 +69,7 @@ function TodosOsInvestimentos({ carteira, aoInformarCusto, aoFechar }: Pick<Prop
   const semDados = valor?.ativos.filter((a) => !a.soNoExtrato && !a.rendimento) ?? []
   const faltaNaBolsa = semDados.some((a) => a.classe === 'RendaVariavel')
   return (
-    <Dialogo rotulo="Todos os investimentos" aoFechar={aoFechar} alta largura="6xl" cabecalho={<h2 className="text-lg font-semibold tracking-tight">Todos os investimentos</h2>}>
+    <Dialogo rotulo="Todos os investimentos" aoFechar={aoFechar} alta cabecalho={<h2 className="text-lg font-semibold tracking-tight">Todos os investimentos</h2>}>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain md:grid md:grid-cols-[18rem_minmax(0,1fr)] md:overflow-hidden lg:grid-cols-[22rem_minmax(0,1fr)]">
         <aside aria-label="Resumo da carteira" className="flex flex-col gap-6 border-b border-borda bg-superficie p-4 sm:p-6 md:overflow-y-auto md:border-r md:border-b-0">
           <RoscaDaCarteira carteira={carteira} emFoco={emFoco} aoFocar={setEmFoco} />

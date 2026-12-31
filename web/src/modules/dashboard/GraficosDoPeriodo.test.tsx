@@ -42,4 +42,16 @@ describe('GraficosDoPeriodo', () => {
 
     expect(screen.queryByRole('table', { name: 'Saldo no fim de cada mês' })).not.toBeInTheDocument()
   })
+
+  it('mostra os gastos de cada grupo por mês, e some sem gastos', () => {
+    const gastos = [{ categoria: 'Supermercado', grupo: 'Alimentação', valor: 320.5 }]
+    const { rerender } = render(<GraficosDoPeriodo meses={[mes(9), mes(10, { gastosPorCategoria: gastos })]} />)
+
+    const linhas = within(screen.getByRole('table', { name: 'Gastos por grupo em cada mês' })).getAllByRole('row')
+    expect(linhas[1]).toHaveTextContent('R$ 0,00')
+    expect(linhas[2]).toHaveTextContent('R$ 320,50')
+
+    rerender(<GraficosDoPeriodo meses={[mes(9), mes(10)]} />)
+    expect(screen.queryByRole('table', { name: 'Gastos por grupo em cada mês' })).not.toBeInTheDocument()
+  })
 })

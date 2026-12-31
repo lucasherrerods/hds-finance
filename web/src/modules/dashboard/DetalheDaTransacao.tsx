@@ -51,7 +51,7 @@ export function DetalheDaTransacao({
     <Dialogo
       rotulo="Detalhes da transação"
       aoFechar={aoFechar}
-      largura="lg"
+      formato="centro"
       cabecalho={
         <h2 className="text-lg font-semibold tracking-tight">
           Detalhes da transação

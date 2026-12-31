@@ -71,7 +71,6 @@ export function AssistenteDoMes({ mes }: Props) {
           rotulo="Assistente"
           aoFechar={() => setAberto(false)}
           alta
-          largura="6xl"
           cabecalho={
             <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
               <Sparkles aria-hidden className="size-5" />

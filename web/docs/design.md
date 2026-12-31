@@ -68,7 +68,7 @@ Nenhuma regra é obrigatória: quebre qualquer uma quando houver um bom motivo. 
 | Situação | Etiqueta com fundo suave da mesma cor e o texto dizendo tudo: "Paga", "Aberta", "Vence sexta", "Estourou". | `Etiqueta` |
 | Peso visual (22) | Na linha: ícone e nome à esquerda, valor em negrito à direita. | listas e tabelas |
 | Conteúdo que importa (5) | Nome de categoria e valor em dinheiro nunca são cortados: o nome quebra a linha. Só a descrição longa pode ter reticências, com o texto inteiro no `title`. | `PrincipaisCategorias`, `ListaNoCelular` |
-| Diálogo | Um componente só, sobre o `dialog` nativo: uma folha presa na borda de baixo, com alça para arrastar, igual no celular e no computador (lá, centrada e com largura máxima). Nada de modal no meio da tela, de lado ou em tela cheia. | `Dialogo` |
+| Diálogo | Um componente só, sobre o `dialog` nativo: uma folha presa na borda de baixo, com alça para arrastar, igual no celular e no computador (lá, centrada e com largura máxima). O que é quase uma tela (`alta`: assistente, investimentos, aporte e o objetivo) ocupa a largura toda. Duas exceções no computador: a transação abre no meio (`centro`) e a fatura num painel à direita (`lado`). | `Dialogo` |
 
 As regras 1, 2, 4, 6, 7, 9 e 11 são conferidas por `src/shared/styles/tokens.test.ts`. O PDF usa as mesmas cores, em `CoresDoRelatorio.cs`.
 
@@ -128,7 +128,7 @@ A `Abertura` é a intro do site: a mesma animação, uma vez por aba, em qualque
 
 ## Grupos e cores
 
-Cada grupo de gasto tem a mesma cor no gráfico e na lista ao lado: os cinco maiores usam `corDoLugar`, e do sexto em diante é um neutro ("Demais"), para nenhuma cor se repetir. Texto em cima da cor usa `textoSobreOLugar`. Na tela Categorias, a linha do grupo é a própria barra, com um fundo de 20% da cor dele. No orçamento, azul é dentro do limite, amarelo é atenção e vermelho é estourado, sempre com a situação escrita. Um meio arco (`Medidor`) soma os grupos com limite.
+Cada grupo de gasto tem a mesma cor no gráfico e na lista ao lado: os cinco maiores usam `corDoLugar`, e do sexto em diante é um neutro ("Demais"), para nenhuma cor se repetir. Texto em cima da cor usa `textoSobreOLugar`. Na tela Categorias, a linha do grupo é a própria barra, com um fundo de 20% da cor dele. No orçamento, azul é dentro do limite, amarelo é atenção e vermelho é estourado, sempre com a situação escrita. Um meio arco (`Medidor`) soma os grupos com limite. Em Evolução, as barras empilhadas por mês usam as cores do período inteiro, as mesmas de "Para onde foi o dinheiro".
 
 ## No celular
 

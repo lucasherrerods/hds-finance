@@ -17,7 +17,7 @@ export function DetalheDaFatura({ fatura, anterior, proxima, aoAbrir, aoFechar }
     <Dialogo
       rotulo={`Fatura de ${formatarMes(ano, mes)}`}
       aoFechar={aoFechar}
-      largura="xl"
+      formato="lado"
       cabecalho={
         <>
           <IconeDoBanco banco={bancoDaFatura(fatura)} />

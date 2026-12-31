@@ -23,7 +23,7 @@ export function PlanejarAporte({ aoFechar, avisar }: Props) {
   const [aba, setAba] = useState('planejar')
   const idDoPainel = useId()
   return (
-    <Dialogo rotulo="Planejar aporte" aoFechar={aoFechar} alta largura="6xl" cabecalho={<h2 className="text-lg font-semibold tracking-tight">Planejar aporte</h2>}>
+    <Dialogo rotulo="Planejar aporte" aoFechar={aoFechar} alta cabecalho={<h2 className="text-lg font-semibold tracking-tight">Planejar aporte</h2>}>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 sm:gap-6">
           <Abas rotulo="Aporte" abas={abas} selecionada={aba} aoSelecionar={setAba} idDoPainel={idDoPainel} />

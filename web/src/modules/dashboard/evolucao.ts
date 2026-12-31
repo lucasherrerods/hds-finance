@@ -28,6 +28,29 @@ export function gruposDoPeriodo(meses: ResumoMensal[]): GrupoNoPeriodo[] {
   return gruposDoMes(meses.flatMap((m) => m.gastosPorCategoria)).map((g) => ({ grupo: g.grupo, valor: g.total }))
 }
 
+export type GruposPorMes = { grupos: string[]; meses: { ano: number; mes: number; valores: Record<string, number> }[] }
+
+export const DEMAIS = 'Demais'
+const GRUPOS_EMPILHADOS = 5
+
+/** Quanto cada grupo pesou em cada mês. Os cinco maiores do período ficam com nome, e o resto se junta em "Demais". */
+export function gruposPorMes(meses: ResumoMensal[]): GruposPorMes {
+  const todos = gruposDoPeriodo(meses).filter((g) => g.valor > 0).map((g) => g.grupo)
+  const maiores = todos.slice(0, GRUPOS_EMPILHADOS)
+  const grupos = todos.length > maiores.length ? [...maiores, DEMAIS] : maiores
+  return {
+    grupos,
+    meses: meses.map((m) => {
+      const valores = Object.fromEntries(grupos.map((g) => [g, 0]))
+      for (const { grupo, total } of gruposDoMes(m.gastosPorCategoria)) {
+        const nome = maiores.includes(grupo) ? grupo : DEMAIS
+        if (nome in valores) valores[nome] = centavos(valores[nome] + total)
+      }
+      return { ano: m.ano, mes: m.mes, valores }
+    }),
+  }
+}
+
 export type VariacaoDoGrupo = { grupo: string; antes: number; depois: number; diferenca: number }
 
 /**

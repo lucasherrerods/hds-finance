@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ResumoMensal } from '../import'
-import { gruposDoPeriodo, percentualGuardado, seriesDoPeriodo, variacaoDosGrupos } from './evolucao'
+import { gruposDoPeriodo, gruposPorMes, percentualGuardado, seriesDoPeriodo, variacaoDosGrupos } from './evolucao'
 
 function mes(numero: number, entradas: number, saidas: number, gastos: [string, string, number][] = []): ResumoMensal {
   return {
@@ -67,5 +67,22 @@ describe('variacaoDosGrupos', () => {
 
   it('com menos de dois meses, não há o que comparar', () => {
     expect(variacaoDosGrupos([mes(10, 0, 0, [['Uber', 'Transporte', 100]])])).toEqual([])
+  })
+})
+
+describe('gruposPorMes', () => {
+  it('separa os cinco maiores do período, junta o resto e zera o grupo que faltou no mês', () => {
+    const { grupos, meses } = gruposPorMes([
+      mes(9, 0, 0, [['a', 'A', 600], ['b', 'B', 500], ['c', 'C', 400], ['d', 'D', 300], ['e', 'E', 200], ['f', 'F', 100], ['g', 'G', 50.5]]),
+      mes(10, 0, 0, [['a', 'A', 10]]),
+    ])
+
+    expect(grupos).toEqual(['A', 'B', 'C', 'D', 'E', 'Demais'])
+    expect(meses[0].valores).toEqual({ A: 600, B: 500, C: 400, D: 300, E: 200, Demais: 150.5 })
+    expect(meses[1].valores).toEqual({ A: 10, B: 0, C: 0, D: 0, E: 0, Demais: 0 })
+  })
+
+  it('com poucos grupos, não inventa "Demais"', () => {
+    expect(gruposPorMes([mes(9, 0, 0, [['a', 'A', 1]])]).grupos).toEqual(['A'])
   })
 })

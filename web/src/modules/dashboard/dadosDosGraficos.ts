@@ -5,7 +5,7 @@ export type PontoDeEntradasESaidas = { rotulo: string; entradas: number; saidas:
 
 const MESES_DA_MEDIA = 3
 
-const MESES_NO_GRAFICO = 12
+export const MESES_NO_GRAFICO = 12
 
 /** Os meses chegam da api em ordem cronológica; aqui só se escolhe o recorte e o rótulo. */
 export function dadosDeEntradasESaidas(meses: ResumoMensal[]): PontoDeEntradasESaidas[] {
